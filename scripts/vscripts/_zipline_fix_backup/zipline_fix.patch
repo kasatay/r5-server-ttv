@@ -1,0 +1,138 @@
+﻿diff --git a/scripts/vscripts/client/cl_zipline.gnut b/scripts/vscripts/client/cl_zipline.gnut
+index cb5bd68..9eb4c50 100644
+--- a/scripts/vscripts/client/cl_zipline.gnut
++++ b/scripts/vscripts/client/cl_zipline.gnut
+@@ -4,26 +4,78 @@ global function CodeCallback_ZiplineMount
+ //global function CodeCallback_ZiplineMove
+ //global function CodeCallback_ZiplineStop
+ 
++const float ZIPLINE_MIN_COUNTED_RIDE_TIME = 0.3 //keep in sync with pilot/_zipline.gnut
++const int ZIPLINE_MAX_USES = 4
++
++//Mirrors the server side zipline usage limit, so client prediction doesn't try to mount
++//a zipline that the server will reject (causes rubber-banding on high ping).
+ void function CodeCallback_ZiplineMount( entity player, entity zipline )
+ {
+-	// player.p.ziplineUsages++
+-
+-	// if( player.p.ziplineUsages == )
+-		// SetPlayerCanUseZipline( player, false )
+-	
+-	// if( player.p.ziplineUsages <= 4 )
+-	// {
+-		// if( !player.p.bIsMonitoringForZiplineMoveEvents )
+-		// {
+-			// player.p.bIsMonitoringForZiplineMoveEvents = true //set before thread
+-			// thread ResetZiplineUsageOnQualifiedMoveEvents( player, zipline )
+-		// }
+-	// }
+-	
+-	// if( ++player.p.ziplineUsages > 4 )
+-		// return
+-	
+-	// thread Chroma_ZiplineThread()
++	if ( !IsValid( player ) || player != GetLocalClientPlayer() )
++		return
++
++	thread ClientZiplineRideTracker( player )
++}
++
++void function ClientZiplineRideTracker( entity player )
++{
++	if ( !IsValid( player ) )
++		return
++
++	EndSignal( player, "OnDeath", "OnDestroy" )
++
++	float startTime = Time()
++	WaitFrame()
++
++	while ( IsValid( player ) && ( player.IsZiplining() || player.IsMountingZipline() ) )
++		WaitFrame()
++
++	if ( !IsValid( player ) || Time() - startTime < ZIPLINE_MIN_COUNTED_RIDE_TIME )
++		return
++
++	if ( ++player.p.ziplineUsages < ZIPLINE_MAX_USES )
++		return
++
++	SetPlayerCanUseZipline( player, false )
++
++	if ( player.p.bIsMonitoringForZiplineMoveEvents )
++		return
++
++	player.p.bIsMonitoringForZiplineMoveEvents = true
++	thread ClientZiplineLimitReset( player )
++}
++
++void function ClientZiplineLimitReset( entity player )
++{
++	if ( !IsValid( player ) )
++		return
++
++	EndSignal( player, "OnDeath", "OnDestroy" )
++
++	OnThreadEnd(
++		function() : ( player )
++		{
++			if ( !IsValid( player ) )
++				return
++
++			player.p.bIsMonitoringForZiplineMoveEvents = false
++			SetPlayerCanUseZipline( player, true )
++		}
++	)
++
++	while ( IsValid( player ) )
++	{
++		if ( !player.IsZiplining() && !player.IsMountingZipline() )
++		{
++			if ( player.IsMantling() )
++				break
++
++			if ( player.IsOnGround() && !player.IsWallHanging() && !player.IsWallRunning() )
++				break
++		}
++
++		WaitFrame()
++	}
+ }
+ 
+ //(mk): These don't exist on our build for client, although it would be nice.
+diff --git a/scripts/vscripts/pilot/_zipline.gnut b/scripts/vscripts/pilot/_zipline.gnut
+index 4ca4d14..bbc1546 100644
+--- a/scripts/vscripts/pilot/_zipline.gnut
++++ b/scripts/vscripts/pilot/_zipline.gnut
+@@ -46,6 +46,8 @@ struct {
+ } file
+ 
+ //typedef EntitiesDidLoadCallbackType void functionref(entity)
++const float ZIPLINE_MIN_COUNTED_RIDE_TIME = 0.3 //rides shorter than this don't count towards the 4 uses limit (keep in sync with cl_zipline.gnut)
++
+ array<void functionref(entity,entity)> 	_ZiplineStartCallbacks
+ array<void functionref(entity)> 		_ZiplineStopCallbacks
+ 
+@@ -763,6 +765,8 @@ void function CodeCallback_ZiplineStart( entity player, entity zipline )
+ 		
+ 		TrackingVision_CreatePOI( eTrackingVisionNetworkedPOITypes.PLAYER_TRAVERSAL_ZIPLINE_START, player, player.GetOrigin(), player.GetTeam(), player )
+ 		
++		player.s.ziplineStartTime <- Time() //short rides are not counted towards the usage limit (see CodeCallback_ZiplineStop)
++		
+ 		CreateZiplineJetEffects( player )
+ 		EmitDifferentSoundsOnEntityForPlayerAndWorld( "player_zipline_loop", "3p_zipline_loop", player, player )		
+ 		foreach ( callback in _ZiplineStartCallbacks )
+@@ -795,7 +799,13 @@ void function CodeCallback_ZiplineStop( entity player )
+ 		if( !IsValid( player) )
+ 			return	
+ 		
+-		if( ++player.p.ziplineUsages == 4 )
++		//Quick touch-and-jump/crouch rides must not exhaust the limit, otherwise client prediction and server disagree
++		//and high ping players get rubber-banded. Must match cl_zipline.gnut.
++		bool shortRide = false
++		if( "ziplineStartTime" in player.s )
++			shortRide = ( Time() - expect float( player.s.ziplineStartTime ) ) < ZIPLINE_MIN_COUNTED_RIDE_TIME
++		
++		if( !shortRide && ++player.p.ziplineUsages == 4 )
+ 			SetPlayerCanUseZipline( player, false ) //(mk): server has move events to reset on mantle/ground
+ 			
+ 		TrackingVision_CreatePOI( eTrackingVisionNetworkedPOITypes.PLAYER_TRAVERSAL_ZIPLINE_STOP, player, player.GetOrigin(), player.GetTeam(), player )

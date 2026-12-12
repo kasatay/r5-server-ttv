@@ -46,6 +46,8 @@ struct {
 } file
 
 //typedef EntitiesDidLoadCallbackType void functionref(entity)
+const float ZIPLINE_MIN_COUNTED_RIDE_TIME = 0.3 //rides shorter than this don't count towards the 4 uses limit (keep in sync with cl_zipline.gnut)
+
 array<void functionref(entity,entity)> 	_ZiplineStartCallbacks
 array<void functionref(entity)> 		_ZiplineStopCallbacks
 
@@ -763,6 +765,8 @@ void function CodeCallback_ZiplineStart( entity player, entity zipline )
 		
 		TrackingVision_CreatePOI( eTrackingVisionNetworkedPOITypes.PLAYER_TRAVERSAL_ZIPLINE_START, player, player.GetOrigin(), player.GetTeam(), player )
 		
+		player.s.ziplineStartTime <- Time() //short rides are not counted towards the usage limit (see CodeCallback_ZiplineStop)
+		
 		CreateZiplineJetEffects( player )
 		EmitDifferentSoundsOnEntityForPlayerAndWorld( "player_zipline_loop", "3p_zipline_loop", player, player )		
 		foreach ( callback in _ZiplineStartCallbacks )
@@ -795,7 +799,18 @@ void function CodeCallback_ZiplineStop( entity player )
 		if( !IsValid( player) )
 			return	
 		
-		if( ++player.p.ziplineUsages == 4 )
+		//Quick touch-and-jump/crouch rides must not exhaust the limit, otherwise client prediction and server disagree
+		//and high ping players get rubber-banded. Must match cl_zipline.gnut.
+		bool shortRide = false
+		if( "ziplineStartTime" in player.s )
+			shortRide = ( Time() - expect float( player.s.ziplineStartTime ) ) < ZIPLINE_MIN_COUNTED_RIDE_TIME
+		
+		if( player.IsOnGround() && !player.IsWallHanging() && !player.IsWallRunning() )
+		{
+			player.p.ziplineUsages = 0
+			SetPlayerCanUseZipline( player, true )
+		}
+		else if( !shortRide && ++player.p.ziplineUsages >= 4 )
 			SetPlayerCanUseZipline( player, false ) //(mk): server has move events to reset on mantle/ground
 			
 		TrackingVision_CreatePOI( eTrackingVisionNetworkedPOITypes.PLAYER_TRAVERSAL_ZIPLINE_STOP, player, player.GetOrigin(), player.GetTeam(), player )

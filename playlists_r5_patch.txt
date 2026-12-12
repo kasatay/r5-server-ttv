@@ -1426,6 +1426,7 @@ playlists
 				replay_enabled									0
 				replay_delay									2
 				replay_new_ui									1
+				observer_mode_check_same_team					0
 
 				// General Settings
 				flowstate_allow_cfgs							0
@@ -4123,13 +4124,20 @@ playlists
 	
 	"KVFileOverrides"
 	{
-		"mp_weapon_lightninggun"
+		"scripts/weapons/mp_weapon_lightninggun.txt"
 		{
-			"Mods"
+			"WeaponData"
 			{
-				"noauto"
+				"move_speed_modifier"					"1.0"
+				"primary_fire_does_not_block_sprint"	"0"
+				"ads_move_speed_scale"					"0.75"
+				"Mods"
 				{
-					"fire_rate"		"70.0"
+					"noauto"
+					{
+						"fire_rate"				"70.0"
+						"move_speed_modifier"	"1.0"
+					}
 				}
 			}
 		}

@@ -429,8 +429,10 @@ void function _CustomTDM_Init()
 	else if( !FlowState_AdminTgive() )
 	{
 		AddClientCommandCallback( "CC_MenuGiveAimTrainerWeapon", FS_EventChecked_MenuGiveWeapon )
-		AddClientCommandCallback( "CC_AimTrainer_SelectWeaponSlot", CC_AimTrainer_SelectWeaponSlot )
-		AddClientCommandCallback( "CC_AimTrainer_WeaponSelectorClose", CC_AimTrainer_CloseWeaponSelector )
+		// [PATCH P03 BEGIN]
+		AddClientCommandCallback( "CC_AimTrainer_SelectWeaponSlot", FS_EventChecked_SelectWeaponSlot )
+		AddClientCommandCallback( "CC_AimTrainer_WeaponSelectorClose", FS_EventChecked_CloseWeaponSelector )
+		// [PATCH P03 END]
 		AddCallback_OnPlayerWeaponAttachmentChanged( FSDM_OnAttachmentChanged )
 	}
 	
@@ -576,7 +578,18 @@ bool function FS_IsSpawnPosSafeForTallLegend( vector pos )
 {
 	string key = format( "%.0f_%.0f_%.0f", pos.x, pos.y, pos.z )
 	if( key in s_custom.tallSafeCache ) return s_custom.tallSafeCache[ key ]
-	TraceResults htr = TraceHull( pos + <0, 0, 4.0>, pos + <0, 0, 6.0>, <-18, -18, 0>, <18, 18, 78>, [], TRACE_MASK_PLAYERSOLID, TRACE_COLLISION_GROUP_PLAYER )
+	// [PATCH P01 BEGIN]
+	array<entity> ign = []
+	if( FS_PatchOn( 1 ) )
+	{
+		foreach( entity ent in ArrayEntSphere( pos, 100.0 ) )
+		{
+			if( IsValid( ent ) && ( ent.IsPlayer() || ent.IsNPC() ) )
+				ign.append( ent )
+		}
+	}
+	TraceResults htr = TraceHull( pos + <0, 0, 4.0>, pos + <0, 0, 6.0>, <-18, -18, 0>, <18, 18, 78>, ign, TRACE_MASK_PLAYERSOLID, TRACE_COLLISION_GROUP_PLAYER )
+	// [PATCH P01 END]
 	bool ok = !htr.startSolid
 	if( ok )
 	{
@@ -1062,6 +1075,7 @@ void function Flowstate_SaveBattleLogToFile_Linux() {}
 void function _OnPlayerDied( entity victim, entity attacker, var damageInfo )
 {
 	if( !IsValid( victim ) ) return
+	FS_DetachObserversOfTarget( victim, true )
 	if ( FlowState_RandomGunsEverydie() && FlowState_FIESTADeathboxes() ) CreateFlowStateDeathBoxForPlayer( victim, attacker, damageInfo )
 	if( victim.p.isSpectating ) return
 
@@ -1151,7 +1165,18 @@ void function _OnPlayerDied( entity victim, entity attacker, var damageInfo )
 	    		if(IsValid(attacker) && attacker.IsPlayer() && IsAlive(attacker) && attacker != victim)
                 {
 	    			bool inTDM = FS_IsPlayerInActiveTDM( attacker ) || FS_IsPlayerInActiveTDM( victim )
-	    			bool blockHeal = inTDM || FS_HasAnyActiveFun()
+	    			// [PATCH P13 BEGIN]
+	    			bool blockHeal = false
+	    			if( FS_PatchOn( 13 ) )
+	    			{
+	    				bool isJugBoss = ( s_custom.activeEvent == "juggernaut" && attacker == s_custom.juggernautEnt )
+	    				blockHeal = inTDM || s_custom.modVamp || ( s_custom.activeEvent == "vamp" ) || ( s_custom.activeEvent == "dodgeball" ) || isJugBoss
+	    			}
+	    			else
+	    			{
+	    				blockHeal = inTDM || FS_HasAnyActiveFun()
+	    			}
+	    			// [PATCH P13 END]
 	    			if( !blockHeal )
 	    			{
 						if( flowstateSettings.bIsRealisticMode ) RealisticMode_GivePlayerBonusHeals( attacker )
@@ -1195,24 +1220,65 @@ void function _OnPlayerDied( entity victim, entity attacker, var damageInfo )
 
 void function PlayerKillStreakAnnounce( entity attacker, string doubleKill, string tripleKill ) {}
 
+void function FS_ClearObservedTargetCounter( entity player )
+{
+	if( !IsValid( player ) ) return
+	if( IsValid( player.p.lastFrameObservedTarget ) )
+	{
+		player.p.lastFrameObservedTarget.SetPlayerNetInt( "playerObservedCount", maxint( 0, player.p.lastFrameObservedTarget.GetPlayerNetInt( "playerObservedCount" ) - 1 ) )
+		player.p.lastFrameObservedTarget = null
+	}
+}
+
 void function FS_SpecInputExit( entity player )
 {
 	if( !IsValid( player ) || !player.p.isSpectating ) return
-	FS_PlayerState st = FS_GetState( player )
-	if( ( Time() - st.specEnteredAt ) < 0.35 ) return
-	FS_ExitSpectateSafe( player, true )
+	string uid = player.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) ) return
+	FS_PlayerState st = s_custom.playersByUID[ uid ]
+	if( ( Time() - st.specEnteredAt ) < 0.40 ) return
+	if( st.specSwitchingRealm )
+		st.specPendingAction = "exit"
+	else
+		FS_ExitSpectateSafe( player, true )
 }
 
 void function FS_SpecInputNext( entity player )
 {
 	if( !IsValid( player ) || !player.p.isSpectating ) return
-	FS_SpectateStepTarget( player, 1 )
+	string uid = player.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) ) return
+	FS_PlayerState st = s_custom.playersByUID[ uid ]
+	if( st.specSwitchingRealm )
+	{
+		if( st.specPendingAction != "exit" ) st.specPendingAction = "next"
+		return
+	}
+	FS_SpectateStepTarget( player, 1, false )
 }
 
 void function FS_SpecInputPrev( entity player )
 {
 	if( !IsValid( player ) || !player.p.isSpectating ) return
-	FS_SpectateStepTarget( player, -1 )
+	string uid = player.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) ) return
+	FS_PlayerState st = s_custom.playersByUID[ uid ]
+	if( st.specSwitchingRealm )
+	{
+		if( st.specPendingAction != "exit" ) st.specPendingAction = "prev"
+		return
+	}
+	FS_SpectateStepTarget( player, -1, false )
+}
+
+void function FS_AddSpecInputCallbacks( entity player )
+{
+	if( !IsValid( player ) ) return
+	try { AddOptionalButtonPressedPlayerInputCallback( player, IN_JUMP, FS_SpecInputExit ) } catch( eA1 ) {}
+	try { AddOptionalButtonPressedPlayerInputCallback( player, IN_ATTACK, FS_SpecInputNext ) } catch( eA2 ) {}
+	try { AddOptionalButtonPressedPlayerInputCallback( player, IN_ZOOM, FS_SpecInputPrev ) } catch( eA3 ) {}
+	try { AddOptionalButtonPressedPlayerInputCallback( player, IN_ZOOM_TOGGLE, FS_SpecInputPrev ) } catch( eA4 ) {}
+	try { player.SetSendInputCallbacks( true ) } catch( eSic ) {}
 }
 
 void function FS_RemoveSpecInputCallbacks( entity player )
@@ -1224,24 +1290,77 @@ void function FS_RemoveSpecInputCallbacks( entity player )
 	try { RemoveButtonPressedPlayerInputCallback( player, IN_ZOOM_TOGGLE, FS_SpecInputPrev ) } catch( eI4 ) {}
 }
 
+void function FS_PreparePlayerForSpectate( entity player )
+{
+	if( !IsValid( player ) ) return
+	try {
+		if( player.IsZiplining() || player.IsMountingZipline() )
+			player.Zipline_Stop()
+	} catch( eZip ) {}
+	try { player.GrappleDetach() } catch( eGrp ) {}
+	try {
+		if( player.IsPhaseShifted() )
+		{
+			player.Signal( "ForceStopPhaseShift" )
+			player.DisablePhaseShiftFlags()
+		}
+	} catch( ePhs ) {}
+	try {
+		if( player.GetParent() != null )
+			player.ClearParent()
+	} catch( ePar ) {}
+	try { player.ClearHitboxAttachedChildren() } catch( eHb ) {}
+	try {
+		foreach( entity w in player.GetMainWeapons() )
+		{
+			if( IsValid( w ) && w.w.isInAdsCustom )
+				w.w.isInAdsCustom = false
+		}
+	} catch( eAds ) {}
+	FS_ClearAkimboForPlayer( player )
+	player.Signal( "FS_CancelFairSpawn" )
+	FS_TTV_SetFairSpawnActive( player, false, 0.0 )
+	try { player.UnfreezeControlsOnServer() } catch( eUf ) {}
+	try { player.SetVelocity( <0, 0, 0> ) } catch( eVl ) {}
+	try { player.MakeInvisible() } catch( eIv ) {}
+	FS_ForceMakeInvincible( player )
+	try { player.SetPlayerNetBool( "hasDeathFieldImmunity", true ) } catch( eDf ) {}
+	FS_SetAdminNoTarget( player, true )
+	try { player.NotSolid() } catch( eNs ) {}
+	FS_SetPlayerContentsPeaceful( player, true )
+	FS_ClearAdminHighlight( player )
+	try { player.SetPhysics( MOVETYPE_WALK ) } catch( ePhW ) {}
+}
+
 void function FS_RestorePlayerAfterSpectate( entity player )
 {
 	if( !IsValid( player ) ) return
-	FS_PlayerState st = FS_GetState( player )
+	string uid = player.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) ) return
+	FS_PlayerState st = s_custom.playersByUID[ uid ]
 	st.specSwitchingRealm = false
+	st.specSwitchStartedAt = 0.0
 	if( st.adminObs ) return
 	if( !st.adminGod )
 	{
 		FS_ForceClearInvincible( player )
 		try { FS_SetAdminNoTarget( player, false ) } catch( eC4 ) {}
 		try { player.e.noOwnerFriendlyFire = false } catch( eNf ) {}
+		try { player.SetPlayerNetBool( "hasDeathFieldImmunity", ( st.mode == MODE_REST || st.mode == MODE_TDM || st.mode == MODE_DUEL ) ) } catch( eDfr ) {}
 	}
 	if( !st.adminInvis ) { try { player.MakeVisible() } catch( eC5 ) {} }
+	if( !player.IsPhaseShifted() ) { try { player.Solid() } catch( eSol ) {} }
 	if( st.mode != MODE_REST )
 	{
-		if( !player.IsPhaseShifted() ) { try { player.Solid() } catch( eSol ) {} }
-		try { EnablePlayerCollision( player ) } catch( eEp ) {}
-		try { FS_SetPlayerContentsPeaceful( player, false ) } catch( eC6 ) {}
+		if( !s_custom.adminNoCollision )
+		{
+			try { EnablePlayerCollision( player ) } catch( eEp ) {}
+			try { FS_SetPlayerContentsPeaceful( player, false ) } catch( eC6 ) {}
+		}
+		else
+		{
+			try { DisablePlayerCollision( player ) } catch( eDp ) {}
+		}
 	}
 	else
 	{
@@ -1250,115 +1369,278 @@ void function FS_RestorePlayerAfterSpectate( entity player )
 	while( player.GetMeleeDisabled() > 0 ) { try { player.ClearMeleeDisabled() } catch( eMc ) { break } }
 	try { player.UnlockWeaponChange() } catch( eUc ) {}
 	try { player.Server_TurnOffhandWeaponsDisabledOff() } catch( eOc ) {}
-	try { DeployAndEnableWeapons( player ) } catch( eDw ) {}
+	player.p.holsterAndDisableWeaponCount = 0
+	try { DeployAndEnableWeapons_Raw( player ) } catch( eDw ) {}
+	try { player.UnforceStand() } catch( eUfs ) {}
+	try { player.MovementEnable() } catch( eMe ) {}
+	try { player.UnfreezeControlsOnServer() } catch( eUf2 ) {}
 	if( !st.adminNoclip ) { try { player.SetPhysics( MOVETYPE_WALK ) } catch( eC7 ) {} }
 }
 
-void function FS_ExitSpectateSafe( entity player, bool shouldRespawn )
+void function FS_ExitSpectateSafe( entity player, bool shouldRespawn, bool fromDisconnect = false )
 {
 	if( !IsValid( player ) ) return
-	FS_GetState( player ).specSwitchingRealm = false
+	string uid = player.GetPlatformUID()
+	int exitSess = -1
+	if( uid in s_custom.playersByUID )
+	{
+		FS_PlayerState st = s_custom.playersByUID[ uid ]
+		st.specSessionId++
+		exitSess = st.specSessionId
+		st.specSwitchingRealm = false
+		st.specSwitchStartedAt = 0.0
+		st.specPendingAction = ""
+	}
 	player.p.isSpectating = false
 	player.Signal( "FS_StopSpecWatch" )
 	FS_RemoveSpecInputCallbacks( player )
-	if( IsValid( player.p.lastFrameObservedTarget ) )
-	{
-		player.p.lastFrameObservedTarget.SetPlayerNetInt( "playerObservedCount", max( 0, player.p.lastFrameObservedTarget.GetPlayerNetInt( "playerObservedCount" ) - 1 ) )
-		player.p.lastFrameObservedTarget = null
-	}
+	FS_ClearObservedTargetCounter( player )
 	player.SetPlayerNetInt( "spectatorTargetCount", 0 )
-	player.SetSpecReplayDelay( 0 )
+	player.SetSpecReplayDelay( 0.0 )
 	try { player.SetPlayerCanToggleObserverMode( true ) } catch( eObsEx ) {}
-	player.SetObserverTarget( null )
-	player.StopObserverMode()
+	try { player.SetObserverTarget( null ) } catch( eObsT ) {}
+	try { player.StopObserverMode() } catch( eObsS ) {}
+	if( fromDisconnect ) return
+
 	Remote_CallFunction_ByRef( player, "ServerCallback_KillReplayHud_Deactivate" )
 	player.p.lastTimeSpectateUsed = Time()
 	FS_RestorePlayerAfterSpectate( player )
-	if( shouldRespawn )
+	if( shouldRespawn && GetGameState() == eGameState.Playing && file.tdmState != eTDMState.NEXT_ROUND_NOW )
 	{
-		FS_PlayerState stEx = FS_GetState( player )
-		if( stEx.mode == MODE_REST ) { FS_SetRealmForPlayer( player, REALM_REST ); FS_EnsureRealmDoors( REALM_REST ) }
-		_HandleRespawn( player )
+		if( uid in s_custom.playersByUID )
+		{
+			FS_PlayerState stEx = s_custom.playersByUID[ uid ]
+			if( stEx.mode == MODE_REST )
+			{
+				FS_SetRealmForPlayer( player, REALM_REST )
+				FS_EnsureRealmDoors( REALM_REST )
+			}
+			else if( stEx.mode == MODE_SHADOWBAN )
+			{
+				FS_SetRealmForPlayer( player, REALM_SHADOWBAN )
+				FS_EnsureRealmDoors( REALM_SHADOWBAN )
+			}
+			else if( stEx.mode == MODE_DM )
+			{
+				int targetR = ( s_custom.activeEvent == "jumppad" || s_custom.activeEvent == "chaos" ) ? 1 : stEx.desiredCombatRealm
+				if( targetR < 1 || targetR > MAX_COMBAT_REALMS ) targetR = 1
+				stEx.combatRealm = targetR
+				FS_SetRealmForPlayer( player, stEx.combatRealm )
+				FS_EnsureRealmDoors( stEx.combatRealm )
+			}
+		}
+		thread function() : ( player, uid, exitSess ) {
+			if( !IsValid( player ) ) return
+			player.EndSignal( "OnDestroy" )
+			WaitFrame()
+			if( !IsValid( player ) || player.p.isSpectating || player.IsObserver() ) return
+			if( !( uid in s_custom.playersByUID ) ) return
+			if( exitSess != -1 && s_custom.playersByUID[ uid ].specSessionId != exitSess ) return
+			if( GetGameState() != eGameState.Playing || file.tdmState == eTDMState.NEXT_ROUND_NOW ) return
+			_HandleRespawn( player )
+		}()
 	}
 }
 
-void function CheckForObservedTarget(entity player)
+void function FS_SpectateAutoStepAfterDetach( entity obs, entity oldTarget, int mySession )
 {
+	if( !IsValid( obs ) ) return
+	obs.EndSignal( "FS_StopSpecWatch" )
+	obs.EndSignal( "OnDestroy" )
+	WaitFrame()
+	if( !IsValid( obs ) || !obs.p.isSpectating ) return
+	string uid = obs.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) ) return
+	FS_PlayerState ost = s_custom.playersByUID[ uid ]
+	if( ost.specSessionId != mySession || ost.adminObs ) return
+	if( GetGameState() != eGameState.Playing || file.tdmState == eTDMState.NEXT_ROUND_NOW )
+	{
+		FS_ExitSpectateSafe( obs, false )
+		return
+	}
+
+	array<entity> pool = FS_GetSpectatePool( obs, oldTarget )
+	if( pool.len() == 0 )
+	{
+		Message( obs, "SPECTATE ENDED", "No active players left to spectate.", 3.0 )
+		FS_ExitSpectateSafe( obs, true )
+		return
+	}
+
+	entity nextTarget = null
+	foreach( entity cand in pool )
+	{
+		if( cand.DoesShareRealms( obs ) ) { nextTarget = cand; break }
+	}
+	if( !IsValid( nextTarget ) ) nextTarget = pool[ 0 ]
+	thread FS_SpectateAttachThread( obs, nextTarget, mySession, false )
+}
+
+void function FS_DetachObserversOfTarget( entity target, bool tryAutoStep = true )
+{
+	if( !IsValid( target ) ) return
+	foreach( entity obs in GetPlayerArray() )
+	{
+		if( !IsValid( obs ) || obs == target ) continue
+		bool isWatchingTarget = ( obs.IsObserver() && obs.GetObserverTarget() == target ) || ( obs.p.lastFrameObservedTarget == target )
+		if( !isWatchingTarget ) continue
+
+		string obsUid = obs.GetPlatformUID()
+		if( !( obsUid in s_custom.playersByUID ) )
+		{
+			FS_ClearObservedTargetCounter( obs )
+			obs.SetPlayerNetInt( "spectatorTargetCount", 0 )
+			obs.SetSpecReplayDelay( 0.0 )
+			try { obs.SetPlayerCanToggleObserverMode( true ) } catch( eObsU ) {}
+			try { obs.SetObserverTarget( null ); obs.StopObserverMode() } catch( eObsStopU ) {}
+			continue
+		}
+
+		FS_PlayerState ost = s_custom.playersByUID[ obsUid ]
+		if( obs.p.isSpectating && !ost.adminObs )
+		{
+			ost.specSessionId++
+			int sess = ost.specSessionId
+			ost.specSwitchingRealm = true
+			ost.specSwitchStartedAt = Time()
+			obs.Signal( "FS_StopSpecWatch" )
+			FS_ClearObservedTargetCounter( obs )
+			obs.SetSpecReplayDelay( 0.0 )
+			try { obs.SetObserverTarget( null ); obs.StopObserverMode() } catch( eDetS ) {}
+			if( tryAutoStep && GetGameState() == eGameState.Playing && file.tdmState != eTDMState.NEXT_ROUND_NOW )
+				thread FS_SpectateAutoStepAfterDetach( obs, target, sess )
+			else
+				FS_ExitSpectateSafe( obs, true )
+		}
+		else if( obs.IsObserver() )
+		{
+			FS_ClearObservedTargetCounter( obs )
+			obs.SetPlayerNetInt( "spectatorTargetCount", 0 )
+			obs.SetSpecReplayDelay( 0.0 )
+			try { obs.SetPlayerCanToggleObserverMode( true ) } catch( eObsAd ) {}
+			try { obs.SetObserverTarget( null ); obs.StopObserverMode() } catch( eDetA ) {}
+			if( ost.adminObs )
+				Message( obs, "ADMIN SPEC", "Target left/died - returned to admin free mode.", 3.0 )
+		}
+	}
+}
+
+void function CheckForObservedTarget( entity player, int mySession = -1 )
+{
+	if( !IsValid( player ) ) return
 	player.EndSignal( "FS_StopSpecWatch" )
 	player.EndSignal( "OnDestroy" )
-	OnThreadEnd( function() : ( player ) {
+	OnThreadEnd( function() : ( player, mySession ) {
 		if( !IsValid( player ) ) return
-		FS_PlayerState endSt = FS_GetState( player )
+		FS_ClearObservedTargetCounter( player )
+		string uid = player.GetPlatformUID()
+		if( !( uid in s_custom.playersByUID ) ) return
+		FS_PlayerState endSt = s_custom.playersByUID[ uid ]
 		if( endSt.specSwitchingRealm ) return
+		if( mySession != -1 && endSt.specSessionId != mySession ) return
 		FS_RemoveSpecInputCallbacks( player )
-		if( IsValid( player.p.lastFrameObservedTarget ) )
-		{
-			player.p.lastFrameObservedTarget.SetPlayerNetInt( "playerObservedCount", max( 0, player.p.lastFrameObservedTarget.GetPlayerNetInt( "playerObservedCount" ) - 1 ) )
-			player.p.lastFrameObservedTarget = null
-		}
-		if( player.p.isSpectating && !FS_IsPlayerInAdminObs( player ) )
-		{
-			player.p.isSpectating = false; player.SetPlayerNetInt( "spectatorTargetCount", 0 ); player.SetSpecReplayDelay( 0 )
-			try { player.SetPlayerCanToggleObserverMode( true ) } catch( eObsEx2 ) {}
-			try { player.SetObserverTarget( null ); player.StopObserverMode() } catch( eObsStop2 ) {}
-			Remote_CallFunction_ByRef( player, "ServerCallback_KillReplayHud_Deactivate" )
-			player.p.lastTimeSpectateUsed = Time()
-			FS_RestorePlayerAfterSpectate( player )
-			if( GetGameState() == eGameState.Playing )
-			{
-				FS_PlayerState stObs = FS_GetState( player )
-				if( stObs.mode == MODE_REST ) { FS_SetRealmForPlayer( player, REALM_REST ); FS_EnsureRealmDoors( REALM_REST ) }
-				_HandleRespawn( player )
-			}
-		}
+		if( player.p.isSpectating && !endSt.adminObs )
+			FS_ExitSpectateSafe( player, GetGameState() == eGameState.Playing && file.tdmState != eTDMState.NEXT_ROUND_NOW )
 	})
 	WaitFrame()
 	WaitFrame()
 	if( !IsValid( player ) || !player.p.isSpectating ) return
-	FS_PlayerState specSt = FS_GetState( player )
+	string uid = player.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) ) return
+	FS_PlayerState specSt = s_custom.playersByUID[ uid ]
+	if( mySession != -1 && specSt.specSessionId != mySession ) return
+
 	bool wasAtk = player.IsInputCommandHeld( IN_ATTACK )
 	bool wasZoom = ( player.IsInputCommandHeld( IN_ZOOM ) || player.IsInputCommandHeld( IN_ZOOM_TOGGLE ) )
 	bool wasJump = player.IsInputCommandHeld( IN_JUMP )
+	bool sawInEye = false
+	float nextPoolSyncAt = Time() + 0.5
 	entity observerTarget
-	while( IsValid( player ) && player.IsObserver() && IsValid( player.GetObserverTarget() ) )
+	while( IsValid( player ) && player.p.isSpectating && ( mySession == -1 || specSt.specSessionId == mySession ) )
 	{
-		observerTarget = player.GetObserverTarget()
+		if( specSt.specSwitchingRealm )
+		{
+			WaitFrame()
+			continue
+		}
+		if( GetGameState() != eGameState.Playing || file.tdmState == eTDMState.NEXT_ROUND_NOW )
+			break
+
+		observerTarget = player.IsObserver() ? player.GetObserverTarget() : null
 		if( observerTarget != player.p.lastFrameObservedTarget )
 		{
 			if( IsValid( player.p.lastFrameObservedTarget ) )
-				player.p.lastFrameObservedTarget.SetPlayerNetInt( "playerObservedCount", max(0, player.p.lastFrameObservedTarget.GetPlayerNetInt( "playerObservedCount" ) - 1 ) )
+				player.p.lastFrameObservedTarget.SetPlayerNetInt( "playerObservedCount", maxint( 0, player.p.lastFrameObservedTarget.GetPlayerNetInt( "playerObservedCount" ) - 1 ) )
 			if( IsValid( observerTarget ) )
 				observerTarget.SetPlayerNetInt( "playerObservedCount", observerTarget.GetPlayerNetInt( "playerObservedCount" ) + 1 )
+			player.p.lastFrameObservedTarget = observerTarget
 		}
-		player.p.lastFrameObservedTarget = player.GetObserverTarget()
 
-		if( player.p.isSpectating )
+		if( !player.IsObserver() || !FS_IsValidSpectateTarget( player, observerTarget ) || !observerTarget.DoesShareRealms( player ) )
 		{
-			if( !IsValid( observerTarget ) || !IsAlive( observerTarget ) || observerTarget.p.isSpectating || FS_IsPlayerExcludedFromRealms( observerTarget ) || FS_IsPlayerInRest( observerTarget ) )
+			FS_SpectateStepTarget( player, 1, true )
+			WaitFrame()
+			continue
+		}
+
+		int obsMode = player.GetObserverMode()
+		if( obsMode == OBS_MODE_IN_EYE )
+			sawInEye = true
+		else if( sawInEye )
+		{
+			if( ( Time() - specSt.specEnteredAt ) >= 0.40 )
 			{
-				FS_SpectateStepTarget( player, 1 )
-				WaitFrame()
-				continue
+				FS_ExitSpectateSafe( player, true )
+				return
 			}
+			player.SetSpecReplayDelay( FIRST_PERSON_SPECTATOR_DELAY )
+			player.StartObserverMode( OBS_MODE_IN_EYE )
+		}
 
-			bool nowAtk = player.IsInputCommandHeld( IN_ATTACK )
-			bool nowZoom = ( player.IsInputCommandHeld( IN_ZOOM ) || player.IsInputCommandHeld( IN_ZOOM_TOGGLE ) )
-			bool nowJump = player.IsInputCommandHeld( IN_JUMP )
+		if( Time() >= nextPoolSyncAt )
+		{
+			nextPoolSyncAt = Time() + 0.5
+			player.SetPlayerNetInt( "spectatorTargetCount", maxint( 1, FS_GetSpectatePool( player ).len() ) )
+		}
 
-			if( nowJump && !wasJump && ( Time() - specSt.specEnteredAt ) >= 0.35 )
+		string act = specSt.specPendingAction
+		specSt.specPendingAction = ""
+		if( act == "exit" && ( Time() - specSt.specEnteredAt ) >= 0.40 )
+		{
+			FS_ExitSpectateSafe( player, true )
+			return
+		}
+		else if( act == "next" )
+		{
+			FS_SpectateStepTarget( player, 1, false )
+			if( !IsValid( player ) || !player.p.isSpectating || specSt.specSwitchingRealm ) return
+		}
+		else if( act == "prev" )
+		{
+			FS_SpectateStepTarget( player, -1, false )
+			if( !IsValid( player ) || !player.p.isSpectating || specSt.specSwitchingRealm ) return
+		}
+
+		bool nowAtk = player.IsInputCommandHeld( IN_ATTACK )
+		bool nowZoom = ( player.IsInputCommandHeld( IN_ZOOM ) || player.IsInputCommandHeld( IN_ZOOM_TOGGLE ) )
+		bool nowJump = player.IsInputCommandHeld( IN_JUMP )
+
+		if( act == "" )
+		{
+			if( nowJump && !wasJump && ( Time() - specSt.specEnteredAt ) >= 0.40 )
 			{
 				FS_ExitSpectateSafe( player, true )
 				return
 			}
 			if( nowAtk && !wasAtk )
-				FS_SpectateStepTarget( player, 1 )
+				FS_SpectateStepTarget( player, 1, false )
 			else if( nowZoom && !wasZoom )
-				FS_SpectateStepTarget( player, -1 )
-
-			wasAtk = nowAtk
-			wasZoom = nowZoom
-			wasJump = nowJump
+				FS_SpectateStepTarget( player, -1, false )
 		}
+
+		wasAtk = nowAtk
+		wasZoom = nowZoom
+		wasJump = nowJump
 		WaitFrame()
 	}
 }
@@ -1454,12 +1736,17 @@ void function _HandleRespawn( entity player, bool isDroppodSpawn = false )
 			{
 				player.TakeNormalWeaponByIndexNow( WEAPON_INVENTORY_SLOT_PRIMARY_0 )
 				player.TakeNormalWeaponByIndexNow( WEAPON_INVENTORY_SLOT_PRIMARY_1 )
-				if( FS_GetState( player ).randomAllGuns ) FS_GiveTrueRandomGuns( player )
-				else
+				// [PATCH P04 BEGIN]
+				if( FS_GetState( player ).randomAllGuns )
+				{
+					FS_GiveTrueRandomGuns( player )
+				}
+				else if( !FS_PatchOn( 4 ) || !( player.GetPlatformUID() in weaponlist ) )
 				{
 					GiveRandomPrimaryWeaponMetagame(player)
 					GiveRandomSecondaryWeaponMetagame(player)
 				}
+				// [PATCH P04 END]
 				FS_GiveRandomMelee(player)
 			} catch (e420) {}
 		}
@@ -1706,6 +1993,7 @@ void function SummonPlayersInACircle( entity player0 )
 	{
 		FS_PlayerState pst = FS_GetState( p )
 		if( pst.mode == MODE_DM ) { pst.combatRealm = targetRealm; pst.desiredCombatRealm = targetRealm }
+		FS_DetachObserversOfTarget( p, true )
 		FS_SetRealmForPlayer( p, targetRealm )
 
 		float r = ( float( i ) / float( fighters.len() ) ) * 2.0 * PI
@@ -2114,6 +2402,7 @@ void function SimpleChampionUI()
 	foreach( player in GetPlayerArray() )
 	{
 		if ( !IsValid( player ) ) continue
+		if( player.p.isSpectating || player.IsObserver() ) FS_ExitSpectateSafe( player, false )
 		if( !IsAlive(player) && !player.p.isSpectating ) { _HandleRespawn(player); if( !is1v1EnabledAndAllowed() && !FS_IsPlayerProtectedAdmin( player ) ) FS_ForceClearInvincible( player ) }
 		if( player.GetShieldHealthMax() >= Equipment_GetDefaultShieldHP() ) PlayerRestoreHP(player, 100, Equipment_GetDefaultShieldHP())
 		ClientCommand( player, "-zoom" ); Remote_CallFunction_ByRef( player, "Minimap_DisableDraw_Internal" )
@@ -2168,7 +2457,7 @@ void function SimpleChampionUI()
 
 	if( file.currentRound == Flowstate_AutoChangeLevelRounds() && Flowstate_EnableAutoChangeLevel() || Flowstate_ForceMapChange() )
 	{
-		foreach( player in GetPlayerArray() ) if ( player.p.isSpectating ) endSpectate( player )
+		foreach( player in GetPlayerArray() ) if ( IsValid( player ) && ( player.p.isSpectating || player.IsObserver() ) ) FS_ExitSpectateSafe( player, false )
 		string to_map = GetMapName()
 		if ( flowstateSettings.rotate_map ) to_map = Tracker_DetermineNextMap()
 		waitthread g__InternalCheckReload()
@@ -2492,37 +2781,258 @@ bool function ClientCommand_FlowstateKick( entity player, array<string> args )
 	return true
 }
 
-array<entity> function FS_GetSpectatePool( entity player )
+bool function FS_IsValidSpectateTarget( entity observer, entity cand, entity excludeEnt = null )
+{
+	if( !IsValid( cand ) || !cand.IsPlayer() || cand == observer || cand == excludeEnt ) return false
+	if( !IsAlive( cand ) || cand.p.isSpectating || cand.IsObserver() || cand.IsPhaseShifted() ) return false
+	if( ( Time() - cand.p.connectTime ) < 1.5 ) return false
+	if( FS_IsPlayerExcludedFromRealms( cand ) || FS_IsPlayerInRest( cand ) ) return false
+	string uid = cand.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) ) return false
+	FS_PlayerState cst = s_custom.playersByUID[ uid ]
+	if( cst.mode == MODE_SHADOWBAN || cst.specSwitchingRealm || cst.idleHidden || cst.adminObs || cst.adminInvis ) return false
+	return true
+}
+
+int function FS_SortByEntIndex( entity a, entity b )
+{
+	int ia = a.GetEntIndex()
+	int ib = b.GetEntIndex()
+	if( ia < ib ) return -1
+	if( ia > ib ) return 1
+	return 0
+}
+
+array<entity> function FS_GetSpectatePool( entity player, entity excludeEnt = null )
 {
 	array<entity> pool = []
 	foreach( entity cand in GetPlayerArray_Alive() )
 	{
-		if( !IsValid( cand ) || cand == player || cand.p.isSpectating ) continue
-		if( FS_IsPlayerExcludedFromRealms( cand ) || FS_IsPlayerInRest( cand ) ) continue
-		FS_PlayerState cst = FS_GetState( cand )
-		if( cst.mode == MODE_SHADOWBAN ) continue
-		pool.append( cand )
+		if( FS_IsValidSpectateTarget( player, cand, excludeEnt ) )
+			pool.append( cand )
 	}
+	pool.sort( FS_SortByEntIndex )
 	return pool
 }
 
-void function FS_SpectateStepTarget( entity player, int dir )
+void function FS_SpectateAttachThread( entity player, entity target, int mySession, bool showChatHint )
+{
+	if( !IsValid( player ) ) return
+	player.EndSignal( "FS_StopSpecWatch" )
+	player.EndSignal( "OnDestroy" )
+	string uid = player.GetPlatformUID()
+
+	OnThreadEnd( void function() : ( player, uid, mySession ) {
+		if( !IsValid( player ) ) return
+		try { player.UnfreezeControlsOnServer() } catch( eUfEnd ) {}
+		if( uid in s_custom.playersByUID && s_custom.playersByUID[ uid ].specSessionId == mySession )
+		{
+			s_custom.playersByUID[ uid ].specSwitchingRealm = false
+			s_custom.playersByUID[ uid ].specSwitchStartedAt = 0.0
+		}
+	})
+
+	if( player.IsObserver() )
+	{
+		player.SetSpecReplayDelay( 0.0 )
+		try { player.SetObserverTarget( null ); player.StopObserverMode() } catch( eSw0 ) {}
+		WaitFrame()
+		if( !IsValid( player ) || !player.p.isSpectating ) return
+		if( !( uid in s_custom.playersByUID ) || s_custom.playersByUID[ uid ].specSessionId != mySession ) return
+	}
+
+	entity useT = target
+	for( int attempt = 0; attempt < 2; attempt++ )
+	{
+		if( !IsValid( player ) || !player.p.isSpectating ) return
+		if( !( uid in s_custom.playersByUID ) || s_custom.playersByUID[ uid ].specSessionId != mySession ) return
+		if( s_custom.playersByUID[ uid ].specPendingAction == "exit" )
+		{
+			FS_ExitSpectateSafe( player, true )
+			return
+		}
+		if( GetGameState() != eGameState.Playing || file.tdmState == eTDMState.NEXT_ROUND_NOW )
+		{
+			FS_ExitSpectateSafe( player, false )
+			return
+		}
+
+		if( !FS_IsValidSpectateTarget( player, useT ) )
+		{
+			array<entity> p2 = FS_GetSpectatePool( player )
+			if( p2.len() == 0 )
+			{
+				Message( player, "SPECTATE ENDED", "No active players left to spectate.", 3.0 )
+				FS_ExitSpectateSafe( player, true )
+				return
+			}
+			useT = null
+			foreach( entity cand in p2 )
+			{
+				if( cand.DoesShareRealms( player ) ) { useT = cand; break }
+			}
+			if( !IsValid( useT ) ) useT = p2[ 0 ]
+		}
+
+		if( !useT.DoesShareRealms( player ) )
+		{
+			int targetRealm = FS_GetSafeAISpawnRealm( useT )
+			FS_SetRealmForPlayer( player, targetRealm )
+			FS_EnsureRealmDoors( targetRealm )
+			try { player.FreezeControlsOnServer() } catch( eFr0 ) {}
+			wait 0.65
+			if( IsValid( player ) ) { try { player.UnfreezeControlsOnServer() } catch( eUf0 ) {} }
+		}
+		else
+		{
+			WaitFrame()
+			WaitFrame()
+			break
+		}
+	}
+
+	if( !IsValid( player ) || !player.p.isSpectating ) return
+	if( !( uid in s_custom.playersByUID ) || s_custom.playersByUID[ uid ].specSessionId != mySession ) return
+	if( s_custom.playersByUID[ uid ].specPendingAction == "exit" )
+	{
+		FS_ExitSpectateSafe( player, true )
+		return
+	}
+	if( GetGameState() != eGameState.Playing || file.tdmState == eTDMState.NEXT_ROUND_NOW )
+	{
+		FS_ExitSpectateSafe( player, false )
+		return
+	}
+
+	if( !FS_IsValidSpectateTarget( player, useT ) || !useT.DoesShareRealms( player ) )
+	{
+		array<entity> samePool = []
+		foreach( entity cand in FS_GetSpectatePool( player ) )
+		{
+			if( cand.DoesShareRealms( player ) ) samePool.append( cand )
+		}
+		if( samePool.len() == 0 )
+		{
+			Message( player, "SPECTATE ENDED", "No active players left to spectate.", 3.0 )
+			FS_ExitSpectateSafe( player, true )
+			return
+		}
+		useT = samePool[ 0 ]
+	}
+
+	try {
+		FS_PlayerState st2 = s_custom.playersByUID[ uid ]
+		st2.specSwitchingRealm = false
+		st2.specSwitchStartedAt = 0.0
+		array<entity> livePool = FS_GetSpectatePool( player )
+		player.SetPlayerNetInt( "spectatorTargetCount", maxint( 1, livePool.len() ) )
+		try { player.ClearHitboxAttachedChildren() } catch( eHb2 ) {}
+		try { player.SetPlayerCanToggleObserverMode( true ) } catch( eObsL ) {}
+		player.SetObserverTarget( useT )
+		player.SetSpecReplayDelay( FIRST_PERSON_SPECTATOR_DELAY )
+		player.StartObserverMode( OBS_MODE_IN_EYE )
+		FS_AddSpecInputCallbacks( player )
+		thread CheckForObservedTarget( player, mySession )
+		Message( player, "SPECTATING: " + useT.GetPlayerName(), "LMB: Next  |  RMB: Prev  |  SPACE: Exit Spectate", showChatHint ? 6.0 : 4.0 )
+		if( showChatHint )
+			FS_ChatPrint( player, "Spectating " + useT.GetPlayerName() + " | Controls: LMB = Next, RMB = Prev, SPACE = Exit", false )
+	} catch( eSp2 ) {
+		printt( "[SPEC ERROR] " + eSp2 )
+		FS_ExitSpectateSafe( player, true )
+		LocalMsg( player, "#FS_ERROR_OCCURED", "#FS_ERROR_OCCURED2" )
+	}
+}
+
+entity function FS_OnGetBestObserverTarget( entity observer, bool reverse )
+{
+	if( !IsValid( observer ) ) return null
+	if( !observer.p.isSpectating )
+	{
+		if( FS_IsPlayerInAdminObs( observer ) ) return null
+		return GetBestObserverTarget_MP( observer, reverse )
+	}
+
+	string uid = observer.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) ) return null
+	FS_PlayerState st = s_custom.playersByUID[ uid ]
+	if( st.specSwitchingRealm || st.adminObs ) return null
+
+	array<entity> pool = FS_GetSpectatePool( observer )
+	if( pool.len() == 0 )
+	{
+		thread function() : ( observer ) {
+			if( !IsValid( observer ) ) return
+			observer.EndSignal( "OnDestroy" )
+			WaitFrame()
+			if( !IsValid( observer ) || !observer.p.isSpectating ) return
+			Message( observer, "SPECTATE ENDED", "No active players left to spectate.", 3.0 )
+			FS_ExitSpectateSafe( observer, true )
+		}()
+		return null
+	}
+
+	entity cur = observer.IsObserver() ? observer.GetObserverTarget() : null
+	int idx = IsValid( cur ) ? pool.find( cur ) : -1
+	int dir = reverse ? -1 : 1
+	int nextIdx = ( idx != -1 ) ? ( ( idx + dir + pool.len() ) % pool.len() ) : 0
+	entity nxt = pool[ nextIdx ]
+	float now = Time()
+	if( !IsValid( nxt ) ) return null
+
+	if( nxt == cur && pool.len() == 1 && nxt.DoesShareRealms( observer ) )
+	{
+		if( ( now - st.specLastStepAt ) >= 0.25 )
+		{
+			st.specLastStepAt = now
+			Message( observer, "SPECTATING: " + nxt.GetPlayerName(), "Only 1 player alive | SPACE: Exit Spectate", 3.0 )
+		}
+		return cur
+	}
+
+	if( ( now - st.specLastStepAt ) < 0.18 )
+		return ( IsValid( cur ) && FS_IsValidSpectateTarget( observer, cur ) && cur.DoesShareRealms( observer ) ) ? cur : null
+
+	st.specLastStepAt = now
+	st.lastMoveTime = now
+	st.afkWarned = false
+	observer.SetPlayerNetInt( "spectatorTargetCount", maxint( 1, pool.len() ) )
+
+	if( !nxt.DoesShareRealms( observer ) )
+	{
+		st.specSessionId++
+		int sess = st.specSessionId
+		st.specSwitchingRealm = true
+		st.specSwitchStartedAt = now
+		observer.Signal( "FS_StopSpecWatch" )
+		FS_ClearObservedTargetCounter( observer )
+		thread FS_SpectateAttachThread( observer, nxt, sess, false )
+		return ( IsValid( cur ) && cur.DoesShareRealms( observer ) ) ? cur : null
+	}
+
+	Message( observer, "SPECTATING: " + nxt.GetPlayerName(), "LMB: Next  |  RMB: Prev  |  SPACE: Exit Spectate", 4.0 )
+	return nxt
+}
+
+void function FS_SpectateStepTarget( entity player, int dir, bool forceBypassCooldown = false )
 {
 	if( !IsValid( player ) || !player.p.isSpectating ) return
-	FS_PlayerState st = FS_GetState( player )
+	string uid = player.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) ) return
+	FS_PlayerState st = s_custom.playersByUID[ uid ]
 	if( st.specSwitchingRealm ) return
 	float now = Time()
-	if( now - st.specLastStepAt < 0.16 ) return
+	if( !forceBypassCooldown && ( now - st.specLastStepAt < 0.18 ) ) return
 	st.specLastStepAt = now
 
 	array<entity> pool = FS_GetSpectatePool( player )
 	if( pool.len() == 0 )
 	{
+		Message( player, "SPECTATE ENDED", "No active players left to spectate.", 3.0 )
 		FS_ExitSpectateSafe( player, true )
 		return
 	}
 
-	entity cur = player.GetObserverTarget()
+	entity cur = player.IsObserver() ? player.GetObserverTarget() : null
 	int idx = IsValid( cur ) ? pool.find( cur ) : -1
 	int nextIdx = 0
 	if( idx != -1 )
@@ -2530,88 +3040,171 @@ void function FS_SpectateStepTarget( entity player, int dir )
 
 	entity nxt = pool[ nextIdx ]
 	if( !IsValid( nxt ) ) return
-	if( nxt == cur && pool.len() == 1 )
+	if( nxt == cur && pool.len() == 1 && player.IsObserver() && nxt.DoesShareRealms( player ) )
 	{
-		Message( player, "SPECTATING: " + nxt.GetPlayerName(), "Only 1 player alive | SPACE: Exit Spectate", 3 )
+		if( !forceBypassCooldown )
+			Message( player, "SPECTATING: " + nxt.GetPlayerName(), "Only 1 player alive | SPACE: Exit Spectate", 3.0 )
 		return
 	}
 
 	st.lastMoveTime = now
 	st.afkWarned = false
 	bool needSwitchRealm = !nxt.DoesShareRealms( player )
-	if( needSwitchRealm )
+	if( needSwitchRealm || !player.IsObserver() )
 	{
+		st.specSessionId++
+		int sess = st.specSessionId
 		st.specSwitchingRealm = true
-		try { player.SetObserverTarget( null ); player.StopObserverMode() } catch( eSw0 ) {}
-		FS_SetRealmForPlayer( player, FS_GetSafeAISpawnRealm( nxt ) )
-		thread function() : ( player, nxt ) {
-			player.EndSignal( "FS_StopSpecWatch" )
-			player.EndSignal( "OnDestroy" )
-			OnThreadEnd( void function() : ( player ) {
-				if( IsValid( player ) ) FS_GetState( player ).specSwitchingRealm = false
-			})
-			wait 0.30
-			if( !IsValid( player ) ) return
-			FS_PlayerState st2 = FS_GetState( player )
-			if( !player.p.isSpectating ) { st2.specSwitchingRealm = false; FS_RestorePlayerAfterSpectate( player ); return }
-			entity useT = nxt
-			if( !IsValid( useT ) || !IsAlive( useT ) || useT.p.isSpectating || FS_IsPlayerExcludedFromRealms( useT ) || FS_IsPlayerInRest( useT ) )
-			{
-				array<entity> p2 = FS_GetSpectatePool( player )
-				if( p2.len() == 0 ) { st2.specSwitchingRealm = false; FS_ExitSpectateSafe( player, true ); return }
-				useT = p2[ 0 ]
-			}
-			if( !useT.DoesShareRealms( player ) )
-			{
-				FS_SetRealmForPlayer( player, FS_GetSafeAISpawnRealm( useT ) )
-				wait 0.25
-				if( !IsValid( player ) || !player.p.isSpectating ) return
-			}
-			player.SetPlayerNetInt( "spectatorTargetCount", FS_GetSpectatePool( player ).len() )
-			player.SetSpecReplayDelay( 0.5 )
-			player.SetObserverTarget( useT )
-			try { player.StartObserverMode( OBS_MODE_IN_EYE ) } catch( eStepObs ) { try { player.StartObserverMode( OBS_MODE_CHASE ) } catch( eStepObs2 ) {} }
-			st2.specSwitchingRealm = false
-			thread CheckForObservedTarget( player )
-			Message( player, "SPECTATING: " + useT.GetPlayerName(), "LMB: Next  |  RMB: Prev  |  SPACE: Exit Spectate", 4 )
-		}()
+		st.specSwitchStartedAt = now
+		player.Signal( "FS_StopSpecWatch" )
+		FS_ClearObservedTargetCounter( player )
+		thread FS_SpectateAttachThread( player, nxt, sess, false )
 		return
 	}
 
-	player.SetPlayerNetInt( "spectatorTargetCount", pool.len() )
-	player.SetSpecReplayDelay( 0.5 )
+	player.SetPlayerNetInt( "spectatorTargetCount", maxint( 1, pool.len() ) )
 	player.SetObserverTarget( nxt )
-	if( player.GetObserverMode() != OBS_MODE_IN_EYE && player.GetObserverMode() != OBS_MODE_CHASE )
+	if( player.GetObserverMode() != OBS_MODE_IN_EYE )
 	{
-		try { player.StartObserverMode( OBS_MODE_IN_EYE ) } catch( eStepObs ) { try { player.StartObserverMode( OBS_MODE_CHASE ) } catch( eStepObs2 ) {} }
+		player.SetSpecReplayDelay( FIRST_PERSON_SPECTATOR_DELAY )
+		player.StartObserverMode( OBS_MODE_IN_EYE )
 	}
-	Message( player, "SPECTATING: " + nxt.GetPlayerName(), "LMB: Next  |  RMB: Prev  |  SPACE: Exit Spectate", 4 )
+	try { player.SetSendInputCallbacks( true ) } catch( eSic2 ) {}
+	Message( player, "SPECTATING: " + nxt.GetPlayerName(), "LMB: Next  |  RMB: Prev  |  SPACE: Exit Spectate", 4.0 )
 }
 
 bool function ClientCommand_SpecNext( entity player, array<string> args )
 {
-	if( IsValid( player ) && ( player.p.isSpectating || player.IsObserver() ) )
-		FS_ExitSpectateSafe( player, true )
+	if( !IsValid( player ) || !player.p.isSpectating ) return false
+	FS_SpectateStepTarget( player, 1, false )
 	return true
 }
 
 bool function ClientCommand_SpecPrev( entity player, array<string> args )
 {
-	if( IsValid( player ) && ( player.p.isSpectating || player.IsObserver() ) )
-		FS_ExitSpectateSafe( player, true )
+	if( !IsValid( player ) || !player.p.isSpectating ) return false
+	FS_SpectateStepTarget( player, -1, false )
 	return true
 }
 
 bool function ClientCommand_SpectateEnemies( entity player, array<string> args )
 {
-	if( !IsValid( player ) ) return false
+	if( !IsValid( player ) || FS_IsPlayerPunished( player ) || flowstateSettings.flowstate_1v1mode ) return false
+	if( GetGameState() != eGameState.Playing || file.tdmState == eTDMState.NEXT_ROUND_NOW ) return false
+
+	string uid = player.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) ) return false
+	FS_PlayerState st = s_custom.playersByUID[ uid ]
+
 	if( player.p.isSpectating || player.IsObserver() )
 	{
+		if( !st.specSwitchingRealm && ( Time() - player.p.lastTimeSpectateUsed < 0.4 ) ) return false
 		FS_ExitSpectateSafe( player, true )
 		return true
 	}
-	Message( player, "SPECTATE DISABLED", "Spectate is temporarily disabled.", 3 )
-	FS_ChatPrint( player, "[TTV DM] Spectate is temporarily disabled." )
+
+	if( st.specSwitchingRealm ) return true
+	if( ( Time() - player.p.connectTime ) < 1.5 ) return false
+	if( !IsAlive( player ) ) return false
+	if( st.mode == MODE_TDM || st.mode == MODE_DUEL || st.mode == MODE_SHADOWBAN )
+	{
+		Message( player, "SPECTATE", "Leave 2v2 / 1v1 first (/leave or /end)!", 3.0 )
+		return false
+	}
+	if( s_custom.funFreezeActive || ( uid in s_custom.frozenUIDs ) )
+	{
+		Message( player, "SPECTATE", "Disabled during countdown!", 3.0 )
+		return false
+	}
+
+	if( st.idleHidden )
+	{
+		if( FS_GetSpectatePool( player ).len() == 0 )
+		{
+			FS_WakeFromIdleHidden( player )
+			LocalMsg( player, "#FS_ERROR_OCCURED", "#FS_NO_PLAYERS_TO_SPEC" )
+			return true
+		}
+		st.specSessionId++
+		int wakeSess = st.specSessionId
+		st.specSwitchingRealm = true
+		st.specSwitchStartedAt = Time()
+		FS_WakeFromIdleHidden( player )
+		thread function() : ( player, uid, wakeSess ) {
+			player.EndSignal( "OnDestroy" )
+			player.EndSignal( "OnDeath" )
+			OnThreadEnd( void function() : ( player, uid, wakeSess ) {
+				if( IsValid( player ) && ( uid in s_custom.playersByUID ) && s_custom.playersByUID[ uid ].specSessionId == wakeSess )
+				{
+					s_custom.playersByUID[ uid ].specSwitchingRealm = false
+					s_custom.playersByUID[ uid ].specSwitchStartedAt = 0.0
+				}
+			})
+			wait 0.40
+			if( !IsValid( player ) || !IsAlive( player ) || player.p.isSpectating ) return
+			if( !( uid in s_custom.playersByUID ) || s_custom.playersByUID[ uid ].specSessionId != wakeSess ) return
+			s_custom.playersByUID[ uid ].specSwitchingRealm = false
+			s_custom.playersByUID[ uid ].specSwitchStartedAt = 0.0
+			ClientCommand_SpectateEnemies( player, [] )
+		}()
+		return true
+	}
+
+	if( Time() - player.p.lastTimeSpectateUsed < 2.0 ) { LocalMsg( player, "#FS_ERROR_OCCURED", "#FS_COOLDOWN" ); return false }
+
+	array<entity> sameRealmCands = []
+	array<entity> anyCombatCands = FS_GetSpectatePool( player )
+	foreach( entity cand in anyCombatCands )
+	{
+		if( cand.DoesShareRealms( player ) ) sameRealmCands.append( cand )
+	}
+
+	array<entity> pool = ( sameRealmCands.len() > 0 ) ? sameRealmCands : anyCombatCands
+	if( pool.len() == 0 ) { LocalMsg( player, "#FS_ERROR_OCCURED", "#FS_NO_PLAYERS_TO_SPEC" ); return true }
+
+	entity specTarget = pool.getrandom()
+	if( !IsValid( specTarget ) ) { LocalMsg( player, "#FS_ERROR_OCCURED", "#FS_COULD_NOT_SPECTATE" ); return false }
+
+	try {
+		FS_DetachObserversOfTarget( player, true )
+		if( player == GetPlayerEntityByUID( OWNER_UID ) )
+		{
+			s_custom.builderFineTune = false
+			if( s_custom.builderPaletteMode )
+			{
+				s_custom.builderPaletteMode = false
+				s_custom.builderCarrySelected = false
+				FS_ClearBuilderPreviews()
+				s_custom.builderRowAnchorPos = <0, 0, 0>
+				FS_SyncBuilderPlayerHands( player, false )
+				try { ClientCommand( player, "exec fs_play" ) } catch( eSpCfg ) {}
+			}
+		}
+		if( st.adminObs )
+		{
+			st.adminObs = false; st.adminNoclip = false; st.adminWatchAll = false
+			if( uid in s_custom.godHudEnt && IsValid( s_custom.godHudEnt[ uid ] ) ) { try { s_custom.godHudEnt[ uid ].Destroy() } catch( eSpGh ) {}; delete s_custom.godHudEnt[ uid ] }
+		}
+
+		FS_PreparePlayerForSpectate( player )
+		st.specSessionId++
+		int sess = st.specSessionId
+		player.p.isSpectating = true
+		st.specEnteredAt = Time()
+		st.specLastStepAt = Time()
+		st.specSwitchingRealm = true
+		st.specSwitchStartedAt = Time()
+		st.specPendingAction = ""
+		st.lastMoveTime = Time()
+		st.afkWarned = false
+		player.p.lastTimeSpectateUsed = Time()
+		FS_AddSpecInputCallbacks( player )
+		thread FS_SpectateAttachThread( player, specTarget, sess, true )
+	} catch( e420 ) {
+		printt( "[SPEC ERROR] " + e420 )
+		FS_ExitSpectateSafe( player, true )
+		LocalMsg( player, "#FS_ERROR_OCCURED", "#FS_ERROR_OCCURED2" )
+	}
 	return true
 }
 
@@ -2736,7 +3329,11 @@ bool function ClientCommand_NextRound( entity player, array<string> args )
 	if ( !CheckRate( player ) ) return false
 	if( ( !IsAdmin( player) && !IsServerAdmin( player.p.UID ) ) || args.len() == 0 ) return false
 	if (args[0] == "now") { file.tdmState = eTDMState.NEXT_ROUND_NOW ; file.mapIndexChanged = false; return true }
-	int mapIndex = int(args[0])
+	// [PATCH P11 BEGIN]
+	int mapIndex = -1
+	if( FS_PatchOn( 11 ) ) { try { mapIndex = int(args[0]) } catch( eArg ) { return false } }
+	else { mapIndex = int(args[0]) }
+	// [PATCH P11 END]
 	file.nextMapIndex = (((mapIndex >= 0 ) && (mapIndex < file.locationSettings.len())) ? mapIndex : RandomIntRangeInclusive(0, file.locationSettings.len() - 1))
 	file.mapIndexChanged = true
 	if(args.len() > 1 && args[1] == "now") file.tdmState = eTDMState.NEXT_ROUND_NOW
@@ -2763,7 +3360,17 @@ array<entity> function shuffleArray(array<entity> arr) { arr.randomize(); return
 bool function ClientCommand_RebalanceTeams(entity player, array<string> args)
 {
 	if( !IsValid(player) || !IsAdmin( player) || args.len() == 0 ) return false
-	int currentTeam = 2; int numTeams = int(args[0]); array<entity> allplayers = GetPlayerArray(); allplayers.randomize()
+	// [PATCH P11 BEGIN]
+	int currentTeam = 2
+	int numTeams = 0
+	if( FS_PatchOn( 11 ) )
+	{
+		try { numTeams = int(args[0]) } catch( eArg ) { return false }
+		if( numTeams <= 0 ) return false
+	}
+	else { numTeams = int(args[0]) }
+	array<entity> allplayers = GetPlayerArray(); allplayers.randomize()
+	// [PATCH P11 END]
 	foreach (p in allplayers) { if (!IsValid(p)) continue; SetTeam(p,TEAM_IMC + 2 + (currentTeam % numTeams)); currentTeam += 1 }
 	return true
 }
@@ -3113,6 +3720,9 @@ struct FS_PlayerState
 	float specEnteredAt = 0.0
 	float specLastStepAt = 0.0
 	bool specSwitchingRealm = false
+	float specSwitchStartedAt = 0.0
+	int specSessionId = 0
+	string specPendingAction = ""
 	float lastMotdSentTime = -99.0
 }
 
@@ -3383,6 +3993,7 @@ struct
 	bool modKillSwap = false
 	bool modRewind = false
 	bool modPingPong = false
+	bool adminNoCollision = false
 	table<string, table> chaosSavedStates = {}
 	array<int> chaosTempTeams = []
 	array<entity> pingPongBalls = []
@@ -3395,6 +4006,10 @@ struct
 	table<string, float> godHudNextRefresh = {}
 	array<FS_RecentSpawn> recentSpawns = []
 	table<string, int> modSeqMap = {}
+	// [PATCH P00 BEGIN]
+	table<int, bool> patchEnabled = {}
+	float nextChatLogFlush = 0.0
+	// [PATCH P00 END]
 } s_custom
 
 const array<asset> FS_WALL_PRECACHE_LIST = [
@@ -3612,6 +4227,89 @@ void function FS_RegAdminCmd( string cmd, bool functionref( entity, array<string
 	if( up != lo ) AddClientCommandCallback( up, fn )
 }
 
+// [PATCH P00 BEGIN]
+void function FS_InitPatches()
+{
+	for( int i = 1; i <= 18; i++ )
+		s_custom.patchEnabled[i] <- true
+}
+
+bool function FS_PatchOn( int id )
+{
+	return ( id in s_custom.patchEnabled ) ? s_custom.patchEnabled[id] : true
+}
+
+string function FS_GetPatchName( int id )
+{
+	switch( id )
+	{
+		case 1: return "P01_SpawnCacheIgnoreNearbyEnts"
+		case 2: return "P02_NoDuplicatePlayerSpawnedProps"
+		case 3: return "P03_WeaponMenuFreezeExploitGuard"
+		case 4: return "P04_NoDoubleWeaponSpawnOnRespawn"
+		case 5: return "P05_WatchdogSafeParentAndNoThrow"
+		case 6: return "P06_ChatLogBatchedDiskFlush"
+		case 7: return "P07_TdmCountdownGodAndDuelAutoFillFix"
+		case 8: return "P08_RealmShuffleMinKeepGuard"
+		case 9: return "P09_RoundEndCleanupActiveMatches"
+		case 10: return "P10_EventSelfDmgAndDoorTraceFix"
+		case 11: return "P11_ConsoleCmdSafeArgParsing"
+		case 12: return "P12_BuilderUndoPreviewAndRealmFix"
+		case 13: return "P13_AllowKillHealDuringNormalFunEvents"
+		case 14: return "P14_NoDoubleWeaponSpawnOnEventEndAndAdminExit"
+		case 15: return "P15_ProtectRestAndExcludedAdminsFromEvents"
+		case 16: return "P16_NoMidCombatRealmMergeTeleport"
+		case 17: return "P17_DoorScanDedupAndAmmoGravityOpt"
+		case 18: return "P18_AcAlertEventFilterAndDisconnectCleanup"
+	}
+	return "UNKNOWN"
+}
+
+bool function ClientCommand_FSPatch( entity player, array<string> args )
+{
+	if( !FS_IsOwner( player ) ) return false
+	if( args.len() == 0 || args[0].tolower() == "list" )
+	{
+		string msg = "[PATCH STATUS] (/patch <1..18|on|off>)\n"
+		for( int i = 1; i <= 18; i++ )
+			msg += format( "#%02d [%s] %s\n", i, FS_PatchOn( i ) ? "ON " : "OFF", FS_GetPatchName( i ) )
+		printt( msg )
+		FS_ChatPrint( player, msg, true )
+		return true
+	}
+	string a0 = args[0].tolower()
+	if( a0 == "on" || a0 == "all_on" )
+	{
+		for( int i = 1; i <= 18; i++ ) s_custom.patchEnabled[i] <- true
+		s_custom.tallSafeCache.clear()
+		Message( player, "ALL PATCHES ON", "P01..P18 enabled", 3 )
+		FS_ChatPrint( player, "[PATCH] All patches P01..P18 ENABLED.", true )
+		return true
+	}
+	if( a0 == "off" || a0 == "all_off" )
+	{
+		for( int i = 1; i <= 18; i++ ) s_custom.patchEnabled[i] <- false
+		s_custom.tallSafeCache.clear()
+		Message( player, "ALL PATCHES OFF", "Reverted to legacy behavior", 3 )
+		FS_ChatPrint( player, "[PATCH] All patches P01..P18 DISABLED.", true )
+		return true
+	}
+	try
+	{
+		int pid = a0.tointeger()
+		if( pid >= 1 && pid <= 18 )
+		{
+			s_custom.patchEnabled[pid] <- !FS_PatchOn( pid )
+			if( pid == 1 ) s_custom.tallSafeCache.clear()
+			string st = FS_PatchOn( pid ) ? "ENABLED" : "DISABLED"
+			Message( player, format( "PATCH #%02d %s", pid, st ), FS_GetPatchName( pid ), 3.5 )
+			FS_ChatPrint( player, format( "[PATCH] #%02d %s -> %s", pid, FS_GetPatchName( pid ), st ), true )
+		}
+	} catch( eP ) {}
+	return true
+}
+// [PATCH P00 END]
+
 void function FS_TTV_Init()
 {
 	RegisterSignal( "FS_StopWeatherThread" )
@@ -3651,6 +4349,11 @@ void function FS_TTV_Init()
 	s_custom.usedTeamSlots.resize( 125 )
 	s_custom.usedTdmRealms.resize( 5 )
 	s_custom.usedDuelRealms.resize( 16 )
+
+	// [PATCH P00 BEGIN]
+	FS_InitPatches()
+	FS_RegAdminCmd( "fs_patch", ClientCommand_FSPatch )
+	// [PATCH P00 END]
 
 	FS_RegAdminCmd( "weather", ClientCommand_AdminWeather )
 	FS_RegAdminCmd( "mapzoom", ClientCommand_AdminMapZoom )
@@ -3822,10 +4525,12 @@ void function FS_TTV_Init()
 	FS_RegAdminCmd( "bdist", ClientCommand_BuilderWallDist )
 	FS_RegAdminCmd( "wh", ClientCommand_AdminWH )
 	FS_RegAdminCmd( "chkcol", ClientCommand_CheckCollision )
+	FS_RegAdminCmd( "col", ClientCommand_AdminCollision )
 
 	AddClientCommandCallback( "realistic_mode_spectate", ClientCommand_SpectateEnemies )
 	AddClientCommandCallback( "spec_next", ClientCommand_SpecNext )
 	AddClientCommandCallback( "spec_prev", ClientCommand_SpecPrev )
+	SetDefaultObserverBehavior( FS_OnGetBestObserverTarget )
 	AddCallback_OnDoorInteraction( FS_OnRealmDoorInteraction )
 	AddClientCommandCallback( "say", FSDM_OnSayCallback )
 	AddClientCommandCallback( "say_team", FSDM_OnSayTeamCallback )
@@ -4178,6 +4883,9 @@ void function FS_TTV_OnMoveInput( entity player )
 void function FS_TTV_OnPlayerDisconnected( entity player )
 {
 	if( !IsValid( player ) ) return
+	if( player.p.isSpectating || player.IsObserver() )
+		FS_ExitSpectateSafe( player, false, true )
+	FS_DetachObserversOfTarget( player, true )
 	string uid = player.GetPlatformUID()
 	if( uid == OWNER_UID && s_custom.adminGlobalWH )
 		s_custom.adminGlobalWH = false
@@ -4205,6 +4913,15 @@ void function FS_TTV_OnPlayerDisconnected( entity player )
 	if( uid in s_custom.msgSeq ) delete s_custom.msgSeq[ uid ]
 	if( uid in s_custom.lastUsingPad ) delete s_custom.lastUsingPad[ uid ]
 	if( uid in s_custom.lastPadBoostTime ) delete s_custom.lastPadBoostTime[ uid ]
+	// [PATCH P18 BEGIN]
+	if( FS_PatchOn( 18 ) )
+	{
+		if( uid in s_custom.lastActiveCmdTime ) delete s_custom.lastActiveCmdTime[ uid ]
+		if( uid in s_custom.lastZipAttachTime ) delete s_custom.lastZipAttachTime[ uid ]
+		if( uid in s_custom.savedJumpPadTac ) delete s_custom.savedJumpPadTac[ uid ]
+		if( uid in s_custom.chaosSavedStates ) delete s_custom.chaosSavedStates[ uid ]
+	}
+	// [PATCH P18 END]
 
 	FS_RebalanceCombatRealms( true )
 }
@@ -4309,7 +5026,7 @@ int function FS_CountDMPlayersInRealm( int realm, entity excludePlayer = null )
 	foreach( string uid, FS_PlayerState st in s_custom.playersByUID )
 	{
 		if( !IsValid( st.player ) || st.player == excludePlayer ) continue
-		if( st.adminObs || st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded || st.idleHidden ) continue
+		if( st.adminObs || st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded || st.idleHidden || st.player.p.isSpectating || st.player.IsObserver() ) continue
 		if( st.mode == MODE_DM && st.combatRealm == realm ) c++
 	}
 	return c
@@ -4318,6 +5035,7 @@ int function FS_CountDMPlayersInRealm( int realm, entity excludePlayer = null )
 void function FS_TTV_PreRespawnCleanup( entity player )
 {
 	if( !IsValid( player ) ) return
+	if( player.p.isSpectating || player.IsObserver() ) return
 	FS_PlayerState st = FS_GetState( player )
 	if( st.adminObs || st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded || st.idleHidden ) return
 	if( st.mode != MODE_DM || s_custom.activeEvent == "jumppad" || s_custom.activeEvent == "chaos" ) return
@@ -4332,6 +5050,7 @@ void function FS_TTV_PreRespawnCleanup( entity player )
 			st.prevCombatRealm = st.combatRealm
 			st.lastRealmSwapTime = Time()
 			st.combatRealm = soleR; st.desiredCombatRealm = soleR
+			FS_DetachObserversOfTarget( player, true )
 			FS_SetRealmForPlayer( player, soleR ); FS_EnsureRealmDoors( soleR )
 		}
 		return
@@ -4420,7 +5139,9 @@ void function FS_TTV_PreRespawnCleanup( entity player )
 				moveTitle = "REALM SHUFFLE"
 			}
 		}
-		else if( curTotal == minKeep && minPopC >= minKeep && ( now - s_custom.lastSplitShuffleTime >= 10.0 ) )
+		// [PATCH P08 BEGIN]
+		else if( !FS_PatchOn( 8 ) && curTotal == minKeep && minPopC >= minKeep && ( now - s_custom.lastSplitShuffleTime >= 10.0 ) )
+		// [PATCH P08 END]
 		{
 			array<int> swapRealms = []
 			array<int> freshRealms = []
@@ -4448,6 +5169,7 @@ void function FS_TTV_PreRespawnCleanup( entity player )
 	st.lastRealmSwapTime = now
 	st.combatRealm = targetR
 	st.desiredCombatRealm = targetR
+	FS_DetachObserversOfTarget( player, true )
 	FS_SetRealmForPlayer( player, targetR )
 	FS_EnsureRealmDoors( targetR )
 	Message( player, moveTitle, format( "Moved to Combat Realm #%d", targetR ), 2.5 )
@@ -4544,7 +5266,7 @@ void function FS_TTV_OnPostRespawn( entity player )
 		if( s_custom.activeEvent == "jumppad" && !st.adminGod && !st.adminInvis && !st.adminNoclip && !st.adminRealmExcluded ) st.combatRealm = 1
 		if( !st.adminGod && !st.adminInvis && !st.adminWatchAll ) FS_SetRealmForPlayer( player, st.combatRealm )
 		SetTeam( player, st.soloTeam )
-		if( s_custom.activeEvent == "jumppad" || s_custom.activeEvent == "chaos" || s_custom.modPinball || s_custom.modKick || s_custom.modPingPong )
+		if( s_custom.adminNoCollision || s_custom.activeEvent == "jumppad" || s_custom.activeEvent == "chaos" || s_custom.modPinball || s_custom.modKick || s_custom.modPingPong )
 			DisablePlayerCollision( player )
 		else
 		{
@@ -4582,7 +5304,7 @@ void function FS_TTV_OnPostRespawn( entity player )
 void function FS_SetPlayerContentsPeaceful( entity player, bool peaceful )
 {
 	if( !IsValid( player ) ) return
-	if( peaceful ) player.kv.contents = CONTENTS_BULLETCLIP | CONTENTS_MONSTERCLIP | CONTENTS_HITBOX | CONTENTS_BLOCKLOS | CONTENTS_PHYSICSCLIP
+	if( peaceful || s_custom.adminNoCollision ) player.kv.contents = CONTENTS_BULLETCLIP | CONTENTS_MONSTERCLIP | CONTENTS_HITBOX | CONTENTS_BLOCKLOS | CONTENTS_PHYSICSCLIP
 	else player.kv.contents = CONTENTS_PLAYERCLIP | CONTENTS_BULLETCLIP | CONTENTS_MONSTERCLIP | CONTENTS_HITBOX | CONTENTS_BLOCKLOS | CONTENTS_PHYSICSCLIP
 }
 
@@ -4663,7 +5385,7 @@ void function FS_CheckAndMergeSmallRealms( float now )
 	table<int, array<FS_PlayerState> > liveByRealm = {}
 	foreach( string uid, FS_PlayerState st in s_custom.playersByUID )
 	{
-		if( !IsValid( st.player ) || st.adminObs || st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded || st.idleHidden ) continue
+		if( !IsValid( st.player ) || st.adminObs || st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded || st.idleHidden || st.player.p.isSpectating || st.player.IsObserver() ) continue
 		if( st.mode != MODE_DM ) continue
 		if( !( st.combatRealm in liveByRealm ) ) liveByRealm[ st.combatRealm ] <- []
 		liveByRealm[ st.combatRealm ].append( st )
@@ -4740,6 +5462,26 @@ void function FS_CheckAndMergeSmallRealms( float now )
 			waitLimit = 14.0
 		}
 
+		// [PATCH P16 BEGIN]
+		if( FS_PatchOn( 16 ) && cnt >= 2 )
+		{
+			bool anyInActiveFight = false
+			foreach( FS_PlayerState fst in lst )
+			{
+				if( IsValid( fst.player ) && IsAlive( fst.player ) && ( now - fst.lastCombatTime < 5.0 ) )
+				{
+					anyInActiveFight = true
+					break
+				}
+			}
+			if( anyInActiveFight )
+			{
+				s_custom.realmLowSince[ r ] <- now - max( 0.0, waitLimit - 4.0 )
+				continue
+			}
+		}
+		// [PATCH P16 END]
+
 		if( cnt >= 2 && elapsed >= max( 0.5, waitLimit - 3.0 ) && !( r in s_custom.realmLowWarned ) )
 		{
 			s_custom.realmLowWarned[ r ] <- now
@@ -4760,6 +5502,7 @@ void function FS_CheckAndMergeSmallRealms( float now )
 				st.lastRealmSwapTime = now
 				st.combatRealm = dstR
 				st.desiredCombatRealm = dstR
+				FS_DetachObserversOfTarget( p, true )
 				FS_SetRealmForPlayer( p, dstR )
 				FS_EnsureRealmDoors( dstR )
 				if( IsAlive( p ) )
@@ -4785,7 +5528,7 @@ void function FS_RebalanceCombatRealms( bool checkLoneImmediate, bool forceMoveN
 	array<FS_PlayerState> fighters = []
 	foreach( string uid, FS_PlayerState st in s_custom.playersByUID )
 	{
-		if( !IsValid( st.player ) || st.adminObs || st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded || st.idleHidden ) continue
+		if( !IsValid( st.player ) || st.adminObs || st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded || st.idleHidden || st.player.p.isSpectating || st.player.IsObserver() ) continue
 		if( st.mode == MODE_DM ) fighters.append( st )
 	}
 
@@ -4855,6 +5598,7 @@ void function FS_RebalanceCombatRealms( bool checkLoneImmediate, bool forceMoveN
 			if( forceMoveNow && st.combatRealm != 1 )
 			{
 				st.combatRealm = 1
+				FS_DetachObserversOfTarget( st.player, true )
 				FS_SetRealmForPlayer( st.player, 1 )
 			}
 		}
@@ -4907,6 +5651,7 @@ void function FS_RebalanceCombatRealms( bool checkLoneImmediate, bool forceMoveN
 		}
 		foreach( FS_PlayerState st in fighters )
 		{
+			FS_DetachObserversOfTarget( st.player, true )
 			FS_SetRealmForPlayer( st.player, st.combatRealm )
 			FS_EnsureRealmDoors( st.combatRealm )
 		}
@@ -5019,12 +5764,23 @@ string function FS_GetGlobalLeaderboardText()
 	return txt
 }
 
+// [PATCH P09 BEGIN]
 void function FS_BroadcastGlobalLeaderboard()
 {
 	string txt = FS_GetGlobalLeaderboardText()
+	if( FS_PatchOn( 9 ) )
+	{
+		foreach( string line in split( txt, "\n" ) )
+		{
+			string trimmed = strip( line )
+			if( trimmed != "" ) FS_SendChatChunked( null, trimmed, false, "TTV DM" )
+		}
+		return
+	}
 	foreach( entity p in GetPlayerArray() )
 		if( IsValid( p ) ) FS_ChatPrint( p, txt )
 }
+// [PATCH P09 END]
 
 // ============================================================================
 // FAIR-SPAWN, ANTI-CAMPER (20s / 5s WARN), 2-MIN AFK, JUMPPAD WALLHACK & BOOST
@@ -5127,6 +5883,7 @@ void function FS_EnterIdleHiddenInPlace( entity player, vector stayPos, vector s
 	try { player.Server_TurnOffhandWeaponsDisabledOn() } catch( eIh3 ) {}
 	if( player.GetMeleeDisabled() == 0 ) { try { player.SetMeleeDisabled() } catch( eIh4 ) {} }
 
+	FS_DetachObserversOfTarget( player, true )
 	FS_SetRealmForPlayer( player, REALM_REST )
 	FS_EnsureRealmDoors( REALM_REST )
 	SetTeam( player, st.soloTeam )
@@ -5378,6 +6135,9 @@ void function FS_EnforceCombatCollisionAndDamage( entity p, FS_PlayerState st, f
 	if( st.adminObs || st.adminGod || st.adminInvis || st.idleHidden || p.p.isSpectating ) return
 	if( st.mode == MODE_REST || st.mode == MODE_SHADOWBAN ) return
 	if( st.inFairSpawn || now < s_custom.jumpPadShieldUntil ) return
+	// [PATCH P05 BEGIN]
+	if( FS_PatchOn( 5 ) && ( s_custom.funFreezeActive || ( st.uid in s_custom.frozenUIDs ) ) ) return
+	// [PATCH P05 END]
 
 	array<string> healed = []
 
@@ -5387,22 +6147,42 @@ void function FS_EnforceCombatCollisionAndDamage( entity p, FS_PlayerState st, f
 		healed.append( "phaseShift" )
 	}
 
+	// [PATCH P05 BEGIN]
 	if( !p.IsPhaseShifted() )
 	{
-		int curSolid = -1
-		try { curSolid = int( p.kv.solid ) } catch( eS1 ) { try { curSolid = ( "" + p.kv.solid ).tointeger() } catch( eS2 ) {} }
-		if( curSolid == 0 ) healed.append( "solid=0" )
-		try { p.Solid() } catch( eSol ) {}
+		if( FS_PatchOn( 5 ) )
+		{
+			string sVal = "" + p.kv.solid
+			if( sVal == "0" ) healed.append( "solid=0" )
+			try { p.Solid() } catch( eSol ) {}
+		}
+		else
+		{
+			int curSolid = -1
+			try { curSolid = int( p.kv.solid ) } catch( eS1 ) { try { curSolid = ( "" + p.kv.solid ).tointeger() } catch( eS2 ) {} }
+			if( curSolid == 0 ) healed.append( "solid=0" )
+			try { p.Solid() } catch( eSol ) {}
+		}
 	}
+	// [PATCH P05 END]
 
-	bool wantNoBodyblock = ( s_custom.activeEvent == "jumppad" || s_custom.activeEvent == "chaos" || s_custom.modPinball || s_custom.modKick || s_custom.modPingPong )
+	bool wantNoBodyblock = ( s_custom.adminNoCollision || s_custom.activeEvent == "jumppad" || s_custom.activeEvent == "chaos" || s_custom.modPinball || s_custom.modKick || s_custom.modPingPong )
 	int reqContents = wantNoBodyblock
 		? ( CONTENTS_BULLETCLIP | CONTENTS_MONSTERCLIP | CONTENTS_HITBOX | CONTENTS_BLOCKLOS | CONTENTS_PHYSICSCLIP )
 		: ( CONTENTS_PLAYERCLIP | CONTENTS_BULLETCLIP | CONTENTS_MONSTERCLIP | CONTENTS_HITBOX | CONTENTS_BLOCKLOS | CONTENTS_PHYSICSCLIP )
 	int curContents = 0
 	bool hasContentsInt = true
-	try { curContents = int( p.kv.contents ) } catch( eC1 ) { try { curContents = ( "" + p.kv.contents ).tointeger() } catch( eC2 ) { hasContentsInt = false } }
-	if( !hasContentsInt || ( curContents & reqContents ) != reqContents )
+	// [PATCH P05 BEGIN]
+	if( FS_PatchOn( 5 ) )
+	{
+		try { curContents = ( "" + p.kv.contents ).tointeger() } catch( eC2 ) { hasContentsInt = false }
+	}
+	else
+	{
+		try { curContents = int( p.kv.contents ) } catch( eC1 ) { try { curContents = ( "" + p.kv.contents ).tointeger() } catch( eC2 ) { hasContentsInt = false } }
+	}
+	// [PATCH P05 END]
+	if( !hasContentsInt || ( curContents & reqContents ) != reqContents || ( wantNoBodyblock && ( curContents & CONTENTS_PLAYERCLIP ) != 0 ) )
 	{
 		if( !wantNoBodyblock ) { try { EnablePlayerCollision( p ) } catch( eEp ) {} }
 		FS_SetPlayerContentsPeaceful( p, wantNoBodyblock )
@@ -5429,7 +6209,12 @@ void function FS_EnforceCombatCollisionAndDamage( entity p, FS_PlayerState st, f
 
 	try { if( p.GetNoTarget() ) { FS_SetAdminNoTarget( p, false ); healed.append( "noTarget" ) } } catch( eNt ) {}
 	try { if( p.e.noOwnerFriendlyFire ) { p.e.noOwnerFriendlyFire = false; healed.append( "noOwnerFF" ) } } catch( eNf ) {}
-	try { if( p.GetParent() != null ) { p.ClearParent(); healed.append( "parent" ) } } catch( ePr ) {}
+	// [PATCH P05 BEGIN]
+	if( !FS_PatchOn( 5 ) )
+	{
+		try { if( p.GetParent() != null ) { p.ClearParent(); healed.append( "parent" ) } } catch( ePr ) {}
+	}
+	// [PATCH P05 END]
 	if( !st.adminInvis ) { try { p.MakeVisible() } catch( eVs ) {} }
 
 	if( st.mode == MODE_DM && !st.adminNoclip && !s_custom.builderFineTune && p.IsNoclipping() )
@@ -5462,6 +6247,39 @@ void function FS_EnforceCombatCollisionAndDamage( entity p, FS_PlayerState st, f
 	}
 }
 
+bool function ClientCommand_AdminCollision( entity player, array<string> args )
+{
+	if( !FS_IsOwner( player ) ) return false
+	bool nextNoCol = !s_custom.adminNoCollision
+	if( args.len() > 0 )
+	{
+		string a = args[0].tolower()
+		if( a == "0" || a == "off" || a == "false" ) nextNoCol = true
+		else if( a == "1" || a == "on" || a == "true" ) nextNoCol = false
+	}
+	s_custom.adminNoCollision = nextNoCol
+	bool wantNoBodyblock = ( s_custom.adminNoCollision || s_custom.activeEvent == "jumppad" || s_custom.activeEvent == "chaos" || s_custom.modPinball || s_custom.modKick || s_custom.modPingPong )
+	foreach( entity p in GetPlayerArray() )
+	{
+		if( !IsValid( p ) || !IsAlive( p ) ) continue
+		FS_PlayerState st = FS_GetState( p )
+		if( st.adminObs || st.adminInvis || st.idleHidden || p.p.isSpectating || st.mode == MODE_REST ) continue
+		if( wantNoBodyblock ) DisablePlayerCollision( p )
+		else { try { EnablePlayerCollision( p ) } catch( eEp ) {} }
+		FS_SetPlayerContentsPeaceful( p, wantNoBodyblock )
+	}
+	if( s_custom.adminNoCollision )
+	{
+		Message( player, "COLLISION: OFF", "Player bodyblock disabled (bullets/damage ON)", 4 )
+		FS_ChatPrint( player, "[ADMIN] Player collision OFF (no bodyblock). Console: col 1", true )
+	}
+	else
+	{
+		Message( player, "COLLISION: ON", "Player bodyblock restored", 4 )
+		FS_ChatPrint( player, "[ADMIN] Player collision ON (normal bodyblock). Console: col 0", true )
+	}
+	return true
+}
 bool function ClientCommand_CheckCollision( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) ) return false
@@ -5765,10 +6583,10 @@ void function FS_TTV_BackgroundThread()
 						continue
 					}
 
-					if( p.p.isSpectating && !st.adminObs && !st.specSwitchingRealm && !p.IsObserver() && ( now - st.specEnteredAt ) > 1.5 )
+					if( p.p.isSpectating && !st.adminObs && ( ( !st.specSwitchingRealm && !p.IsObserver() && ( now - st.specEnteredAt ) > 2.0 ) || ( st.specSwitchingRealm && ( now - st.specSwitchStartedAt ) > 3.5 ) ) )
 					{
 						printt( "[WATCHDOG HEALED STUCK SPECTATE] " + p.GetPlayerName() )
-						FS_ExitSpectateSafe( p, !IsAlive( p ) )
+						FS_ExitSpectateSafe( p, true )
 					}
 
 					if( st.adminObs || st.adminInvis || p.p.isSpectating )
@@ -5996,7 +6814,9 @@ void function FS_Custom_OnWeaponAttack( entity player, entity weapon, string wea
 	if( ( s_custom.modVamp && s_custom.modVampInf ) && IsValid( weapon ) )
 	{
 		if( weapon.UsesClipsForAmmo() ) weapon.SetWeaponPrimaryClipCount( weapon.GetWeaponPrimaryClipCountMax() )
-		player.RefillAllAmmo()
+		// [PATCH P17 BEGIN]
+		if( !FS_PatchOn( 17 ) ) player.RefillAllAmmo()
+		// [PATCH P17 END]
 	}
 	if( s_custom.activeEvent == "lg" && s_custom.eventFlag && IsValid( weapon ) )
 	{
@@ -6025,9 +6845,14 @@ void function FS_Custom_OnWeaponAttack( entity player, entity weapon, string wea
 		if( IsValid( weapon ) && !weapon.IsWeaponOffhand() )
 		{
 			if( weapon.UsesClipsForAmmo() ) weapon.SetWeaponPrimaryClipCount( weapon.GetWeaponPrimaryClipCountMax() )
-			player.AmmoPool_SetCapacity( 65535 )
-			try { player.AmmoPool_SetCount( weapon.GetWeaponAmmoPoolType(), 65535 ) } catch( eJpA ) {}
-			player.RefillAllAmmo()
+			// [PATCH P17 BEGIN]
+			if( !FS_PatchOn( 17 ) )
+			{
+				player.AmmoPool_SetCapacity( 65535 )
+				try { player.AmmoPool_SetCount( weapon.GetWeaponAmmoPoolType(), 65535 ) } catch( eJpA ) {}
+				player.RefillAllAmmo()
+			}
+			// [PATCH P17 END]
 		}
 		entity ult = player.GetOffhandWeapon( OFFHAND_ULTIMATE )
 		if( IsValid( ult ) )
@@ -6042,7 +6867,10 @@ void function FS_Custom_OnWeaponAttack( entity player, entity weapon, string wea
 			vector eyePos = player.EyePosition()
 			vector aimDir = AnglesToForward( player.EyeAngles() )
 			vector segEnd = eyePos + aimDir * 16000.0
-			TraceResults wallTr = TraceLine( eyePos, segEnd, [ player ], TRACE_MASK_SOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE )
+			// [PATCH P10 BEGIN]
+			int wallMask = FS_PatchOn( 10 ) ? TRACE_MASK_SHOT : TRACE_MASK_SOLID_BRUSHONLY
+			TraceResults wallTr = TraceLine( eyePos, segEnd, [ player ], wallMask, TRACE_COLLISION_GROUP_NONE )
+			// [PATCH P10 END]
 			float maxDist = Distance( eyePos, wallTr.endPos ) + 32.0
 			entity bestTarget = null
 			float bestAlong = maxDist
@@ -6051,6 +6879,9 @@ void function FS_Custom_OnWeaponAttack( entity player, entity weapon, string wea
 			{
 				if( !IsValid( enemy ) || enemy == player || enemy.p.isSpectating || !enemy.DoesShareRealms( player ) ) continue
 				if( FS_IsPlayerExcludedFromRealms( enemy ) || FS_IsPlayerInRest( enemy ) ) continue
+				// [PATCH P10 BEGIN]
+				if( FS_PatchOn( 10 ) && ( FS_GetState( enemy ).inFairSpawn || Time() < s_custom.jumpPadShieldUntil || IsInvincible( enemy ) ) ) continue
+				// [PATCH P10 END]
 				vector center = enemy.GetWorldSpaceCenter()
 				float along = DotProduct( center - eyePos, aimDir )
 				if( along < 0.0 || along > bestAlong ) continue
@@ -6123,7 +6954,7 @@ void function FS_Custom_OnPlayerDamaged( entity victim, var damageInfo )
 	{
 		FS_PlayerState vSt = FS_GetState( victim )
 		vSt.lastCombatTime = Time()
-		if( vSt.mode == MODE_REST || vSt.adminObs || vSt.adminGod || vSt.idleHidden || s_custom.funFreezeActive ) { DamageInfo_SetDamage( damageInfo, 0 ); return }
+		if( victim.p.isSpectating || victim.IsObserver() || vSt.mode == MODE_REST || vSt.adminObs || vSt.adminGod || vSt.idleHidden || s_custom.funFreezeActive ) { DamageInfo_SetDamage( damageInfo, 0 ); return }
 	}
 
 	if( s_custom.modPingPong && !vIsPlayer && s_custom.pingPongBalls.contains( victim ) )
@@ -6138,7 +6969,7 @@ void function FS_Custom_OnPlayerDamaged( entity victim, var damageInfo )
 		FS_PlayerState aSt = FS_GetState( attacker )
 		aSt.lastCombatTime = Time()
 
-		if( aSt.mode == MODE_REST || aSt.idleHidden || ( attacker.GetPlatformUID() in s_custom.noDmgUIDs ) || s_custom.funFreezeActive ) { DamageInfo_SetDamage( damageInfo, 0 ); return }
+		if( attacker.p.isSpectating || attacker.IsObserver() || aSt.mode == MODE_REST || aSt.idleHidden || ( attacker.GetPlatformUID() in s_custom.noDmgUIDs ) || s_custom.funFreezeActive ) { DamageInfo_SetDamage( damageInfo, 0 ); return }
 		if( aSt.mode == MODE_TDM && ( aSt.activeTdmId in s_custom.activeTdmMatches ) && s_custom.activeTdmMatches[ aSt.activeTdmId ].inFreeze ) { DamageInfo_SetDamage( damageInfo, 0 ); return }
 
 		entity dmgWep = DamageInfo_GetWeapon( damageInfo )
@@ -6175,10 +7006,13 @@ void function FS_Custom_OnPlayerDamaged( entity victim, var damageInfo )
 			if( !IsValidHeadShot( damageInfo, victim ) ) { DamageInfo_SetDamage( damageInfo, 0 ); return }
 			DamageInfo_SetDamage( damageInfo, DamageInfo_GetDamage( damageInfo ) * 2.0 )
 		}
+		// [PATCH P10 BEGIN]
 		if( s_custom.activeEvent == "onebullet" || s_custom.activeEvent == "jumppad" )
 		{
-			DamageInfo_SetDamage( damageInfo, 999 )
+			if( !FS_PatchOn( 10 ) || ( attacker != victim && DamageInfo_GetDamage( damageInfo ) > 0 ) )
+				DamageInfo_SetDamage( damageInfo, 999 )
 		}
+		// [PATCH P10 END]
 		if( ( s_custom.modKnockback || s_custom.activeEvent == "knockback" ) && attacker != victim && IsAlive( victim ) )
 		{
 			float dmg = DamageInfo_GetDamage( damageInfo )
@@ -6223,9 +7057,15 @@ void function FS_TTV_OnPlayerKilled( entity victim, entity attacker, var damageI
 
 		FS_TTV_Check360AndOneBullet( attacker, victim, damageInfo )
 
-		if( IsValidHeadShot( damageInfo, victim ) ) aSt.hsCount++
-		if( Time() - aSt.recentKillTimestampsStart > 15.0 ) { aSt.recentKillTimestampsStart = Time(); aSt.recentFastKills = 1 }
-		else aSt.recentFastKills++
+		// [PATCH P18 BEGIN]
+		bool skipAcStats = FS_PatchOn( 18 ) && ( s_custom.modHS || s_custom.activeEvent == "hs" || s_custom.activeEvent == "jumppad" || s_custom.activeEvent == "onebullet" || s_custom.activeEvent == "kraber" || s_custom.activeEvent == "dodgeball" )
+		if( !skipAcStats )
+		{
+			if( IsValidHeadShot( damageInfo, victim ) ) aSt.hsCount++
+			if( Time() - aSt.recentKillTimestampsStart > 15.0 ) { aSt.recentKillTimestampsStart = Time(); aSt.recentFastKills = 1 }
+			else aSt.recentFastKills++
+		}
+		// [PATCH P18 END]
 
 		if( !aSt.acWarned && ( ( aSt.sessionKills >= 15 && ( float( aSt.hsCount ) / float( aSt.sessionKills ) ) > 0.65 ) || aSt.recentFastKills >= 8 ) )
 		{
@@ -6689,7 +7529,10 @@ entity function FS_SpawnPermanentProp( asset mdl, vector pos, vector ang, float 
 	if( alpha < 255 ) { try { prop.kv.rendermode = 4; prop.kv.renderamt = alpha } catch( eRaP ) {} }
 	if( skin > 0 ) { try { prop.SetSkin( skin ) } catch( eSk ) {} }
 	s_custom.decorProps.append( prop )
-	file.playerSpawnedProps.append( prop )
+	// [PATCH P02 BEGIN]
+	if( !FS_PatchOn( 2 ) || !file.playerSpawnedProps.contains( prop ) )
+		file.playerSpawnedProps.append( prop )
+	// [PATCH P02 END]
 
 	entity fxEnt = null
 	if( fxType > 0 )
@@ -6784,6 +7627,23 @@ void function FS_TTV_OnRoundCleanup()
 	Signal( svGlobal.levelEnt, "FS_StopFallTriggers" )
 	s_custom.recentSpawns.clear()
 	s_custom.tallSafeCache.clear()
+	// [PATCH P09 BEGIN]
+	if( FS_PatchOn( 9 ) )
+	{
+		array<FS_TdmMatch> activeTdms = []
+		foreach( int mid, FS_TdmMatch m in s_custom.activeTdmMatches ) activeTdms.append( m )
+		foreach( FS_TdmMatch m in activeTdms ) FS_TDM_EndMatch( m, "ROUND ENDED" )
+		array<entity> duelPlayers = []
+		foreach( int did, FS_DuelMatch d in s_custom.activeDuels )
+		{
+			entity pA = GetPlayerEntityByUID( d.uidA )
+			if( IsValid( pA ) ) duelPlayers.append( pA )
+		}
+		foreach( entity dp in duelPlayers ) FS_Duel_HandlePlayerLeave( dp, false )
+		s_custom.duelInvites.clear()
+		s_custom.autoFillCandidateEnd.clear()
+	}
+	// [PATCH P09 END]
 	FS_CleanupAllRealmDoors(); FS_TTV_ClearDecor(); FS_ClearTestDecorGrid(); FS_ClearStudioProps()
 	for( int i = file.playerSpawnedProps.len() - 1; i >= 0; i-- )
 	{
@@ -6806,6 +7666,9 @@ void function FS_TTV_OnRoundCleanup()
 		if( pst.idleHidden && IsValid( pst.player ) ) FS_ClearIdleHiddenOnCmd( pst.player )
 		else pst.idleHidden = false
 		pst.specSwitchingRealm = false
+		pst.specSwitchStartedAt = 0.0
+		pst.specSessionId++
+		pst.specPendingAction = ""
 		pst.prevCombatRealm = -1
 		pst.lastSpawnOrigin = <0,0,0>
 		FS_ClearPlayerTronAndPortals( pst )
@@ -7241,15 +8104,28 @@ void function FS_AppendChatLog( entity player, int realmNum, string modeTag, str
 		string uid = IsValid( player ) ? player.GetPlatformUID() : "0"
 		string cleanTag = ( modeTag.len() > 0 ) ? modeTag : "DM"
 		string line = format( "[%s] [Realm:%d | %s] [UID:%s] %s: %s\n", dtStr, realmNum, cleanTag, uid, pName, rawMsg )
-		if( s_custom.chatLogBuffer.len() + line.len() > 450000 )
+		// [PATCH P06 BEGIN]
+		int maxBuf = FS_PatchOn( 6 ) ? 96000 : 450000
+		if( s_custom.chatLogBuffer.len() + line.len() > maxBuf )
 		{
+			if( FS_PatchOn( 6 ) && s_custom.chatLogBuffer.len() > 0 )
+			{
+				DevTextBufferClear()
+				DevTextBufferWrite( s_custom.chatLogBuffer )
+				DevTextBufferDumpToFile( s_custom.chatLogFile )
+			}
 			s_custom.chatLogFile = ( ts > 0 ) ? FS_FormatUnixStampFile( ts, 3600 ) : format( "scripts/vscripts/chat_log_part_%.0f.txt", Time() )
 			s_custom.chatLogBuffer = "// CROSS-REALM CHAT LOG CONTINUED: " + dtStr + "\n"
 		}
 		s_custom.chatLogBuffer += line
-		DevTextBufferClear()
-		DevTextBufferWrite( s_custom.chatLogBuffer )
-		DevTextBufferDumpToFile( s_custom.chatLogFile )
+		if( !FS_PatchOn( 6 ) || Time() >= s_custom.nextChatLogFlush )
+		{
+			DevTextBufferClear()
+			DevTextBufferWrite( s_custom.chatLogBuffer )
+			DevTextBufferDumpToFile( s_custom.chatLogFile )
+			if( FS_PatchOn( 6 ) ) s_custom.nextChatLogFlush = Time() + 30.0
+		}
+		// [PATCH P06 END]
 	} catch( eLog ) {}
 }
 
@@ -9585,6 +10461,10 @@ void function FS_PushGroupUndo( array<FS_StudioProp> props, bool coalesceWheel, 
 void function FS_PushBuilderUndo( FS_StudioProp s, string kind = "state", bool coalesceWheel = false, int batchId = 0 )
 {
 	if( !IsValid( s.prop ) ) return
+	// [PATCH P12 BEGIN]
+	if( FS_PatchOn( 12 ) && kind == "state" && FS_IsBuilderPreviewId( s.id ) )
+		return
+	// [PATCH P12 END]
 	s_custom.builderLastUndoGroup = ""
 	float now = Time()
 	if( coalesceWheel && kind == "state" && batchId == 0 && s_custom.builderUndoStack.len() > 0 )
@@ -9954,7 +10834,10 @@ entity function FS_StudioCreateEntity( string modelPath, vector pos, vector ang,
 	if( scale != 1.0 ) prop.SetModelScale( scale )
 	if( alpha < 255 ) { try { prop.kv.rendermode = 4; prop.kv.renderamt = alpha } catch( eRa ) {} }
 	if( skin > 0 ) { try { prop.SetSkin( skin ) } catch( e ) {} }
-	file.playerSpawnedProps.append( prop )
+	// [PATCH P02 BEGIN]
+	if( !FS_PatchOn( 2 ) || !file.playerSpawnedProps.contains( prop ) )
+		file.playerSpawnedProps.append( prop )
+	// [PATCH P02 END]
 	return prop
 }
 
@@ -11301,7 +12184,11 @@ void function FS_BuilderLockCurrentProp( entity player )
 		if( IsValid( s.fx ) ) { s.fx.Destroy(); s.fx = null }
 		file.playerSpawnedProps.fastremovebyvalue( s.prop )
 		s.prop.Destroy()
-		s.prop = FS_StudioCreateEntity( s.modelPath, lPos, lAng, s.scale, s.skin, s.colorStr, s.isSolid, s.alpha, false, false )
+		// [PATCH P12 BEGIN]
+		bool forceDynLock = FS_PatchOn( 12 ) ? ( s.hasGlow || s.spinSpeed != 0.0 ) : false
+		bool useAllR = FS_PatchOn( 12 ) ? s.allRealms : false
+		s.prop = FS_StudioCreateEntity( s.modelPath, lPos, lAng, s.scale, s.skin, s.colorStr, s.isSolid, s.alpha, forceDynLock, false, useAllR )
+		// [PATCH P12 END]
 		if( s.fxType > 0 )
 		{
 			asset fxAsset = $"P_item_bluelion"
@@ -12963,7 +13850,9 @@ void function FS_TDM_PickAutoFillCandidates( int needCount, float now )
 			if( !st.wantsTDM && !st.noAutoFill && !( uid in s_custom.autoFillCandidateEnd ) && ( now - st.lastActiveInputTime < 25.0 ) && ( now >= st.duelImmuneUntil ) )
 				eligible.append( st )
 		}
-		else if( st.mode == MODE_DUEL && now >= st.duelImmuneUntil && !st.wantsTDM && !st.noAutoFill && !( uid in s_custom.autoFillCandidateEnd ) )
+		// [PATCH P07 BEGIN]
+		else if( !FS_PatchOn( 7 ) && st.mode == MODE_DUEL && now >= st.duelImmuneUntil && !st.wantsTDM && !st.noAutoFill && !( uid in s_custom.autoFillCandidateEnd ) )
+		// [PATCH P07 END]
 			eligible.append( st )
 	}
 	if( eligible.len() == 0 ) return
@@ -13027,6 +13916,7 @@ void function FS_TDM_LaunchMatch( array<FS_PlayerState> fourPlayers, int realmSl
 	{
 		FS_PlayerState st = fourPlayers[ i ]; entity p = st.player; if( !IsValid( p ) ) continue
 		if( p.p.isSpectating || p.IsObserver() ) FS_ExitSpectateSafe( p, false )
+		FS_DetachObserversOfTarget( p, true )
 		FS_ClearIdleHiddenOnCmd( p )
 		if( st.mode == MODE_DUEL ) FS_Duel_HandlePlayerLeave( p, false )
 		bool isTeamA = ( i < 2 )
@@ -13035,6 +13925,13 @@ void function FS_TDM_LaunchMatch( array<FS_PlayerState> fourPlayers, int realmSl
 		st.tdmWeaponsLocked = false
 		if( isTeamA ) { m.playersA.append( p ); m.aliveA.append( p ) } else { m.playersB.append( p ); m.aliveB.append( p ) }
 		m.allParticipants.append( p )
+		// [PATCH P07 BEGIN]
+		if( FS_PatchOn( 7 ) && IsAlive( p ) )
+		{
+			p.Signal( "FS_CancelFairSpawn" )
+			FS_ForceMakeInvincible( p )
+		}
+		// [PATCH P07 END]
 	}
 	FS_RebalanceCombatRealms( true )
 
@@ -13290,6 +14187,7 @@ void function FS_Duel_Start( entity pA, entity pB )
 		FS_TTV_SetFairSpawnActive( p, false, 0.0 )
 		bool wasSpec = ( p.p.isSpectating || p.IsObserver() )
 		if( wasSpec ) FS_ExitSpectateSafe( p, false )
+		FS_DetachObserversOfTarget( p, true )
 		if( !IsAlive( p ) || wasSpec )
 		{
 			DecideRespawnPlayer( p, false )
@@ -13495,6 +14393,15 @@ void function FS_ProcessChatCommand( entity player, string raw )
 	array<string> bArg = []
 	if( parts.len() > 1 ) bArg.append( parts[1] )
 	if( cmd == "wh" && FS_IsOwner( player ) ) { ClientCommand_AdminWH( player, [] ); return }
+	// [PATCH P00 BEGIN]
+	if( FS_IsOwner( player ) && ( cmd == "patch" || cmd == "fspatch" ) )
+	{
+		array<string> cArgs = []
+		for( int ci = 1; ci < parts.len(); ci++ ) cArgs.append( parts[ci] )
+		ClientCommand_FSPatch( player, cArgs )
+		return
+	}
+	// [PATCH P00 END]
 	if( cmd == "bgroup" && FS_IsOwner( player ) ) { ClientCommand_BuilderGroup( player, bArg ); return }
 	if( cmd == "bgroups" && FS_IsOwner( player ) ) { ClientCommand_BuilderGroupsList( player, [] ); return }
 	if( cmd == "bgroup_del" && FS_IsOwner( player ) ) { ClientCommand_BuilderGroupDel( player, bArg ); return }
@@ -13609,6 +14516,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 
 		bool wasSpecAct = ( player.p.isSpectating || player.IsObserver() )
 		if( wasSpecAct ) FS_ExitSpectateSafe( player, false )
+		FS_DetachObserversOfTarget( player, true )
 		s_custom.lastActiveCmdTime[ uid ] <- Time()
 		st.preferActiveRealm = true
 		if( st.mode == MODE_REST ) { st.mode = MODE_DM; FS_SetPlayerContentsPeaceful( player, false ); EnablePlayerCollision( player ); if( !FS_IsPlayerProtectedAdmin( player ) ) FS_ForceClearInvincible( player ) }
@@ -13630,6 +14538,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		if( wasIdleRest ) FS_ClearIdleHiddenOnCmd( player )
 		bool wasSpecRest = ( player.p.isSpectating || player.IsObserver() )
 		if( wasSpecRest ) FS_ExitSpectateSafe( player, false )
+		FS_DetachObserversOfTarget( player, true )
 		if( st.mode == MODE_REST )
 		{
 			player.Signal( "FS_CancelFairSpawn" ); FS_TTV_SetFairSpawnActive( player, false, 0.0 )
@@ -13673,6 +14582,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		if( wasIdleFight ) FS_ClearIdleHiddenOnCmd( player )
 		bool wasSpecFight = ( player.p.isSpectating || player.IsObserver() )
 		if( wasSpecFight ) FS_ExitSpectateSafe( player, false )
+		FS_DetachObserversOfTarget( player, true )
 		if( st.mode != MODE_REST ) { if( !IsAlive( player ) || wasSpecFight || wasIdleFight ) { FS_RebalanceCombatRealms( false ); st.combatRealm = ( s_custom.activeEvent == "jumppad" ) ? 1 : st.desiredCombatRealm; FS_SetRealmForPlayer( player, st.combatRealm ); FS_EnsureRealmDoors( st.combatRealm ); _HandleRespawn( player ) }; Message( player, "SOLO DM", "Returned to combat!", 3 ); FS_ChatPrint( player, "Returned to combat!" ); return }
 		player.Signal( "FS_CancelFairSpawn" ); FS_TTV_SetFairSpawnActive( player, false, 0.0 )
 		st.mode = MODE_DM; FS_SetPlayerContentsPeaceful( player, false ); EnablePlayerCollision( player ); FS_RebalanceCombatRealms( false )
@@ -13895,6 +14805,17 @@ void function FS_ProcessChatCommand( entity player, string raw )
 			{
 				entity ch = GetPlayerEntityByUID( s_custom.duelInvites[ i ].challengerUID ); s_custom.duelInvites.remove( i )
 				if( !IsValid( ch ) ) { Message( player, "DUEL", "Challenger left.", 3 ); return }
+				// [PATCH P07 BEGIN]
+				if( FS_PatchOn( 7 ) )
+				{
+					FS_PlayerState chSt = FS_GetState( ch )
+					if( chSt.mode == MODE_TDM || chSt.mode == MODE_DUEL || chSt.idleHidden || chSt.adminObs || chSt.adminGod || chSt.adminInvis || chSt.adminNoclip || chSt.adminRealmExcluded )
+					{
+						Message( player, "DUEL BUSY", ch.GetPlayerName() + " is no longer available.", 3 )
+						return
+					}
+				}
+				// [PATCH P07 END]
 				if( st.mode == MODE_TDM ) FS_TDM_HandlePlayerLeave( player, false )
 				if( st.mode == MODE_DUEL ) FS_Duel_HandlePlayerLeave( player, false )
 				FS_Duel_Start( ch, player ); return
@@ -14104,7 +15025,26 @@ void function FS_GiveAdminEmptyHands( entity p )
 void function FS_TTV_EnterAdminObs( entity player, bool noclip, bool watchAll, bool startInvis = true )
 {
 	FS_ClearIdleHiddenOnCmd( player )
+	FS_DetachObserversOfTarget( player, true )
 	FS_PlayerState st = FS_GetState( player )
+	if( player.p.isSpectating || player.IsObserver() )
+	{
+		st.specSessionId++
+		st.specSwitchingRealm = false
+		st.specSwitchStartedAt = 0.0
+		st.specPendingAction = ""
+		player.p.isSpectating = false
+		player.Signal( "FS_StopSpecWatch" )
+		FS_RemoveSpecInputCallbacks( player )
+		FS_ClearObservedTargetCounter( player )
+		player.SetPlayerNetInt( "spectatorTargetCount", 0 )
+		player.SetSpecReplayDelay( 0.0 )
+		try { player.SetPlayerCanToggleObserverMode( true ) } catch( eObsAo ) {}
+		try { player.SetObserverTarget( null ); player.StopObserverMode() } catch( eObsAo2 ) {}
+		Remote_CallFunction_ByRef( player, "ServerCallback_KillReplayHud_Deactivate" )
+		try { player.UnforceStand() } catch( eUfsAo ) {}
+		try { player.MovementEnable() } catch( eMeAo ) {}
+	}
 	if( st.mode == MODE_TDM ) FS_TDM_HandlePlayerLeave( player, false )
 	if( st.mode == MODE_DUEL ) FS_Duel_HandlePlayerLeave( player, false )
 	st.wantsTDM = false
@@ -14140,8 +15080,12 @@ void function FS_ExitAdminInPlace( entity player, string title = "NORMAL MODE (I
 	if( uid in s_custom.godHudNextRefresh ) delete s_custom.godHudNextRefresh[ uid ]
 
 	st.adminObs = false; st.adminNoclip = false; st.adminWatchAll = false; st.adminGod = false; st.adminInvis = false
+	if( player.p.isSpectating || player.IsObserver() ) FS_ExitSpectateSafe( player, false )
 	st.adminRealmExcluded = true
 	st.mode = MODE_DM
+	try { player.Solid() } catch( eSolA ) {}
+	try { player.UnforceStand() } catch( eUfsA ) {}
+	try { player.MovementEnable() } catch( eMeA ) {}
 	player.SetPhysics( MOVETYPE_WALK ); player.MakeVisible(); FS_ForceClearInvincible( player )
 	player.SetPlayerNetBool( "hasDeathFieldImmunity", false )
 	FS_SetAdminNoTarget( player, false ); FS_SetPlayerContentsPeaceful( player, false )
@@ -14168,7 +15112,13 @@ void function FS_ExitAdminInPlace( entity player, string title = "NORMAL MODE (I
 			FS_ClearAkimboForPlayer( player )
 			player.TakeOffhandWeapon( OFFHAND_TACTICAL ); player.GiveOffhandWeapon( "mp_ability_grapple", OFFHAND_TACTICAL, [] )
 			FS_ApplyChosenTactical( player )
-			GiveRandomPrimaryWeaponMetagame( player ); GiveRandomSecondaryWeaponMetagame( player )
+			// [PATCH P14 BEGIN]
+			if( !FS_PatchOn( 14 ) || !( player.GetPlatformUID() in weaponlist ) )
+			{
+				GiveRandomPrimaryWeaponMetagame( player )
+				GiveRandomSecondaryWeaponMetagame( player )
+			}
+			// [PATCH P14 END]
 			FS_GiveRandomMelee( player ); PlayerRestoreHP( player, 100, 125 )
 			thread function() : ( player ) {
 				if( !IsValid( player ) || !IsAlive( player ) ) return
@@ -14309,6 +15259,7 @@ bool function ClientCommand_AdminPlay( entity player, array<string> args )
 	if( st.mode == MODE_TDM ) FS_TDM_HandlePlayerLeave( player, false )
 	if( st.mode == MODE_DUEL ) FS_Duel_HandlePlayerLeave( player, false )
 	st.adminObs = false; st.adminNoclip = false; st.adminWatchAll = false; st.adminGod = false; st.adminInvis = false
+	if( player.p.isSpectating || player.IsObserver() ) FS_ExitSpectateSafe( player, false )
 	st.adminRealmExcluded = false
 	st.wantsTDM = false; st.activeTdmId = -1; st.activeDuelId = -1
 	st.mode = MODE_DM
@@ -14324,6 +15275,9 @@ bool function ClientCommand_AdminPlay( entity player, array<string> args )
 		FS_ClearMovementClassVars( player )
 
 	player.SetVelocity( <0, 0, 0> ); player.kv.gravity = 1.0
+	try { player.Solid() } catch( eSolP ) {}
+	try { player.UnforceStand() } catch( eUfsP ) {}
+	try { player.MovementEnable() } catch( eMeP ) {}
 	player.SetPhysics( MOVETYPE_WALK ); player.MakeVisible(); FS_ForceClearInvincible( player )
 	player.SetPlayerNetBool( "hasDeathFieldImmunity", false )
 	FS_SetAdminNoTarget( player, false ); FS_SetPlayerContentsPeaceful( player, false )
@@ -14350,7 +15304,13 @@ bool function ClientCommand_AdminPlay( entity player, array<string> args )
 		FS_ClearAkimboForPlayer( player )
 		player.TakeOffhandWeapon( OFFHAND_TACTICAL ); player.GiveOffhandWeapon( "mp_ability_grapple", OFFHAND_TACTICAL, [] )
 		FS_ApplyChosenTactical( player )
-		GiveRandomPrimaryWeaponMetagame( player ); GiveRandomSecondaryWeaponMetagame( player )
+		// [PATCH P14 BEGIN]
+		if( !FS_PatchOn( 14 ) || !( player.GetPlatformUID() in weaponlist ) )
+		{
+			GiveRandomPrimaryWeaponMetagame( player )
+			GiveRandomSecondaryWeaponMetagame( player )
+		}
+		// [PATCH P14 END]
 		FS_GiveRandomMelee( player )
 		TpPlayerToSpawnPoint( player )
 		PlayerRestoreHP( player, 100, 125 )
@@ -14439,6 +15399,7 @@ bool function ClientCommand_AdminRealmGoto( entity player, array<string> args )
 	ast.adminWatchAll = false
 	ast.combatRealm = targetRealm
 	ast.desiredCombatRealm = targetRealm
+	FS_DetachObserversOfTarget( player, true )
 	FS_SetRealmForPlayer( player, targetRealm ); FS_EnsureRealmDoors( targetRealm )
 	Message( player, "REALM SWITCH", "Moved to Realm #" + targetRealm, 3 ); return true
 }
@@ -14566,14 +15527,18 @@ bool function ClientCommand_AdminShadowban( entity player, array<string> args )
 		FS_PlayerState tst = FS_GetState( t )
 		if( tst.mode == MODE_SHADOWBAN )
 		{
-			tst.mode = MODE_DM; FS_RebalanceCombatRealms( false ); tst.combatRealm = tst.desiredCombatRealm; FS_SetRealmForPlayer( t, tst.combatRealm )
+			tst.mode = MODE_DM; FS_RebalanceCombatRealms( false ); tst.combatRealm = tst.desiredCombatRealm
+			FS_DetachObserversOfTarget( t, true )
+			FS_SetRealmForPlayer( t, tst.combatRealm )
 			Message( player, "SHADOWBAN OFF", t.GetPlayerName() + " returned to DM.", 3 )
 		}
 		else
 		{
 			if( tst.mode == MODE_TDM ) FS_TDM_HandlePlayerLeave( t, false )
 			if( tst.mode == MODE_DUEL ) FS_Duel_HandlePlayerLeave( t, false )
-			tst.wantsTDM = false; tst.mode = MODE_SHADOWBAN; FS_SetRealmForPlayer( t, REALM_SHADOWBAN ); FS_EnsureRealmDoors( REALM_SHADOWBAN )
+			tst.wantsTDM = false; tst.mode = MODE_SHADOWBAN
+			FS_DetachObserversOfTarget( t, true )
+			FS_SetRealmForPlayer( t, REALM_SHADOWBAN ); FS_EnsureRealmDoors( REALM_SHADOWBAN )
 			for( int b = 0; b < 2; b++ ) FS_SpawnCombatBotInRealm( FS_TTV_GetCoreSpawns().getrandom().origin, REALM_SHADOWBAN )
 			FS_RebalanceCombatRealms( true ); Message( player, "SHADOWBANNED", t.GetPlayerName() + " isolated to Realm #55!", 4 )
 		}
@@ -14585,8 +15550,36 @@ bool function ClientCommand_AdminSpec( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) || args.len() == 0 ) return false
 	array<entity> targets = FS_ResolveTargets( player, args[0], true, false ); if( targets.len() == 0 ) return true
-	FS_TTV_EnterAdminObs( player, false, true, true ); player.SetObserverTarget( targets[0] ); player.StartObserverMode( OBS_MODE_IN_EYE )
-	Message( player, "ADMIN SPEC", "Watching " + targets[0].GetPlayerName() + " (Type 'play' to exit)", 4 ); return true
+	entity t = targets[0]
+	if( !IsValid( t ) || t == player || !IsAlive( t ) || t.p.isSpectating || t.IsObserver() )
+	{
+		Message( player, "ADMIN SPEC", "Target is not available to spectate.", 3 )
+		return true
+	}
+	bool wasWatchAll = FS_GetState( player ).adminWatchAll
+	FS_TTV_EnterAdminObs( player, false, true, true )
+	thread function() : ( player, t, wasWatchAll ) {
+		if( !IsValid( player ) ) return
+		player.EndSignal( "OnDestroy" )
+		if( wasWatchAll ) WaitFrame()
+		else wait 0.60
+		if( !IsValid( player ) || !FS_IsPlayerInAdminObs( player ) ) return
+		if( !IsValid( t ) || !IsAlive( t ) || t.p.isSpectating || t.IsObserver() )
+		{
+			Message( player, "ADMIN SPEC", "Target left/died.", 3 )
+			return
+		}
+		try {
+			try { player.ClearHitboxAttachedChildren() } catch( eHbA ) {}
+			player.SetObserverTarget( t )
+			player.SetSpecReplayDelay( FIRST_PERSON_SPECTATOR_DELAY )
+			player.StartObserverMode( OBS_MODE_IN_EYE )
+			Message( player, "ADMIN SPEC", "Watching " + t.GetPlayerName() + " (Type 'play' to exit)", 4 )
+		} catch( eAs ) {
+			Message( player, "ADMIN SPEC ERROR", "" + eAs, 3 )
+		}
+	}()
+	return true
 }
 
 bool function ClientCommand_AdminInspect( entity player, array<string> args )
@@ -14617,7 +15610,14 @@ bool function ClientCommand_AdminWarn( entity player, array<string> args )
 bool function ClientCommand_AdminSlap( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) || args.len() == 0 ) return false
-	int dmg = ( args.len() > 1 ) ? args[1].tointeger() : 15
+	// [PATCH P11 BEGIN]
+	int dmg = 15
+	if( args.len() > 1 )
+	{
+		if( FS_PatchOn( 11 ) ) { try { dmg = args[1].tointeger() } catch( eArg ) { return true } }
+		else { dmg = args[1].tointeger() }
+	}
+	// [PATCH P11 END]
 	foreach( entity t in FS_ResolveTargets( player, args[0], true, false ) )
 	{
 		t.SetVelocity( < RandomFloatRange(-350, 350), RandomFloatRange(-350, 350), 420 > )
@@ -14630,7 +15630,14 @@ bool function ClientCommand_AdminSlap( entity player, array<string> args )
 bool function ClientCommand_AdminBlind( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) || args.len() == 0 ) return false
-	float sec = ( args.len() > 1 ) ? args[1].tofloat() : 4.0
+	// [PATCH P11 BEGIN]
+	float sec = 4.0
+	if( args.len() > 1 )
+	{
+		if( FS_PatchOn( 11 ) ) { try { sec = args[1].tofloat() } catch( eArg ) { return true } }
+		else { sec = args[1].tofloat() }
+	}
+	// [PATCH P11 END]
 	foreach( entity t in FS_ResolveTargets( player, args[0], false, false ) ) ScreenFade( t, 0, 0, 0, 255, 0.2, sec, FFADE_IN | FFADE_PURGE )
 	return true
 }
@@ -14878,6 +15885,32 @@ bool function FS_EventChecked_MenuGiveWeapon( entity player, array<string> args 
 	return CC_MenuGiveAimTrainerWeapon( player, args )
 }
 
+// [PATCH P03 BEGIN]
+bool function FS_EventChecked_SelectWeaponSlot( entity player, array<string> args )
+{
+	if( !IsValid( player ) ) return false
+	if( FS_PatchOn( 3 ) )
+	{
+		string uid = player.GetPlatformUID()
+		if( s_custom.funFreezeActive || FS_IsPlayerPunished( player ) || ( uid in s_custom.frozenUIDs ) || file.tdmState != eTDMState.IN_PROGRESS )
+			return true
+	}
+	return CC_AimTrainer_SelectWeaponSlot( player, args )
+}
+
+bool function FS_EventChecked_CloseWeaponSelector( entity player, array<string> args )
+{
+	if( !IsValid( player ) ) return false
+	if( FS_PatchOn( 3 ) )
+	{
+		string uid = player.GetPlatformUID()
+		if( s_custom.funFreezeActive || ( uid in s_custom.jailedUIDs ) || ( uid in s_custom.frozenUIDs ) || file.tdmState != eTDMState.IN_PROGRESS )
+			return true
+	}
+	return CC_AimTrainer_CloseWeaponSelector( player, args )
+}
+// [PATCH P03 END]
+
 void function FS_ApplyWeaponSkinForPlayer( entity player, entity weapon, ItemFlavor ornull weaponCharmOrNull = null )
 {
 	if( !IsValid( player ) || !IsValid( weapon ) ) return
@@ -15030,6 +16063,10 @@ void function FS_ClearMovementClassVars( entity p )
 		p.SetClassVar( "airacceleration", "300.0" )
 		p.SetClassVar( "airspeed", "60.0" )
 		p.SetClassVar( "landslowdownduration", "0.25" )
+		// [PATCH P17 BEGIN]
+		if( FS_PatchOn( 17 ) )
+			p.SetClassVar( "gravityscale", format( "%.3f", clamp( s_custom.globalGravityScale, 0.02, 5.0 ) ) )
+		// [PATCH P17 END]
 	} catch( e ) {}
 }
 
@@ -15224,7 +16261,17 @@ void function FS_RestorePlayerAfterEvent( entity p, string oldEvent )
 			if( !IsValid( p ) || !IsAlive( p ) ) return
 			p.TakeNormalWeaponByIndexNow( WEAPON_INVENTORY_SLOT_PRIMARY_0 ); p.TakeNormalWeaponByIndexNow( WEAPON_INVENTORY_SLOT_PRIMARY_1 )
 			if( FS_GetState( p ).randomAllGuns ) FS_GiveTrueRandomGuns( p )
-			else { GiveRandomPrimaryWeaponMetagame( p ); GiveRandomSecondaryWeaponMetagame( p ); LoadCustomWeapon( p ) }
+			// [PATCH P14 BEGIN]
+			else
+			{
+				if( !FS_PatchOn( 14 ) || !( p.GetPlatformUID() in weaponlist ) )
+				{
+					GiveRandomPrimaryWeaponMetagame( p )
+					GiveRandomSecondaryWeaponMetagame( p )
+				}
+				LoadCustomWeapon( p )
+			}
+			// [PATCH P14 END]
 			if( !IsValid( p ) || !IsAlive( p ) ) return
 			WpnPulloutOnRespawn( p, 0 ); p.ClearFirstDeployForAllWeapons(); PlayerRestoreHP( p, 100, 125 ); FS_ApplyPunishmentsOnPlayer( p )
 		}()
@@ -15463,10 +16510,14 @@ void function FS_StartJumpPadEvent( int level, float duration )
 	{
 		if( !IsValid( p ) ) continue
 		FS_PlayerState st = FS_GetState( p )
+		// [PATCH P15 BEGIN]
 		if( st.adminObs || st.idleHidden || st.mode == MODE_REST || st.mode == MODE_SHADOWBAN ) continue
+		if( FS_PatchOn( 15 ) && ( st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded || p.p.isSpectating ) ) continue
+		// [PATCH P15 END]
 		if( st.mode == MODE_DUEL ) FS_Duel_HandlePlayerLeave( p, false )
 		if( st.mode == MODE_TDM ) FS_TDM_HandlePlayerLeave( p, false )
 		st.mode = MODE_DM; st.combatRealm = 1
+		FS_DetachObserversOfTarget( p, true )
 		FS_SetRealmForPlayer( p, 1 ); SetTeam( p, st.soloTeam )
 		participants.append( p )
 	}
@@ -15776,6 +16827,16 @@ void function FS_ApplyGravityScaleToPlayer( entity p, float scale )
 {
 	if( !IsValid( p ) ) return
 	float safeScale = clamp( scale, 0.02, 5.0 )
+	// [PATCH P17 BEGIN]
+	if( FS_PatchOn( 17 ) )
+	{
+		try {
+			p.kv.gravity = 1.0
+			p.SetClassVar( "gravityscale", format( "%.3f", safeScale ) )
+		} catch( e ) {}
+		return
+	}
+	// [PATCH P17 END]
 	try {
 		p.kv.gravity = safeScale
 		p.SetClassVar( "gravityscale", format( "%.3f", safeScale ) )
@@ -16088,6 +17149,9 @@ void function FS_LaunchStratosphereKick( entity attacker, entity victim )
 			TraceResults tr = TraceLine( c, c + Normalize( v ) * 44.0, [ victim ], TRACE_MASK_SOLID, TRACE_COLLISION_GROUP_NONE )
 			if( tr.fraction < 1.0 ) hit = true
 		}
+		// [PATCH P10 BEGIN]
+		entity safeAtt = ( !FS_PatchOn( 10 ) || IsValid( attacker ) ) ? attacker : victim
+		// [PATCH P10 END]
 		if( !hit )
 		{
 			foreach( entity other in GetPlayerArray_Alive() )
@@ -16096,7 +17160,9 @@ void function FS_LaunchStratosphereKick( entity attacker, entity victim )
 				if( FS_IsPlayerProtectedAdmin( other ) || FS_IsPlayerInRest( other ) ) continue
 				if( Distance( c, other.GetWorldSpaceCenter() ) <= 72.0 )
 				{
-					other.TakeDamage( 999, attacker, attacker, { scriptType = DF_EXPLOSION, damageSourceId = eDamageSourceId.melee_pilot_emptyhanded } )
+					// [PATCH P10 BEGIN]
+					other.TakeDamage( 999, safeAtt, safeAtt, { scriptType = DF_EXPLOSION, damageSourceId = eDamageSourceId.melee_pilot_emptyhanded } )
+					// [PATCH P10 END]
 					hit = true
 				}
 			}
@@ -16104,8 +17170,19 @@ void function FS_LaunchStratosphereKick( entity attacker, entity victim )
 		if( hit )
 		{
 			StartParticleEffectInWorld( GetParticleSystemIndex( $"xo_spark_bolt" ), c, <0,0,0> )
-			EmitSoundAtPosition( TEAM_ANY, c, "explo_proximityemp_impact_3p" )
-			if( IsAlive( victim ) ) victim.TakeDamage( 999, attacker, attacker, { scriptType = DF_EXPLOSION, damageSourceId = eDamageSourceId.melee_pilot_emptyhanded } )
+			// [PATCH P10 BEGIN]
+			if( FS_PatchOn( 10 ) )
+			{
+				foreach( entity sp in GetPlayerArray() )
+					if( IsValid( sp ) && sp.DoesShareRealms( victim ) )
+						EmitSoundAtPositionOnlyToPlayer( TEAM_ANY, c, sp, "explo_proximityemp_impact_3p" )
+			}
+			else
+			{
+				EmitSoundAtPosition( TEAM_ANY, c, "explo_proximityemp_impact_3p" )
+			}
+			if( IsAlive( victim ) ) victim.TakeDamage( 999, safeAtt, safeAtt, { scriptType = DF_EXPLOSION, damageSourceId = eDamageSourceId.melee_pilot_emptyhanded } )
+			// [PATCH P10 END]
 			break
 		}
 		WaitFrame()
@@ -16266,7 +17343,10 @@ void function FS_StartChaosEvent( float duration )
 	{
 		if( !IsValid( p ) ) continue
 		FS_PlayerState st = FS_GetState( p )
+		// [PATCH P15 BEGIN]
 		if( st.adminObs || st.idleHidden || st.mode == MODE_SHADOWBAN ) continue
+		if( FS_PatchOn( 15 ) && ( st.mode == MODE_REST || st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded || p.p.isSpectating ) ) continue
+		// [PATCH P15 END]
 		table snap = {
 			mode = st.mode,
 			realm = st.combatRealm,
@@ -16277,6 +17357,7 @@ void function FS_StartChaosEvent( float duration )
 		if( st.mode == MODE_DUEL ) FS_Duel_HandlePlayerLeave( p, false )
 		if( st.mode == MODE_TDM ) FS_TDM_HandlePlayerLeave( p, false )
 		st.mode = MODE_DM; st.combatRealm = 1
+		FS_DetachObserversOfTarget( p, true )
 		FS_SetRealmForPlayer( p, 1 )
 		participants.append( p )
 	}
@@ -16313,6 +17394,16 @@ void function FS_StartChaosEvent( float duration )
 		PlayerRestoreHP( p, 100, 125 )
 		DisablePlayerCollision( p )
 		p.MovementDisable(); p.Server_TurnOffhandWeaponsDisabledOn(); p.LockWeaponChange(); p.SetMeleeDisabled()
+		// [PATCH P15 BEGIN]
+		if( FS_PatchOn( 15 ) )
+		{
+			foreach( entity w in p.GetMainWeapons() )
+			{
+				if( !IsValid( w ) ) continue
+				try { w.SetNextAttackAllowedTime( Time() + 5.2 ); w.OverrideNextAttackTime( Time() + 5.2 ) } catch( eCw ) {}
+			}
+		}
+		// [PATCH P15 END]
 		Message( p, format( "CHAOS TEAMS (%d TEAMS) IN 5s!", teamCount ), "All server united in Realm #1! No bodyblock! Fight!", 5.0 )
 	}
 
@@ -16326,6 +17417,17 @@ void function FS_StartChaosEvent( float duration )
 			if( !IsValid( p ) || FS_IsPlayerInAdminObs( p ) ) continue
 			p.MovementEnable(); p.Server_TurnOffhandWeaponsDisabledOff(); p.UnlockWeaponChange()
 			try { p.ClearMeleeDisabled() } catch( eM ) {}
+			// [PATCH P15 BEGIN]
+			if( FS_PatchOn( 15 ) )
+			{
+				foreach( entity w in p.GetMainWeapons() )
+				{
+					if( !IsValid( w ) ) continue
+					try { w.SetNextAttackAllowedTime( Time() ); w.OverrideNextAttackTime( Time() ) } catch( eCw2 ) {}
+					if( w.UsesClipsForAmmo() ) w.SetWeaponPrimaryClipCount( w.GetWeaponPrimaryClipCountMax() )
+				}
+			}
+			// [PATCH P15 END]
 			Message( p, "CHAOS LIVE!", "Eliminate all enemy teams!", 3.0 )
 		}
 		wait duration
@@ -16340,6 +17442,9 @@ void function FS_Chaos_CheckEnd()
 	foreach( entity p in GetPlayerArray_Alive() )
 	{
 		if( !IsValid( p ) || p.p.isSpectating || FS_IsPlayerInAdminObs( p ) ) continue
+		// [PATCH P10 BEGIN]
+		if( FS_PatchOn( 10 ) && ( FS_IsPlayerExcludedFromRealms( p ) || FS_IsPlayerInRest( p ) || FS_GetState( p ).mode == MODE_SHADOWBAN ) ) continue
+		// [PATCH P10 END]
 		aliveTeams[ p.GetTeam() ] <- true
 	}
 	if( aliveTeams.len() <= 1 )
@@ -16365,6 +17470,7 @@ void function FS_EndChaosEvent( bool notifyPlayers )
 		int savedM = expect int( snap[ "mode" ] )
 		int savedR = expect int( snap[ "realm" ] )
 		SetTeam( p, st.soloTeam )
+		FS_DetachObserversOfTarget( p, true )
 		if( savedM == MODE_REST )
 		{
 			st.mode = MODE_REST
@@ -16539,7 +17645,15 @@ bool function ClientCommand_FunTroll( entity player, array<string> args )
 bool function ClientCommand_FunFreeze( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) || args.len() == 0 ) return false
-	float dur = clamp( args.len() > 1 ? args[1].tofloat() : 3.0, 0.5, 30.0 )
+	// [PATCH P11 BEGIN]
+	float dur = 3.0
+	if( args.len() > 1 )
+	{
+		if( FS_PatchOn( 11 ) ) { try { dur = args[1].tofloat() } catch( eArg ) { return true } }
+		else { dur = args[1].tofloat() }
+	}
+	dur = clamp( dur, 0.5, 30.0 )
+	// [PATCH P11 END]
 	foreach( entity t in FS_ResolveTargets( player, args[0], true, false ) )
 		thread function() : ( t, dur ) {
 			string u = t.GetPlatformUID(); s_custom.frozenUIDs[ u ] <- true; t.FreezeControlsOnServer()
@@ -16890,7 +18004,7 @@ void function FS_ApplyZoneSettings( entity caller, bool expandToCity, float cust
 		vector ttvCenter = <9420, 5528, -4236>
 		foreach( entity p in GetPlayerArray_Alive() )
 		{
-			if( !FS_IsPlayerInAdminObs( p ) && !FS_IsPlayerInRest( p ) && Distance2D( p.GetOrigin(), ttvCenter ) > 1200.0 )
+			if( !p.p.isSpectating && !FS_IsPlayerInAdminObs( p ) && !FS_IsPlayerInRest( p ) && Distance2D( p.GetOrigin(), ttvCenter ) > 1200.0 )
 			{
 				p.SetVelocity( <0,0,0> ); LocPair tp = FS_TTV_GetCoreSpawns().getrandom()
 				p.SetOrigin( tp.origin ); p.SetAngles( tp.angles )
@@ -16935,11 +18049,26 @@ void function FS_ScanCustomZoneIndoorSpawns( vector center, float radius )
 		}
 	}
 	array<entity> doors = GetEntArrayByClass_Expensive( "prop_door" )
+	// [PATCH P17 BEGIN]
+	array<vector> seenDoorPos = []
+	// [PATCH P17 END]
 	foreach( entity d in doors )
 	{
 		if( !IsValid( d ) ) continue
 		vector dPos = d.GetOrigin()
 		if( Distance2D( dPos, center ) > maxR ) continue
+		// [PATCH P17 BEGIN]
+		if( FS_PatchOn( 17 ) )
+		{
+			bool dupDoor = false
+			foreach( vector sp in seenDoorPos )
+			{
+				if( Distance( sp, dPos ) < 12.0 ) { dupDoor = true; break }
+			}
+			if( dupDoor ) continue
+			seenDoorPos.append( dPos )
+		}
+		// [PATCH P17 END]
 		vector fwd = AnglesToForward( d.GetAngles() )
 		array<float> signs = [ 58.0, -58.0 ]
 		foreach( float sgn in signs )
@@ -16996,7 +18125,13 @@ bool function ClientCommand_AdminNearSpawn( entity player, array<string> args )
 bool function ClientCommand_AdminMapZoom( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) || args.len() == 0 ) return false
-	s_custom.customMinimapZoom = args[0].tofloat()
+	// [PATCH P11 BEGIN]
+	if( FS_PatchOn( 11 ) )
+	{
+		try { s_custom.customMinimapZoom = args[0].tofloat() } catch( eArg ) { return true }
+	}
+	else { s_custom.customMinimapZoom = args[0].tofloat() }
+	// [PATCH P11 END]
 	foreach( entity p in GetPlayerArray() ) if( IsValid( p ) ) p.SetMinimapZoomScale( s_custom.customMinimapZoom, 0.5 )
 	return true
 }

@@ -1,0 +1,92 @@
+
+global function CodeCallback_ZiplineMount
+//global function CodeCallback_ZiplineStart
+//global function CodeCallback_ZiplineMove
+//global function CodeCallback_ZiplineStop
+
+const float ZIPLINE_MIN_COUNTED_RIDE_TIME = 0.3 //keep in sync with pilot/_zipline.gnut
+const int ZIPLINE_MAX_USES = 4
+
+//Mirrors the server side zipline usage limit, so client prediction doesn't try to mount
+//a zipline that the server will reject (causes rubber-banding on high ping).
+void function CodeCallback_ZiplineMount( entity player, entity zipline )
+{
+	if ( !IsValid( player ) || player != GetLocalClientPlayer() )
+		return
+
+	thread ClientZiplineRideTracker( player )
+}
+
+void function ClientZiplineRideTracker( entity player )
+{
+	if ( !IsValid( player ) )
+		return
+
+	EndSignal( player, "OnDeath", "OnDestroy" )
+
+	float startTime = Time()
+	WaitFrame()
+
+	while ( IsValid( player ) && ( player.IsZiplining() || player.IsMountingZipline() ) )
+		WaitFrame()
+
+	if ( !IsValid( player ) || Time() - startTime < ZIPLINE_MIN_COUNTED_RIDE_TIME )
+		return
+
+	if ( ++player.p.ziplineUsages < ZIPLINE_MAX_USES )
+		return
+
+	SetPlayerCanUseZipline( player, false )
+
+	if ( player.p.bIsMonitoringForZiplineMoveEvents )
+		return
+
+	player.p.bIsMonitoringForZiplineMoveEvents = true
+	thread ClientZiplineLimitReset( player )
+}
+
+void function ClientZiplineLimitReset( entity player )
+{
+	if ( !IsValid( player ) )
+		return
+
+	EndSignal( player, "OnDeath", "OnDestroy" )
+
+	OnThreadEnd(
+		function() : ( player )
+		{
+			if ( !IsValid( player ) )
+				return
+
+			player.p.bIsMonitoringForZiplineMoveEvents = false
+			SetPlayerCanUseZipline( player, true )
+		}
+	)
+
+	while ( IsValid( player ) )
+	{
+		if ( !player.IsZiplining() && !player.IsMountingZipline() )
+		{
+			if ( player.IsMantling() )
+				break
+
+			if ( player.IsOnGround() && !player.IsWallHanging() && !player.IsWallRunning() )
+				break
+		}
+
+		WaitFrame()
+	}
+}
+
+//(mk): These don't exist on our build for client, although it would be nice.
+/* void function CodeCallback_ZiplineStart( entity player, entity zipline )
+{
+}
+
+void function CodeCallback_ZiplineMove( entity player, entity zipline )
+{
+}
+
+void function CodeCallback_ZiplineStop( entity player )
+{
+} */

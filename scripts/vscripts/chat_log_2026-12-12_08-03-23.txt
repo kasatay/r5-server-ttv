@@ -1,0 +1,101 @@
+// CROSS-REALM CHAT LOG STARTED: 2026-12-12 08:03:23
+[2026-12-12 08:03:23] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: hi
+[2026-12-12 08:03:34] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: haiyo
+[2026-12-12 08:03:58] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: imtryna figure out how to change my stuff in this game
+[2026-12-12 08:04:03] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: lemme look at commands
+[2026-12-12 08:04:07] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: alright
+[2026-12-12 08:04:11] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: take your time
+[2026-12-12 08:04:26] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: tell me if something isnt easy to understand
+[2026-12-12 08:04:33] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: fosure
+[2026-12-12 08:05:58] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: ooooh
+[2026-12-12 08:06:14] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: do you see it too in chat?
+[2026-12-12 08:06:20] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: the patch
+[2026-12-12 08:06:22] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: ye
+[2026-12-12 08:06:27] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: not my message
+[2026-12-12 08:06:31] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: after
+[2026-12-12 08:06:36] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: oh, then no
+[2026-12-12 08:06:40] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: alr good
+[2026-12-12 08:06:47] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: you made this mode?
+[2026-12-12 08:06:52] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: ye
+[2026-12-12 08:07:01] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: very sick
+[2026-12-12 08:07:04] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: ty
+[2026-12-12 08:07:15] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: anything you wanna have changed?
+[2026-12-12 08:07:30] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: hmmmm, well ive played this for some time, so far its really go
+[2026-12-12 08:07:32] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: good
+[2026-12-12 08:07:50] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: nice
+[2026-12-12 08:07:58] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: perhaps maybe new map segments thats really it, but then again
+[2026-12-12 08:08:04] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: thats really it
+[2026-12-12 08:08:36] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: if you want we can play
+[2026-12-12 08:08:42] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: yessshh
+[2026-12-12 08:10:31] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: i will look at ai chat for few seconds between rounds
+[2026-12-12 08:10:37] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: fosure
+[2026-12-12 08:15:26] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: are you on stim?
+[2026-12-12 08:15:29] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: yeee
+[2026-12-12 08:15:34] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: oh okay nice
+[2026-12-12 08:15:38] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: yessorr
+[2026-12-12 08:17:42] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: what your favorite number of ppl in this building
+[2026-12-12 08:17:45] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: at the same time
+[2026-12-12 08:17:55] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: hmmm so far, 6 is more than enough
+[2026-12-12 08:18:07] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: simulates a 3v3 but a free for all
+[2026-12-12 08:18:11] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: its niw 3-4
+[2026-12-12 08:18:22] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: 3 to 4 people?
+[2026-12-12 08:18:25] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: yea
+[2026-12-12 08:18:30] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: splits on 6
+[2026-12-12 08:18:34] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: ooooooh
+[2026-12-12 08:18:35] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: and holds 3-4
+[2026-12-12 08:18:48] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: well yeah 4 is a really good amount actually
+[2026-12-12 08:18:55] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: alright
+[2026-12-12 08:19:02] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: i dont like split on 6 tho
+[2026-12-12 08:19:08] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: but idk what i can do
+[2026-12-12 08:19:21] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: hmmmmm well 3 to 4 players are the max
+[2026-12-12 08:19:31] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: when it reaches 5 players it splits?
+[2026-12-12 08:19:45] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: no when 6
+[2026-12-12 08:20:03] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: oooh okay, hmmmm
+[2026-12-12 08:20:34] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: so far it seems clean on the split,
+[2026-12-12 08:20:39] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: alr
+[2026-12-12 08:20:46] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: yeeee
+[2026-12-12 08:21:12] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: one feature that would be good, maybe map votes?
+[2026-12-12 08:21:21] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: like this
+[2026-12-12 08:21:28] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: or that
+[2026-12-12 08:21:43] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: thats good but i remember yesterday it kinda threw me off
+[2026-12-12 08:21:46] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: while i was fighting XD
+[2026-12-12 08:22:10] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: yee
+[2026-12-12 08:22:12] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: idk
+[2026-12-12 08:22:24] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: hmmm if you plan to keep it that way you could maybe do a count
+[2026-12-12 08:22:27] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: countdown*
+[2026-12-12 08:22:33] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: of when the map changes
+[2026-12-12 08:22:38] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: wait actually good idea
+[2026-12-12 08:22:42] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: yeh
+[2026-12-12 08:22:47] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: yea ill do that thankyou
+[2026-12-12 08:22:54] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: yyeeyee npnp
+[2026-12-12 08:23:11] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: what are you using to make this mode?
+[2026-12-12 08:23:16] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: gemini
+[2026-12-12 08:23:24] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: oooh listen, do claude
+[2026-12-12 08:23:28] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: its fully handson
+[2026-12-12 08:23:32] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: its expencive man
+[2026-12-12 08:23:36] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: fair
+[2026-12-12 08:23:50] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: i was using just free hydrogen
+[2026-12-12 08:23:55] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: but how are you doing this, i kinda wanna make my own mode
+[2026-12-12 08:24:09] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: and only today bought like 3 month of gemini pro for like 5 buv
+[2026-12-12 08:24:13] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: bucks
+[2026-12-12 08:24:16] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: HUUUGE
+[2026-12-12 08:24:43] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: you just need to change server scripts
+[2026-12-12 08:24:48] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: i wanna make a mode similar to Quake, reallt lovely game
+[2026-12-12 08:24:48] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: on respawn squirrel
+[2026-12-12 08:25:02] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: respawn squirrel?
+[2026-12-12 08:25:10] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: yea
+[2026-12-12 08:25:15] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: not just squirrel
+[2026-12-12 08:25:24] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: respawn one
+[2026-12-12 08:25:27] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: they are different
+[2026-12-12 08:25:36] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: is it free open source?
+[2026-12-12 08:25:40] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: what
+[2026-12-12 08:25:49] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: its in you r r5 reloaded files
+[2026-12-12 08:25:55] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: ooooooh shit
+[2026-12-12 08:26:12] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: do you have discord
+[2026-12-12 08:26:18] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: yessirt
+[2026-12-12 08:26:21] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: drop it ill paste some shit
+[2026-12-12 08:26:28] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: hol on lemme give u my user
+[2026-12-12 08:26:34] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: kasatay
+[2026-12-12 08:26:43] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: its xene1000
+[2026-12-12 08:26:51] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: its a cat photo lol
+[2026-12-12 08:27:23] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: reloading serv

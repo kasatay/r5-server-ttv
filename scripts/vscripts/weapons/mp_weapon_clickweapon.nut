@@ -74,6 +74,10 @@ struct
 	#if SERVER || CLIENT
 		bool isAimTrainer
 	#endif // SERVER || CLIENT
+	#if SERVER
+		table<entity, float> lgMoveSpeedScaleApplied = {}
+		bool lgSpeedLoggedOnce = false
+	#endif
 } file
 
 void function Clickweapon_Init()
@@ -84,6 +88,12 @@ void function Clickweapon_Init()
 	RegisterSignal( "RestartAirborne" )
 	PrecacheParticleSystem( EXP_ASSET )
 	PrecacheParticleSystem( RAIL_JUMP_ASSET )
+
+	#if SERVER
+		AddCallback_OnPlayerRespawned( FS_ResetLgMoveSpeedScale )
+		AddCallback_OnPlayerAddWeaponMod( FS_OnLgWeaponModChanged )
+		AddCallback_OnPlayerRemoveWeaponMod( FS_OnLgWeaponModChanged )
+	#endif
 	
 	#if CLIENT
 		AddCreateCallback( "player", FS_LG_OnPlayerCreated )
@@ -566,8 +576,85 @@ void function OnWeaponCustomActivityEnd_weapon_lightninggun( entity weapon )
 	#endif
 }
 
+#if SERVER
+float function FS_GetLgEffectiveMoveMod( entity weapon )
+{
+	float val = weapon.HasMod( "noauto" ) ? 1.8 : 1.3
+	try
+	{
+		var raw = weapon.GetWeaponInfoFileKeyField( "move_speed_modifier" )
+		if( raw != null )
+			val = ( "" + raw ).tofloat()
+	}
+	catch( eMod ) {}
+	if( val > 1.01 && weapon.HasMod( "noauto" ) && val < 1.5 )
+		val = 1.8
+	return val
+}
+
+void function FS_ResetLgMoveSpeedScale( entity player )
+{
+	if( player in file.lgMoveSpeedScaleApplied )
+	{
+		delete file.lgMoveSpeedScaleApplied[ player ]
+		if( IsValid( player ) )
+			player.SetMoveSpeedScale( 1.0 )
+	}
+}
+
+void function FS_SyncLgMoveSpeedScale( entity player, entity weapon )
+{
+	if( !IsValid( player ) || !player.IsPlayer() || !IsValid( weapon ) || weapon.GetWeaponClassName() != "mp_weapon_lightninggun" )
+		return
+	float effMod = FS_GetLgEffectiveMoveMod( weapon )
+	if( effMod <= 1.01 )
+	{
+		if( !file.lgSpeedLoggedOnce )
+		{
+			file.lgSpeedLoggedOnce = true
+			printt( format( "[LG SPEED] KVFileOverrides active (move_speed_modifier=%.3f), no SetMoveSpeedScale needed.", effMod ) )
+		}
+		FS_ResetLgMoveSpeedScale( player )
+		return
+	}
+	float wantScale = 1.0 / effMod
+	if( !file.lgSpeedLoggedOnce )
+	{
+		file.lgSpeedLoggedOnce = true
+		printt( format( "[LG SPEED] KVFileOverrides inactive (move_speed_modifier=%.3f), applying SetMoveSpeedScale(%.4f).", effMod, wantScale ) )
+	}
+	if( ( player in file.lgMoveSpeedScaleApplied ) && fabs( file.lgMoveSpeedScaleApplied[ player ] - wantScale ) < 0.001 )
+		return
+	player.SetMoveSpeedScale( wantScale )
+	file.lgMoveSpeedScaleApplied[ player ] <- wantScale
+}
+
+void function FS_OnLgWeaponModChanged( entity player, entity weapon, string modName )
+{
+	if( !IsValid( player ) || !IsAlive( player ) || !IsValid( weapon ) )
+		return
+	if( weapon.GetWeaponClassName() != "mp_weapon_lightninggun" )
+		return
+	if( player.GetActiveWeapon( eActiveInventorySlot.mainHand ) == weapon )
+		FS_SyncLgMoveSpeedScale( player, weapon )
+}
+#endif
+
 void function OnWeaponActivate_Clickweapon( entity weapon ) 
 {
+	#if SERVER
+		entity owner = weapon.GetWeaponOwner()
+		if( IsValid( owner ) && owner.IsPlayer() && weapon.GetWeaponClassName() == "mp_weapon_lightninggun" )
+		{
+			FS_SyncLgMoveSpeedScale( owner, weapon )
+			thread function() : ( owner, weapon )
+			{
+				WaitFrame()
+				if( IsValid( owner ) && IsAlive( owner ) && IsValid( weapon ) && owner.GetActiveWeapon( eActiveInventorySlot.mainHand ) == weapon )
+					FS_SyncLgMoveSpeedScale( owner, weapon )
+			}()
+		}
+	#endif
 	#if CLIENT
 		if ( InPrediction() && !IsFirstTimePredicted() )
 			return
@@ -776,6 +863,7 @@ void function OnWeaponDeactivate_Clickweapon( entity weapon )
 	Signal( player, "EndLaser" )
 	
 	#if SERVER
+	FS_ResetLgMoveSpeedScale( player )
 	player.SetPlayerNetBool( "isPlayerShootingFlowstateLightningGun", false )
 	#endif
 

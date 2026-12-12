@@ -1,0 +1,57 @@
+// CROSS-REALM CHAT LOG STARTED: 2026-12-12 05:40:58
+[2026-12-12 05:40:58] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: yo
+[2026-12-12 05:41:10] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: sup
+[2026-12-12 05:41:16] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: test now?
+[2026-12-12 05:41:29] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: actually no thire is nothing to fix
+[2026-12-12 05:41:42] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: I see
+[2026-12-12 05:41:53] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: why is ur ping so high
+[2026-12-12 05:41:58] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: vpn
+[2026-12-12 05:42:29] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: noticeable improvement ngl
+[2026-12-12 05:42:33] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: not getting 300
+[2026-12-12 05:42:47] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: what?
+[2026-12-12 05:43:26] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: I mean my ping, it s not going up to 300
+[2026-12-12 05:43:33] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: i didnt change anything its not me
+[2026-12-12 05:43:33] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: may that s cause my internet
+[2026-12-12 05:43:56] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: im dying inside trying to find anything that could cause
+[2026-12-12 05:44:01] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: lag cus of ping
+[2026-12-12 05:44:05] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: there is nothing
+[2026-12-12 05:44:40] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: idk maybe test a little bit?
+[2026-12-12 05:44:47] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: test what
+[2026-12-12 05:44:59] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: fight a bit see if there s anything wrong
+[2026-12-12 05:45:07] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: already
+[2026-12-12 05:45:11] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: there is nothing
+[2026-12-12 05:45:18] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: hmm then idk
+[2026-12-12 05:45:23] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: whats wrong on your side
+[2026-12-12 05:45:40] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: hard to tell
+[2026-12-12 05:45:53] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: lets fight for 2 min and tell me
+[2026-12-12 05:49:01] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: so is there anything
+[2026-12-12 05:49:02] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: nothing much
+[2026-12-12 05:49:11] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: pretty smooth
+[2026-12-12 05:49:16] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: okay im done with that part then
+[2026-12-12 05:50:43] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: hmm If I see anything I will let u know
+[2026-12-12 05:50:53] [Realm:1 | DM] [UID:1011032850218] FriendlyChickn1: are u a dev
+[2026-12-12 05:50:58] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: it s usually noticable when there s a lot of people
+[2026-12-12 05:51:03] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: yea i would appreciate it
+[2026-12-12 05:51:26] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: no im just guy with gemini
+[2026-12-12 05:51:40] [Realm:1 | DM] [UID:1011032850218] FriendlyChickn1: thats good too
+[2026-12-12 05:51:52] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: did you crash
+[2026-12-12 05:51:57] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: nope
+[2026-12-12 05:52:03] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: btw cant change attachment?
+[2026-12-12 05:52:18] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: ofc can
+[2026-12-12 05:52:23] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: in weapons menu
+[2026-12-12 05:52:27] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: it s not letting me
+[2026-12-12 05:52:43] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: right click on weapon
+[2026-12-12 05:52:47] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: i am
+[2026-12-12 05:52:52] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: but it s not showing
+[2026-12-12 05:53:05] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: on mastiff or smth
+[2026-12-12 05:53:06] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: have no idea
+[2026-12-12 05:53:12] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: screenshot please
+[2026-12-12 05:53:23] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: only on mastiff?
+[2026-12-12 05:53:33] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: yea its disabled by default
+[2026-12-12 05:53:39] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: i didnt change default here
+[2026-12-12 05:54:42] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: it s just not showing up
+[2026-12-12 05:55:03] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: yes go on wraithland server it will be the same
+[2026-12-12 05:55:08] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: breh
+[2026-12-12 05:55:22] [Realm:1 | DM] [UID:1016682126685] FreeeeeeGuy: why only mastiff breh
+[2026-12-12 05:55:33] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: i have no idea
+[2026-12-12 05:56:22] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: ill just add all attachments into inventory maybe

@@ -1019,6 +1019,7 @@ void function ServerToClientResetZiplineUseCountGround( entity player )
 
 void function __ResetZiplineCount( entity player )
 {
+	player.p.ziplineUsages = 0
 	SetPlayerCanUseZipline( player, true ) //(mk): sets on server
 	//Remote_CallFunction_NonReplay( player, "ServerCallback_NessyMessage", 40 ) //sets on client
 }

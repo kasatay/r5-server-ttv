@@ -1,0 +1,38 @@
+// CROSS-REALM CHAT LOG STARTED: 2026-12-12 09:01:02
+[2026-12-12 09:01:02] [Realm:1 | SPEC] [UID:1015232302150] qeqqeqeqeqe: check outside
+[2026-12-12 09:01:05] [Realm:1 | SPEC] [UID:1015232302150] qeqqeqeqeqe: am i here
+[2026-12-12 09:01:22] [Realm:1 | SPEC] [UID:1015232302150] qeqqeqeqeqe: nice
+[2026-12-12 09:01:24] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: i dont see you
+[2026-12-12 09:01:26] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: niicee
+[2026-12-12 09:02:03] [Realm:1 | REST] [UID:1015232302150] qeqqeqeqeqe: 20% of week token limit but spectate working wooohooo
+[2026-12-12 09:02:16] [Realm:1 | SPEC] [UID:1015232302150] qeqqeqeqeqe: try spectate
+[2026-12-12 09:02:19] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: sure
+[2026-12-12 09:02:29] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: wait get out of spec
+[2026-12-12 09:02:31] [Realm:1 | SPEC] [UID:1015232302150] qeqqeqeqeqe: nice no crash
+[2026-12-12 09:02:34] [Realm:1 | REST] [UID:1015232302150] qeqqeqeqeqe: go
+[2026-12-12 09:02:36] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: OH LMAO
+[2026-12-12 09:02:46] [Realm:1 | REST] [UID:1015232302150] qeqqeqeqeqe: wait
+[2026-12-12 09:02:50] [Realm:1 | REST] [UID:1015232302150] qeqqeqeqeqe: can you see that
+[2026-12-12 09:02:53] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: so far no players to spectate
+[2026-12-12 09:02:59] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: see the error message?
+[2026-12-12 09:03:07] [Realm:1 | REST] [UID:1015232302150] qeqqeqeqeqe: try spectate now
+[2026-12-12 09:03:20] [Realm:1 | REST] [UID:1015232302150] qeqqeqeqeqe: no?
+[2026-12-12 09:03:22] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: an errror occured
+[2026-12-12 09:03:27] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: now
+[2026-12-12 09:03:29] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: it says no players to spectate
+[2026-12-12 09:03:37] [Realm:1 | SPEC] [UID:1022714572422] SamuelethJacketh: it works!
+[2026-12-12 09:03:41] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: oh
+[2026-12-12 09:03:42] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: what
+[2026-12-12 09:03:43] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: if
+[2026-12-12 09:03:48] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: yopu in spec right?
+[2026-12-12 09:03:50] [Realm:1 | SPEC] [UID:1022714572422] SamuelethJacketh: yes
+[2026-12-12 09:03:57] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: what happened?
+[2026-12-12 09:03:57] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: now no
+[2026-12-12 09:04:05] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: it kicked me out
+[2026-12-12 09:04:13] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: so it wont let you spec if im in noclip lol
+[2026-12-12 09:04:19] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: oh damn XDD
+[2026-12-12 09:04:33] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: alright i think it works nice
+[2026-12-12 09:04:36] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: W gemini
+[2026-12-12 09:04:40] [Realm:1 | DM] [UID:1022714572422] SamuelethJacketh: big W
+[2026-12-12 09:04:42] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: thats all
+[2026-12-12 09:04:46] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: you can go
