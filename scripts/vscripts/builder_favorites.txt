@@ -1,0 +1,4 @@
+// BUILDER FAVORITES (Saved with SPACE in Live Builder)
+// File: platform/scripts/vscripts/builder_favorites.txt
+// FAV | CAT: FAV: TRAINS & STATION | MODEL: mdl/desertlands/desertlands_plantroom_floor_piece_01.rmdl | POS: <10288.3, 8657.5, -4026.3> | ANG: <0.0, -79.9, 0.0> | SCALE: 1.000 | SKIN: 0 | COLOR: "255 255 255" | SOLID: false | SPIN: 0.0 | FX: 0 | ALPHA: 255 | GLOW: false
+FS_SpawnPermanentProp( $"mdl/desertlands/desertlands_plantroom_floor_piece_01.rmdl", <10288.3, 8657.5, -4026.3>, <0.0, -79.9, 0.0>, 1.000, 0, "255 255 255", false, 0.0, 0, 255 )

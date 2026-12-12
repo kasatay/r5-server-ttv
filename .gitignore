@@ -1,0 +1,5 @@
+logs/
+screenshots/
+*.log
+*.dmp
+*.bak*
