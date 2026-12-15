@@ -107,10 +107,10 @@ bool function SiegeSpawn( float now )
 			FS_SiegeKill( InflictorOwner( DamageInfo_GetAttacker( dmg ) ), queen )
 		} )
 	}
-	catch( err )
+	catch( spawnErr )
 	{
 		if( IsValid( sp ) ) sp.Destroy()
-		throw err
+		throw spawnErr
 	}
 	SiegeSlot slot
 	slot.npc = sp
@@ -121,7 +121,7 @@ bool function SiegeSpawn( float now )
 	slot.target = null
 	siege.slots.append( slot )
 	siege.spawned++
-	try { sp.SetLookDistOverride( 8500.0 ) } catch( err ) {}
+	try { sp.SetLookDistOverride( 8500.0 ) } catch( lookDistErr ) {}
 	return true
 }
 
