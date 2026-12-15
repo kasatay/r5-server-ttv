@@ -7775,11 +7775,12 @@ void function FS_ProbeCommand( entity p, string option )
 		LocalEventMsg( p, "#FS_NULL", "Solo tests require an empty server.", 4.0 )
 		return
 	}
-	if( option == "spiders" )
+	if( option == "spiders" || option == "spidersfull" )
 	{
-		if( !FS_SpiderSoloReady( p ) || g_fCurrentRoundEndTime - Time() < 150.0 )
-			LocalEventMsg( p, "#FS_NULL", "Use admin noclip in TTV | No events | 2:30 left", 5.0 )
-		else FS_SpiderLabStart( p )
+		bool quickView = option == "spiders"
+		if( !FS_SpiderSoloReady( p ) || g_fCurrentRoundEndTime - Time() < ( quickView ? 100.0 : 150.0 ) )
+			LocalEventMsg( p, "#FS_NULL", "Use admin noclip in TTV | No events | " + ( quickView ? "1:40 left" : "2:30 left" ), 5.0 )
+		else FS_SpiderLabStart( p, quickView )
 		return
 	}
 	if( option == "still" || option == "live" )

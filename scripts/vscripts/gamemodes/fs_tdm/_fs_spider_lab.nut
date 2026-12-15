@@ -57,8 +57,20 @@ struct
 {
 	bool active = false
 	bool inspected = false
+	bool quick = false
+	int realm = 1
+	int initialMismatch = 0
+	int boundBodies = 0
+	int checks = 0
+	int sharedSamples = 0
+	int inView = 0
+	int clearRays = 0
+	vector focus
+	bool aimAgain = false
+	bool viewFailed = false
 	entity owner
 	vector savedPos
+	vector savedBodyAngles
 	vector savedAngles
 	float started
 	float stageAt
@@ -125,6 +137,7 @@ void function FS_SpiderLabStop( string status )
 		{
 			p.SetVelocity( <0,0,0> )
 			p.SetOrigin( slab.savedPos )
+			p.SetAngles( slab.savedBodyAngles )
 			p.SnapEyeAngles( slab.savedAngles )
 		}
 		catch( camErr ) { slab.report += "Не удалось вернуть камеру\n" }
@@ -138,11 +151,20 @@ void function FS_SpiderLabStop( string status )
 	}
 }
 
-void function FS_SpiderLabStart( entity p )
+void function FS_SpiderLabStart( entity p, bool quick )
 {
 	if( slab.active ) return
+	array<int> realms = p.GetRealms()
+	if( realms.len() == 0 )
+	{
+		LocalEventMsg( p, "#FS_NULL", "No active realm. Rejoin admin noclip.", 4.0 )
+		return
+	}
 	slab.owner = p
+	slab.realm = realms[0]
+	slab.quick = quick
 	slab.savedPos = p.GetOrigin()
+	slab.savedBodyAngles = p.GetAngles()
 	slab.savedAngles = p.EyeAngles()
 	slab.started = Time()
 	slab.stageAt = slab.started
@@ -151,7 +173,7 @@ void function FS_SpiderLabStart( entity p )
 	slab.bestCount = 0
 	slab.scan = 0
 	slab.inspected = false
-	slab.report = "TTV Spider Lab v1 | " + GetMapName() + "\n"
+	slab.report = format( "TTV Spider Lab v2 | %s | реалм %d | %s\n", GetMapName(), slab.realm, quick ? "просмотр" : "полный" )
 	slab.report += "1 погоня к точке, 2 подъём, 3 привязка старта, 4 перенос с подъёмом, 5 бег по стене, 6 только модель, 7 спуск, 8 прыжок, 9 повтор, 10 подход с земли\n"
 	slab.active = true
 	SpiderLabWrite( "Подготовка" )
@@ -186,6 +208,14 @@ bool function SpiderLabFree( vector fromPos, vector toPos, vector mins, vector m
 {
 	TraceResults check = TraceHull( fromPos, toPos, mins, maxs, ignore, TRACE_MASK_NPCSOLID, TRACE_COLLISION_GROUP_NONE )
 	return !check.startSolid && check.fraction >= 1.0
+}
+
+// Keep the viewer in their own realm. A newly created NPC, prop or its
+// parent may otherwise remain in the default realm after DispatchSpawn.
+void function SpiderLabBind( entity obj )
+{
+	obj.RemoveFromAllRealms()
+	obj.AddToRealm( slab.realm )
 }
 
 void function SpiderLabSpawn( SpiderLabActor a, float x )
@@ -245,7 +275,10 @@ void function SpiderLabSpawn( SpiderLabActor a, float x )
 		DispatchSpawn( a.body )
 	}
 	if( !IsValid( a.body ) ) { a.error = "нет модели"; return }
-	if( slab.stage == SL_CONTROL && !slab.inspected )
+	slab.boundBodies++
+	if( !a.body.DoesShareRealms( slab.owner ) ) slab.initialMismatch++
+	SpiderLabBind( a.body )
+	if( !slab.inspected )
 	{
 		slab.inspected = true
 		SpiderLabInspect( a.body )
@@ -317,7 +350,9 @@ void function SpiderLabBeginMove( SpiderLabActor a, float now )
 	a.mover = CreateExpensiveScriptMover( sp.GetOrigin(), a.heading )
 	if( !IsValid( a.mover ) ) { a.error = "нет платформы"; return }
 	a.operation = "привязка"
+	SpiderLabBind( a.mover )
 	sp.SetParent( a.mover )
+	if( !sp.DoesShareRealms( slab.owner ) ) SpiderLabBind( sp )
 	a.operation = "анимация на платформе"
 	if( a.mode == SL_PROXY ) sp.Anim_Play( a.anim )
 	else if( a.mode == SL_CARRY ) sp.Anim_ScriptedPlay( a.anim )
@@ -363,6 +398,7 @@ void function SpiderLabRelease( SpiderLabActor a, float now )
 	if( IsValid( a.mover ) )
 	{
 		a.body.ClearParent()
+		if( !a.body.DoesShareRealms( slab.owner ) ) SpiderLabBind( a.body )
 		a.mover.Destroy()
 		a.mover = null
 	}
@@ -449,8 +485,79 @@ void function SpiderLabSample( SpiderLabActor a, float now )
 	else a.stable = 0
 }
 
+// Eye angles can still refer to the previous position on the teleport tick.
+// Set them again on the next tick, then leave the view under the owner's control.
+void function SpiderLabAim()
+{
+	entity p = slab.owner
+	vector diff = slab.focus - p.EyePosition()
+	float yaw = atan2( diff.y, diff.x ) * 57.2957795
+	float pitch = atan2( -diff.z, max( 1.0, diff.Length2D() ) ) * 57.2957795
+	p.SetAngles( <0,yaw,0> )
+	p.SnapEyeAngles( <pitch,yaw,0> )
+}
+
+bool function SpiderLabOpenRay( vector eye, vector point, array<entity> ignore )
+{
+	TraceResults ray = TraceLine( eye, point, ignore, TRACE_MASK_SHOT, TRACE_COLLISION_GROUP_NONE )
+	return !ray.startSolid && ray.fraction >= 1.0
+}
+
+void function SpiderLabCamera( bool gap )
+{
+	entity p = slab.owner
+	vector offset = p.EyePosition() - p.GetOrigin()
+	slab.focus = gap ? <9530,6820,-4160> : <9480,6070,-3950>
+	array<vector> eyes = [ <9480,6900,-3950>, <9480,7020,-3840>, <9200,6940,-3910>, <9780,6940,-3900> ]
+	if( gap ) eyes = [ <10250,6880,-3890>, <8770,6820,-3860>, <9490,7490,-3830> ]
+	array<entity> ignore = [p]
+	foreach( SpiderLabActor actor in slab.actors )
+		if( IsValid( actor.body ) ) ignore.append( actor.body )
+	int bestScore = -1
+	vector chosen = eyes[0]
+	foreach( vector eye in eyes )
+	{
+		int score = 0
+		foreach( SpiderLabActor a in slab.actors )
+		{
+			if( !IsValid( a.body ) || a.error != "" ) continue
+			if( SpiderLabOpenRay( eye, a.body.GetOrigin() + <0,0,18>, ignore ) ) score += 2
+			if( SpiderLabOpenRay( eye, ( a.start + a.finish ) * 0.5 + <0,72,16>, ignore ) ) score++
+			if( SpiderLabOpenRay( eye, a.finish + <0,0,22>, ignore ) ) score++
+		}
+		if( score > bestScore ) { bestScore = score; chosen = eye }
+	}
+	p.SetVelocity( <0,0,0> )
+	p.SetOrigin( chosen - offset )
+	SpiderLabAim()
+	slab.aimAgain = true
+	slab.viewFailed = false
+}
+
+// Server estimates only. Do not equate an unobstructed ray with client rendering.
+void function SpiderLabViewSample( SpiderLabActor a )
+{
+	if( slab.viewFailed || !IsValid( a.body ) || a.error != "" || a.released >= 0.0 ) return
+	entity p = slab.owner
+	slab.checks++
+	if( !a.body.DoesShareRealms( p ) )
+	{
+		if( IsValid( a.mover ) ) SpiderLabBind( a.mover )
+		SpiderLabBind( a.body )
+		return
+	}
+	slab.sharedSamples++
+	vector eye = p.EyePosition()
+	vector point = a.body.GetOrigin() + <0,0,18>
+	if( DotProduct( AnglesToForward( p.EyeAngles() ), Normalize( point - eye ) ) < 0.80 ) return
+	slab.inView++
+	if( SpiderLabOpenRay( eye, point, [p,a.body] ) ) slab.clearRays++
+}
+
 void function SpiderLabResult()
 {
+	slab.report += format( "Обзор камеры %d | без общего реалма до привязки %d/%d | замеров %d | общий реалм %d | в секторе %d | открытый луч %d\n", slab.stage + 1, slab.initialMismatch, slab.boundBodies, slab.checks, slab.sharedSamples, slab.inView, slab.clearRays )
+	if( slab.viewFailed ) slab.report += "Ошибка замера камеры\n"
 	int successes = 0
 	int direct = 0
 	foreach( SpiderLabActor a in slab.actors )
@@ -474,7 +581,8 @@ void function SpiderLabResult()
 void function SpiderLabNext( float now )
 {
 	SpiderLabClear()
-	slab.stage++
+	if( slab.quick && slab.stage == -1 ) slab.stage = SL_RUN
+	else slab.stage++
 	if( slab.stage == SL_REPEAT && slab.bestMode < 0 )
 	{
 		slab.report += "Нет подъёма с подтверждённым продолжением движения. Повтор пропущен.\n"
@@ -482,6 +590,12 @@ void function SpiderLabNext( float now )
 		return
 	}
 	if( slab.stage > SL_LINK ) { FS_SpiderLabStop( "ГОТОВО" ); return }
+	slab.initialMismatch = 0
+	slab.boundBodies = 0
+	slab.checks = 0
+	slab.sharedSamples = 0
+	slab.inView = 0
+	slab.clearRays = 0
 	slab.stageAt = now
 	bool repeat = slab.stage >= SL_REPEAT
 	int mode = repeat ? slab.bestMode : slab.stage
@@ -490,11 +604,6 @@ void function SpiderLabNext( float now )
 	slab.report += format( "\nЭтап %d | вариант %d | %.1f с\n", slab.stage + 1, mode + 1, now - slab.started )
 	SpiderLabWrite( "В работе" )
 	entity p = slab.owner
-	bool gap = mode == SL_GAP
-	p.SetVelocity( <0,0,0> )
-	p.SetOrigin( gap ? <10250,6880,-4010> : <9500,6850,-3880> )
-	vector focus = gap ? <9540,6824,-4200> : <9500,6050,-3950>
-	p.SnapEyeAngles( VectorToAngles( focus - p.EyePosition() ) )
 	LocalEventMsg( p, "#FS_NULL", format( "SPIDER LAB %d | %s", slab.stage + 1, title ), 2.5 )
 	array<float> lanes = [9165.0,9540.0,9765.0]
 	if( repeat ) lanes = [9165.0,9390.0,9510.0,9630.0,9765.0]
@@ -507,6 +616,7 @@ void function SpiderLabNext( float now )
 		try { SpiderLabSpawn( a, x ) }
 		catch( spawnErr ) { a.error = "ошибка создания" }
 	}
+	SpiderLabCamera( mode == SL_GAP )
 }
 
 // Compare static sightlines independently of AI timing. One column per tick.
@@ -551,15 +661,22 @@ void function FS_SpiderLabTick( float now, bool allowed, int cap )
 		try { SpiderLabSight() }
 		catch( sightErr ) { slab.scan = 91; slab.report += "Ошибка замера обзора\n" }
 	}
-	if( slab.stage == -1 || now - slab.stageAt >= ( slab.stage == SL_LINK ? 12.0 : 9.0 ) )
+	float stageLength = slab.stage == SL_LINK ? 12.0 : ( slab.quick ? 6.0 : 9.0 )
+	if( slab.stage == -1 || now - slab.stageAt >= stageLength )
 	{
 		if( slab.stage >= 0 ) SpiderLabResult()
 		if( GetNPCArray().len() + 5 > cap ) { FS_SpiderLabStop( "Лимит NPC" ); return }
 		SpiderLabNext( now )
 		return
 	}
+	if( slab.aimAgain )
+	{
+		slab.aimAgain = false
+		SpiderLabAim()
+	}
 	foreach( SpiderLabActor a in slab.actors )
 	{
+		try { SpiderLabViewSample( a ) } catch( viewErr ) { slab.viewFailed = true }
 		try { SpiderLabSample( a, now ) }
 		catch( stepErr )
 		{

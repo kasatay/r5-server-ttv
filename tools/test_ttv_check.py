@@ -150,7 +150,7 @@ class SoloDiagnostics(unittest.TestCase):
 
     def test_spider_lab_is_opt_in_and_solo(self):
         cmd = self.routine("FS_ProbeCommand")
-        start = cmd.index("FS_SpiderLabStart( p )")
+        start = cmd.index("FS_SpiderLabStart( p, quickView )")
         for guard in ("!FS_IsOwner( p )", "GetPlayerArray().len() != 1", 'option == "spiders"', "!FS_SpiderSoloReady( p )"):
             self.assertLess(cmd.index(guard), start)
         self.assertIn('option == "stop"', cmd)
@@ -169,3 +169,16 @@ class SoloDiagnostics(unittest.TestCase):
         for token in ("MakeInvincible", "SetPhysics(", "FreezeControls", "SetHealth(", "EndRound(", "SendServerTextMessage", "GetPlatformUID", "sp.SetOrigin("):
             self.assertNotIn(token, lab)
         self.assertLess(lab.index("if( a.mode == SL_PROXY || !a.nav ) return"), lab.index("a.landed = true"))
+
+    def test_lab_visibility_includes_actors_and_carriers(self):
+        lab = (self.root / "scripts/vscripts/gamemodes/fs_tdm/_fs_spider_lab.nut").read_text()
+        self.assertIn("array<int> realms = p.GetRealms()", lab)
+        self.assertIn("obj.AddToRealm( slab.realm )", lab)
+        self.assertNotIn("p.RemoveFromAllRealms()", lab)
+        self.assertLess(lab.index("DispatchSpawn( a.body )"), lab.index("SpiderLabBind( a.body )"))
+        self.assertLess(lab.index("SpiderLabBind( a.mover )"), lab.index("sp.SetParent( a.mover )"))
+        self.assertIn("a.body.DoesShareRealms( p )", lab)
+        self.assertIn("SpiderLabOpenRay( eye, point", lab)
+        self.assertIn("p.SetAngles( slab.savedBodyAngles )", lab)
+        self.assertIn("if( slab.quick && slab.stage == -1 ) slab.stage = SL_RUN", lab)
+        self.assertIn('option == "spidersfull"', self.routine("FS_ProbeCommand"))
