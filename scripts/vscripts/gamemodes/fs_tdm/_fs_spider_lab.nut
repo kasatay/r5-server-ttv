@@ -429,7 +429,7 @@ void function SpiderLabSample( SpiderLabActor a, float now )
 			a.operation = "чтение анимации"
 			a.frames++
 			string playing = sp.GetCurrentSequenceName()
-			if( playing == a.anim || ( playing != "" && playing.find( a.anim ) != null ) ) a.matched++
+			if( playing == a.anim || ( playing != "" && playing.find( a.anim ) != -1 ) ) a.matched++
 			vector facing = sp.GetAngles()
 			a.pitch = max( a.pitch, fabs( facing.x > 180.0 ? facing.x - 360.0 : facing.x ) )
 		}

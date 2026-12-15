@@ -139,6 +139,15 @@ class SoloDiagnostics(unittest.TestCase):
         self.assertIn("FS_SiegeStep(", active)
         self.assertIn("!s_custom.siegeReleased || Time() < s_custom.siegeStart", self.routine("FS_Custom_OnPlayerDamaged"))
 
+    def test_r5_find_returns_an_integer(self):
+        folder = self.root / "scripts/vscripts/gamemodes/fs_tdm"
+        for name in ("_gamemode_fsdm.nut", "_fs_spider_lab.nut", "_fs_siege.nut", "_fs_showroom.nut"):
+            with self.subTest(script=name):
+                source = (folder / name).read_text(encoding="utf-8")
+                for number, line in enumerate(source.splitlines(), 1):
+                    if ".find" in line:
+                        self.assertNotRegex(line, r"\.find\s*\([^;]*?\)\s*[!=]=\s*null\b", f"{name}:{number}")
+
     def test_spider_lab_is_opt_in_and_solo(self):
         cmd = self.routine("FS_ProbeCommand")
         start = cmd.index("FS_SpiderLabStart( p )")
