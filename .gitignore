@@ -27,6 +27,7 @@
 *.bak*
 !/tools/ttv_monitor.py
 !/tools/test_ttv_monitor.py
+!/tools/ttv_checklist.html
 !/ZIP_SIEGE.md
 /scripts/vscripts/ttv_feed_*.txt
 /scripts/vscripts/chat_log_*.txt

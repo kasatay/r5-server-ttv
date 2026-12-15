@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en-US">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>TTV • Playtest log</title>
+<style>
+*{box-sizing:border-box}body{background:#10141a;color:#ecf0f3;font:16px/1.48 system-ui;margin:0 auto;padding:24px;max-width:980px}
+h1,h2,p{margin:0 0 .5em}h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.04em}h2{font-size:20px;margin-top:25px}p,small{color:#b7c3d1}
+b,code,output{color:#88ead0}code{font: .94em monospace;background:#0b141a;padding:2px 4px;overflow-wrap:anywhere}strong{color:#ffbf78}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;position:sticky;top:0;padding:14px 0;background:#10141afa;border-bottom:1px solid #38404c;z-index:1}
+button,select,input{font:inherit;background:#1a222d;color:inherit;border:1px solid #43505f;border-radius:6px;padding:7px 10px}button,select{cursor:pointer}
+button:hover,select:hover{border-color:#88ead0}button[aria-pressed=true],#save{background:#88ead0;color:#10141a;font-weight:650}output{margin-left:auto;font-size:14px}
+article{border-left:3px solid #485568;border-radius:4px;padding:14px 15px;background:#1a202a;margin:7px 0;display:grid;grid-template-columns:46px 1fr 120px;gap:7px 12px;align-items:start}
+article[data-state=Pass]{border-color:#70ddb7}article[data-state=Fail]{border-color:#ff8676;background:#2c2025}article[data-state=Fail] b{color:#ff998b}article[data-state=Skip]{border-color:#ffbf78}
+input{grid-column:2/-1;font-size:14px;min-width:0;background:#121923}small{display:block;margin:10px 0}footer{margin:24px 0}summary{cursor:pointer}
+@media(max-width:620px){body{padding:12px}article{grid-template-columns:1fr 110px;padding:10px}article div,input{grid-column:1/-1}article select{grid-row:1;grid-column:2}nav{gap:4px}nav button{padding:6px;font-size:14px}output{width:100%}}
+</style>
+<header><b>FLOWSTATE &nbsp; / &nbsp; REALISTIC TTV &nbsp; • &nbsp; SIEGE V3</b>
+<h1>Playtest log</h1>
+<p>Use a private session. Enter slash commands in chat and other commands in the owner's in-game console. Send one command at a time, at least a second apart. Replace NAME with a unique nickname prefix.</p>
+<p><strong>/siege endround cuts the round short.</strong> Each captured finale replaces <code>scripts/vscripts/siege_report.txt</code>. Save a copy after each run. Keep server logs and raw monitor feeds private.</p></header>
+<nav><button data-tab="Solo" aria-pressed="true">Solo</button><button data-tab="Duo" aria-pressed="false">Duo</button><button data-tab="Group" aria-pressed="false">3+ players</button><button data-tab="Issues" aria-pressed="false">Failed</button><output id="count"></output><button id="save">Export TXT</button></nav>
+<small id="storage">Results stay in this browser when local storage is available. Export before updating the file. No data is sent.</small>
+<main></main>
+<footer><button id="reset">Clear all results</button> <small>Export includes results and notes from every tab. Leave player names and IDs out of notes.</small></footer>
+<script>
+const groups=[
+['Solo','Boot and ordinary DM',[
+'Restart the server. Confirm the holiday map loads, the round starts and the console stays clear of script errors. Run `fs_patch list` and check P21, P23, P41 and P42.',
+'Use `play` to leave admin mode. Test the zipline, grapple, crouch exit and landing on each floor. Check for invisible blockers, frozen controls and unexpected teleports.',
+'Try `/help`, `/more`, `/top`, `/stats`, `/ping` and an unknown command. Long answers should page in the HUD. Chat should contain only conversation.',
+'Save a loadout in the weapons menu. Use `/killme` twice, once after each respawn. Check for one spawn per death, working controls, normal speed, selected gear and no delayed second teleport.',
+'Switch between `/stim` and `/grapple` across lives. After taking damage, watch HP and shields for 10 seconds without scoring. Record any jump along with the active ability.',
+'Try `/rest`, then `/fight`, then `/active`. Check entry, return to combat and removal of protection. Use `chkcol` to inspect flags if needed.',
+'Enter `nc`, then `play`. Check camera, collision, gear and movement. Repeat after dying. Check the console for watchdog errors.',
+'Use `construction` and return with `ttv`. Check arena spawns, doors, ziplines and return to normal movement.',
+'Run `fun_jumppad 3 20`. Check six seconds of staging, launch, normal return and no chat spam. Repeat and interrupt with `fun_stop`. Check speed, gravity and controls.'
+]],
+['Solo','ZIP, preview and persistence',[
+'Run `fun_1v1zip 20 now` while alone in DM. Expect a gray waiting screen, then open queue after five seconds. Check automatic return, controls, camera and loadout.',
+'Run `fun_1v1zip 30`, then `fun_1v1zip` before the five-second warning expires. Repeat after the queue opens. Neither cancellation should leave a gray screen.',
+'Use `/show ttv`, wait 25 seconds, then `/show con` for another 25 seconds. Check all three palettes, surfaces and sightlines. Repeat with low graphics settings. Exit with `/back`.',
+'Check the holiday corner after restart. Keep the static tree, top ornament and Nessies. Look for an extra spinning tree, skirt, wreaths, coins, cups or bottles.',
+'Optional on a disposable copy only. Back up _studio_scenes.nut first. Save a test prop with `/ssave qatemp noauto`, delete the prop, save again, then `/sload qatemp`. Restart and reload the test scene. Check for duplicates and verify the original autoload choice.',
+'Optional monitor test. Run `python tools/ttv_monitor.py` from the platform folder. Toggle `/monitor` on, play for a minute, toggle off. Check rotating feeds and `python tools/ttv_monitor.py --report`. Keep this data local.'
+]],
+['Solo','Siege • use a fresh round for each run',[
+'Use `nc` while alone. With P21 active and over 36 seconds left, `/siege endround` should refuse without shortening the round. Return with `play`.',
+'Baseline. Run `/siege 48 2450`, then `/siege endround`. Expect one five-second countdown, frozen controls, no early spawn, red grading and one survival warning. Confirm the wave starts at release.',
+'Record the first 15 seconds from the roof. Compare small spiders and both larger sizes. Watch feet, fence crossings, floating, repeated jumps, route width and time to the first climb.',
+'Stay on open roof, then repeat behind the icicles and short fence. Watch whether nearby spiders alternate sides, climb or remain idle. Note the side, exact position and time. Try moving back out.',
+'Try `/rest`, `/chal NAME`, `/tdm`, `/spec` and the loadout menu during Siege. They should not remove you from the event or change the loadout.',
+'Kill small and large spiders. Look for replacements, a visible queen bonus and five seconds without reloading after a queen kill. Check the DM score before and after the event.',
+'Let the last survivor die. Expect an early end, defeat notice and normal scoreboard. Check for immediate NPC removal and no attacks during locked controls.',
+'Try `/siege 8 2450` and survive 30 seconds. Verify the survivor message, scoreboard and normal next round. Check controls, collision, HUD, color and health.',
+'Run another wave and enter `swarm_clear` in the owner console. Expect the event and round to end. Save the report before the next test.',
+'Load test. If the baseline is stable, try `/siege 96 2450`, then `/siege endround`. Compare server frame time, client FPS, step gap and disconnects. Stop if unstable.',
+'Maximum. Run `/siege 160 2450`, then `/siege endround`. Expect at most 159 total NPCs solo. Save the v3 report. Restore `/siege 144 2450` after testing or restart the server.'
+]],
+['Duo','DM and player state',[
+'Use two regular players in the same realm. Check global and team chat in DM, REST and spectator mode. Each intended recipient should see one copy. Try typing during notifications.',
+'Break shields with and without stim. Wait 10 seconds without kills. Repeat after a rapid respawn. Check for unintended HP or shield regeneration.',
+'Damage player A first, then have A eliminate B in DM. Verify kill healing and reload, one kill and one death. Swap roles. Check that the normal DM rules return after events.',
+'Try crossing in REST, then return with `/fight`. After spawn protection expires verify damage and collision. Repeat after `nc` and `play`.',
+'Use `/spec`, watch a death and respawn, then exit. Repeat while the watched player disconnects. Check view, movement, visibility and return to the correct realm.',
+'Test `/chal ttv NAME` and `/chal const NAME` with `/acc`, then `/end`. Verify the selected building, isolated fight, rematch and return. Test an expired invitation after 30 seconds.',
+'Both try `/tdm` with only two players. Check waiting and cancellation via `/leave`. Check no stuck queue on disconnect.',
+'Test ZIP KING in ordinary DM. Compare a kill while riding, one within 0.95s after detaching in air, one within 0.42s after landing and a delayed kill. Only quick post-detach kills should count.'
+]],
+['Duo','ZIP fights',[
+'Choose different personal loadouts. Move normally for several seconds to sample input. Run `fun_1v1zip 120 now`. Check separate floors, first-person view, matching gear, full HP and brief opponent highlight.',
+'Use matching inputs, then mixed inputs if available. Reverse who joins first. Only two recognized matching inputs can skip the five-second wait. Mixed or unknown inputs wait five seconds each.',
+'Trade wins. Look for the same gray wait screen on both sides, a result and duration without damage stats, and working controls in the next fight. Check for duplicate respawns.',
+'Start a fresh bout shortly before the queue closes. Finish it after closure. Expect both players to return to DM with personal gear and no extra pairing.',
+'Run `fun_1v1zip 15 now`. Keep a bout alive beyond queue closure. Expect a return around 30 seconds from bout start. Check both players can move and take damage.',
+'Disconnect during a bout. Check that the opponent can requeue and leave cleanly. Reconnect and verify there is no duplicate opponent or stale realm.'
+]],
+['Duo','Showroom and Siege',[
+'Host enters `/show ttv`. Guest in normal DM should see no preview panels. Try an invalid prefix, then `/invite NAME`. Use `/room hello`, switch to `/show con` and try guest `/back`, then host `/back`. Repeat from REST.',
+'Start `/siege 48 2450` then `/siege endround` with one player in REST. Repeat with an active duel and again with a spectator. Check lineup and no pending duel or queue after the round.',
+'Cross through each other on the roof. Confirm player attacks do not damage other players while spiders can damage both. Check that an escaping player and a rooftop defender both draw pursuit.',
+'Let A die. Verify spectator view and no respawn. Try `/aid` on B with full shields, then with missing shields. Restore up to 100 once, with no overflow or second use.',
+'Have the player with more spider kills die. The surviving player should win. Repeat with both alive and distinct kill counts to check the highest surviving score.',
+'Put the owner in `nc` before the finale. Let the only regular player die. The admin should neither win nor keep Siege running. Return with `play`.',
+'Connect the second client after release. Check spectator-only entry. Then disconnect the last survivor. Verify cleanup and normal play next round.',
+'Repeat the maximum wave with two regular players. Use `/siege 160 2450` and `/siege endround`. The total limit is 158. Compare performance on both clients. Restore `/siege 144 2450`.'
+]],
+['Group','Additional coverage',[
+'3 players. Damage A first. A damages B, then C eliminates B within five seconds. Check A gets one assist heal and C gets kill healing in normal DM.',
+'3 players. Test odd ZIP queue rotation, switching spectator targets during Siege and showroom chat isolation from an outsider.',
+'4 players. Verify actual 2v2 start, countdown, damage, no mid-match healing, leaver and end cleanup. Compare same-input priority against mixed pairs.',
+'8 eligible players. Test four simultaneous ZIP bouts where realms permit. Observe automatic event windows across multiple rounds and check realm isolation.',
+'Run a representative public-size test after the small tests. Review NPC budget, input delay, server and client frame times, disconnections and cleanup over repeated rounds.'
+]]]
+const $=s=>document.querySelector(s), key='ttv-playtest-v3', rows=[]
+let data={},tab='Solo'
+try{data=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify(data))}
+ catch{$('#storage').textContent='Local storage unavailable. Export before closing this page.'}
+}
+const perTab={}
+for(const [scope,title,items] of groups){
+ const section=document.createElement('section'), heading=document.createElement('h2')
+ heading.textContent=title
+ section.append(heading)
+ $('main').append(section)
+ for(const line of items){
+  perTab[scope]=(perTab[scope]||0)+1
+  const id=scope[0]+String(perTab[scope]).padStart(2,'0')
+  const box=document.createElement('article')
+  box.innerHTML='<b></b><div></div><select><option>Pending</option><option>Pass</option><option>Fail</option><option>Skip</option></select><input placeholder="Add a note or time stamp">'
+  box.querySelector('b').textContent=id
+  const body=box.querySelector('div'),select=box.querySelector('select'),note=box.querySelector('input')
+  line.split('`').forEach((text,i)=>{
+   if(i%2){const el=document.createElement('code'); el.textContent=text; body.append(el)}
+   else body.append(text)
+  })
+  select.setAttribute('aria-label',id+' result')
+  note.setAttribute('aria-label',id+' note')
+  select.value=data[id]?.state||'Pending'
+  note.value=data[id]?.note||''
+  const update=()=>{data[id]={state:select.value,note:note.value};persist()}
+  select.onchange=()=>{update();render()}
+  note.oninput=update
+  section.append(box)
+  rows.push({scope,id,line,box,select,note})
+ }
+}
+function render(){
+ let finished=0,total=0,failed=0
+ for(const {box,scope,select} of rows){
+  box.dataset.state=select.value
+  box.hidden=tab==='Issues'?select.value!=='Fail':tab!==scope
+  box.style.display=box.hidden?'none':''
+  if(select.value==='Fail') failed++
+  if(box.hidden)continue
+  total++
+  if(select.value!=='Pending')finished++
+ }
+ document.querySelectorAll('section').forEach(el=>el.hidden=!el.querySelector('article:not([hidden])'))
+ document.querySelectorAll('[data-tab]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.tab===tab))
+ $('#count').textContent=tab==='Issues'?failed+' failed':finished+' / '+total+' reviewed · '+failed+' failed overall'
+}
+document.querySelectorAll('[data-tab]').forEach(el=>el.onclick=()=>{tab=el.dataset.tab;render();window.scrollTo(0,0)})
+$('#save').onclick=()=>{
+ const lines=['TTV playtest v3 • '+new Date().toISOString()]
+ for(const {id,line,select,note} of rows)lines.push(id+' ['+select.value+'] '+line+(note.value?'\n    '+note.value:''))
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}))
+ a.download='ttv-playtest-v3.txt'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('#reset').onclick=()=>{
+ if(!confirm('Clear results and notes for every tab?'))return
+ data={}
+ for(const {select,note} of rows){select.value='Pending';note.value=''}
+ persist();render()
+}
+render()
+</script>
+</html>

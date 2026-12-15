@@ -11,6 +11,10 @@ Use a private session for the first boot. This branch changes server scripts onl
 
 Keep scripts in UTF-8 without BOM. To roll back, restore the matching scripts and manifest together and restart. The tracker scripts depend on the HUD function in the main script. The monitor is optional.
 
+## Offline playtest log
+
+For the update from `de1ca14`, only `scripts/vscripts/gamemodes/fs_tdm/_fs_siege.nut` changes on the server. Restart the server after updating. Open [tools/ttv_checklist.html](tools/ttv_checklist.html) from your local checkout in a browser. The checklist covers 26 solo tests, 22 two-player tests and five larger-session tests. Notes and marks stay in local browser storage where supported. Export a TXT copy before closing. No web server or additional game files are required.
+
 ## Test order
 
 1. Check startup for script errors. Test a normal DM death, a shield break with and without stim, kill and assist healing, a saved loadout, a personal duel and a 2v2 countdown. Wait through two quick deaths to check for stale respawns.
@@ -26,8 +30,14 @@ Keep scripts in UTF-8 without BOM. To roll back, restore the matching scripts an
 - The stock TTV client displays its own five-second start timer. Check for one frame with changing digits, then one survival warning. Confirm that text chat and `/room` still work. Check `/help` and `/top` in the HUD. Use `/more` to read additional pages outside Siege.
 - To capture one route report, run `/siege 48 2450`, then `/siege endround` in an active private round with over 36 seconds left and P21 enabled. An owner playing normally counts as a participant. Admin observers do not count. The second command cuts the round short. No Python process or `/monitor` is needed.
 - After a forced Siege or a Siege started with the monitor on, check the modification time of `scripts/vscripts/siege_report.txt`. Each capture replaces the previous report. This file contains aggregate NPC counts, geometry and timings only. Keep the separate raw monitor feeds and logs private.
-- During the freeze the server checks up to 25 wall entries, retrying missing ones with solid props included. Zero entries means native navigation took over. The report compares original assignments with first observed wall and roof positions, grouped by the nearest entry. Samples count currently live spiders by the furthest stage seen. A time of -1 indicates no observation. A vault attempt records an impulse, which can still be blocked by engine collision.
+- During the freeze the server checks up to 25 wall entries, retrying missing ones with solid props included. Zero entries means native navigation took over. The report compares original assignments with first observed wall and roof positions, grouped by the nearest entry. Samples count currently live spiders by the furthest stage seen. A time of -1 indicates no observation. The v3 director gives a spider at most one ground waypoint before pursuit. It leaves motion, traversal and animation to the native motor. Some spiders start with a side approach using the two walls where the v2 run recorded climbs. Stalled spiders can try another side or a short detour around a nearby player. A projected goal is a candidate on the NPC navigation mesh. It does not guarantee a connected path.
 - Compare a short roof recording with the report. Broad assignments followed by concentrated arrivals suggest an approach problem. Broad wall arrivals followed by concentrated roof arrivals suggest a climb problem. The measurements sample positions in batches and can miss brief crossings.
+
+## Load test and interpretation
+
+1. Preserve a new v3 report at 48 and 2450 for comparison. In the previous v2 sample the first wall observation was at 9.0s, the first roof observation at 20.5s, and 15 of 48 live spiders had reached the roof by the last sample. All recorded climbs were on side walls. Compare the same player position before trying the icicles.
+2. In separate rounds try `/siege 96 2450`, then `/siege 160 2450`, using `/siege endround` after each setting. The existing limit of 160 minus connected players allows at most 159 total NPCs solo and 158 with two. Other NPCs consume that budget. Stop on frame spikes, disconnections or script errors. Restore `/siege 144 2450` or restart afterward.
+3. Save a separate copy of each report before the next test. Compare peak spiders, total NPCs, observed wall and roof times and the number stationary for two seconds. Stationary counts can include attackers. The longest step gap measures game time between director updates. Use the server console for actual frame time and the client for FPS.
 
 ## Tuning
 

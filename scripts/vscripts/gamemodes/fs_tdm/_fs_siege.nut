@@ -25,10 +25,12 @@ struct SiegeSlot
 	entity target
 	int entry = -1
 	float born = 0.0
-	float nextGoal = 0.0
-	float nextJump = 0.0
-	float lastProgress = 0.0
-	float remaining = 99999.0
+	vector gate
+	float nextRecovery = 0.0
+	int detours = 0
+	float flankUntil = 0.0
+	int retries = 0
+	bool usedSide = false
 	bool atWall = false
 	bool onRoof = false
 	bool released = false
@@ -44,10 +46,17 @@ struct
 	array<int> surveyed = []
 	bool capture = false
 	int peak = 0
-	int corrections = 0
-	int vaults = 0
-	int boosts = 0
-	int releases = 0
+	int peakNPCs = 0
+	int initialLimit = 0
+	int gates = 0
+	int earlyHunts = 0
+	int sideRoutes = 0
+	int detours = 0
+	int noRoute = 0
+	int recoveryBudget = 0
+	bool navAvailable = true
+	float lastStep = -1.0
+	float maxGap = 0.0
 	int errors = 0
 	float arrivalTime = -1.0
 	float roofTime = -1.0
@@ -76,11 +85,12 @@ void function FS_SiegeConfigure( int cap, int depth )
 // No player names, UIDs, chat, arbitrary exception messages or other server data.
 void function SiegeReport()
 {
-	string text = format( "TTV siege v2 | cap %d | approach %d | tried %d | spawned %d | peak %d\n", siege.cap, siege.approach, siege.probes, siege.spawned, siege.peak )
+	string text = format( "TTV siege v3 | cap %d | approach %d | tried %d | spawned %d | peak %d\n", siege.cap, siege.approach, siege.probes, siege.spawned, siege.peak )
 	text += format( "valid entries %d | prop pass %d | slices checked %d\n", siege.entries.len(), siege.propEntries, siege.surveyIndex )
 	text += format( "first wall %.2fs | first roof %.2fs | steering errors %d\n", siege.arrivalTime, siege.roofTime, siege.errors )
-	text += format( "course corrections %d | vault attempts %d | climb assists %d | timeouts %d\n", siege.corrections, siege.vaults, siege.boosts, siege.releases )
-	text += "time | live | approaching | at wall | reached roof | live X span\n" + siege.samples
+	text += format( "initial total NPC limit %d | peak total NPCs %d | longest step gap %.3fs\n", siege.initialLimit, siege.peakNPCs, siege.maxGap )
+	text += format( "approach gates %d | early hunts %d | side routes %d | local detours %d | nav misses %d\n", siege.gates, siege.earlyHunts, siege.sideRoutes, siege.detours, siege.noRoute )
+	text += "time | live | approaching | at wall | reached roof | live X span | stationary 2s | total NPCs\n" + siege.samples
 	text += "entry | wall X Y Z | roof X Y Z | assignments | nearest wall arrivals | nearest roof arrivals\n"
 	foreach( int i, SiegeEntry lane in siege.entries )
 		text += format( "%d | %.0f %.0f %.0f | %.0f %.0f %.0f | %d | %d | %d\n", i, lane.foot.x, lane.foot.y, lane.foot.z, lane.roof.x, lane.roof.y, lane.roof.z, lane.assigned, lane.arrivals, lane.climbs )
@@ -109,10 +119,16 @@ void function FS_SiegeStart( float startAt, bool capture )
 	FS_SiegeStop()
 	siege.capture = capture
 	siege.peak = 0
-	siege.corrections = 0
-	siege.vaults = 0
-	siege.boosts = 0
-	siege.releases = 0
+	siege.peakNPCs = 0
+	siege.initialLimit = 0
+	siege.gates = 0
+	siege.earlyHunts = 0
+	siege.sideRoutes = 0
+	siege.detours = 0
+	siege.noRoute = 0
+	siege.navAvailable = true
+	siege.lastStep = -1.0
+	siege.maxGap = 0.0
 	siege.errors = 0
 	siege.arrivalTime = -1.0
 	siege.roofTime = -1.0
@@ -223,6 +239,40 @@ int function SiegeNearest( vector pos, bool assign, bool roof )
 	return result
 }
 
+// Only choose destinations on this NPC's navigation mesh. The native motor
+// owns speed, obstacle traversal, climbing and all transitions between animations.
+bool function SiegeWaypoint( SiegeSlot slot, vector wanted, vector bounds )
+{
+	if( !siege.navAvailable ) return false
+	try { return SiegeTryWaypoint( slot, wanted, bounds ) }
+	catch( navErr )
+	{
+		siege.errors++
+		siege.navAvailable = false
+		printt( "[SIEGE] Using native pursuit for this wave", navErr )
+	}
+	return false
+}
+
+bool function SiegeTryWaypoint( SiegeSlot slot, vector wanted, vector bounds )
+{
+	entity sp = slot.npc
+	vector ornull projected = NavMesh_ClampPointForAIWithExtents( wanted, sp, bounds )
+	if( projected == null )
+	{
+		siege.noRoute++
+		return false
+	}
+	expect vector( projected )
+	if( Distance( sp.GetOrigin(), projected ) < 48.0 ) return false
+	sp.AssaultPoint( projected )
+	sp.AssaultSetGoalRadius( 64 )
+	sp.AssaultSetGoalHeight( 80 )
+	sp.AssaultSetArrivalTolerance( 48 )
+	slot.gate = projected
+	return true
+}
+
 // Permute columns to fill the whole front even with a small NPC budget.
 // +Y points from the elevator shaft toward the holiday tree.
 bool function SiegeSpawn( float now )
@@ -269,19 +319,28 @@ bool function SiegeSpawn( float now )
 	slot.retargetAt = 0.0
 	slot.target = null
 	slot.born = now
-	slot.lastProgress = now
 	slot.entry = SiegeNearest( pos, true, false )
 	if( slot.entry >= 0 )
 	{
 		siege.entries[slot.entry].assigned++
 		try
 		{
-			sp.EnableNPCFlag( NPC_DISABLE_SENSING )
-			slot.guided = true
-			sp.ClearEnemy()
-			vector offset = siege.entries[slot.entry].foot - pos
-			sp.AssaultPoint( pos + Normalize( <offset.x,offset.y,0> ) * 360.0 )
-			sp.AssaultSetGoalRadius( 40 )
+			// A single open-ground gate spreads the wave without repeatedly
+			// restarting the route. Release before the wall, even on a failed path.
+			vector foot = siege.entries[slot.entry].foot
+			float gateX = pos.x * 0.55 + foot.x * 0.45
+			float gateY = 6610.0 + ( serial % 4 ) * 72.0
+			if( pos.y > gateY + 240.0 )
+			{
+				vector probe = <gateX,gateY,-3740>
+				TraceResults floorHit = TraceLine( probe, probe - <0,0,1650>, [], TRACE_MASK_SOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE )
+				if( !floorHit.startSolid && floorHit.fraction < 1.0 && SiegeWaypoint( slot, floorHit.endPos, <155,155,96> ) )
+				{
+					sp.EnableNPCFlag( NPC_DISABLE_SENSING )
+					slot.guided = true
+					siege.gates++
+				}
+			}
 		}
 		catch( initRouteErr )
 		{
@@ -306,81 +365,51 @@ void function SiegeRelease( SiegeSlot slot )
 	slot.released = true
 }
 
-// Short, terrain-relative goals keep the nav solver from choosing one distant doorway.
-// A velocity impulse still uses engine collision and gravity. Never warp a live NPC.
-void function SiegeApproach( SiegeSlot slot, SiegeEntry entry, vector pos, float now )
+// In the first live run all roof arrivals were on the sides. Prefer the
+// nearest visible side of the building and alternate depth to avoid one funnel.
+bool function SiegeSideRoute( SiegeSlot slot, vector pos )
 {
-	entity sp = slot.npc
-	float dist = Distance2D( pos, entry.foot )
-	bool climbing = dist < 210.0
-	float remaining = dist + max( 0.0, entry.roof.z - pos.z )
-	if( remaining < slot.remaining - 38.0 )
+	bool west = pos.x < 9560.0
+	int band = ( slot.serial / 3 ) % 3
+	float desiredY = band == 0 ? 5480.0 : ( band == 1 ? 5780.0 : 5920.0 )
+	int best = -1
+	float bestCost = 99999.0
+	foreach( int i, SiegeEntry lane in siege.entries )
 	{
-		slot.remaining = remaining
-		slot.lastProgress = now
+		if( west && lane.outward.x > -0.5 ) continue
+		if( !west && lane.outward.x < 0.5 ) continue
+		float cost = fabs( lane.roof.y - desiredY )
+		if( cost >= bestCost ) continue
+		bestCost = cost
+		best = i
 	}
-	bool stalled = now - slot.lastProgress > 0.85
-	vector aim = climbing ? entry.roof : entry.foot
-	vector delta = aim - pos
-	vector flat = <delta.x,delta.y,0>
-	float gap = flat.Length2D()
-	vector dir = gap > 2.0 ? Normalize( flat ) : entry.outward * -1.0
-	vector velocity = sp.GetVelocity()
-	float forward = DotProduct( velocity, dir )
+	if( best < 0 ) return false
+	SiegeEntry side = siege.entries[best]
+	vector inside = side.roof - side.outward * 72.0
+	if( !SiegeWaypoint( slot, inside, <128,128,92> ) ) return false
+	siege.sideRoutes++
+	return true
+}
 
-	if( ( now >= slot.nextGoal || stalled ) && !( climbing && velocity.z > 155.0 ) )
-	{
-		slot.nextGoal = now + ( climbing ? 1.25 : 0.78 )
-		vector stepGoal = aim
-		if( !climbing && dist > 440.0 )
-		{
-			vector front = pos + dir * 360.0 + <0,0,110>
-			TraceResults floorHit = TraceLine( front, front - <0,0,350>, [], TRACE_MASK_SOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE )
-			if( !floorHit.startSolid && floorHit.fraction < 1.0 && floorHit.surfaceNormal.z > 0.65 )
-				stepGoal = floorHit.endPos + <0,0,8>
-		}
-		sp.AssaultPoint( stepGoal )
-		sp.AssaultSetGoalRadius( 36 )
-		if( stalled ) slot.lastProgress = now
-	}
-	if( now < slot.nextJump || velocity.z > 155.0 ) return
-	vector start = pos + <0,0,22>
-	float look = climbing ? 112.0 : 220.0
-	TraceResults ahead = TraceHull( start, start + dir * look, <-12,-12,0>, <12,12,24>, sp, TRACE_MASK_NPCSOLID, TRACE_COLLISION_GROUP_NONE )
-	if( IsValid( ahead.hitEnt ) && ( ahead.hitEnt.IsPlayer() || ahead.hitEnt.IsNPC() ) )
-		ahead = TraceHull( start, start + dir * look, <-12,-12,0>, <12,12,24>, sp, TRACE_MASK_NPCSOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE )
-	bool wall = !ahead.startSolid && ahead.fraction < 1.0 && fabs( ahead.surfaceNormal.z ) < 0.65
-	if( wall )
-	{
-		vector high = start + <0,0,152>
-		TraceResults up = TraceHull( start, high, <-16,-16,0>, <16,16,30>, sp, TRACE_MASK_NPCSOLID, TRACE_COLLISION_GROUP_NONE )
-		if( up.startSolid || up.fraction < 1.0 ) return
-		if( climbing )
-		{
-			// Assist upward against the wall immediately in front of this spider.
-			if( velocity.z < 80.0 && ( stalled || forward < 95.0 ) )
-			{
-				sp.SetVelocity( ahead.surfaceNormal * -95.0 + <0,0,485> )
-				slot.nextJump = now + 0.42
-				siege.boosts++
-			}
-			return
-		}
-		TraceResults over = TraceHull( high, high + dir * 265.0, <-18,-18,0>, <18,18,40>, sp, TRACE_MASK_NPCSOLID, TRACE_COLLISION_GROUP_NONE )
-		if( !over.startSolid && over.fraction >= 1.0 && fabs( velocity.z ) < 110.0 )
-		{
-			sp.SetVelocity( dir * 305.0 + <0,0,525> )
-			slot.nextJump = now + 0.95
-			siege.vaults++
-		}
-		return
-	}
-	if( !ahead.startSolid && ahead.fraction >= 1.0 && !climbing && ( stalled || forward < 80.0 || forward < velocity.Length2D() * 0.65 ) && fabs( velocity.z ) < 90.0 )
-	{
-		sp.SetVelocity( dir * 330.0 + <0,0,velocity.z> )
-		slot.nextJump = now + 0.18
-		siege.corrections++
-	}
+// A player on a thin ledge may have no pathable point directly under them.
+// Try alternating shoulders and then a wider approach around the obstruction.
+bool function SiegeFlank( SiegeSlot slot, vector pos, vector goal )
+{
+	vector delta = goal - pos
+	vector flat = <delta.x,delta.y,0>
+	vector dir = flat.Length2D() > 1.0 ? Normalize( flat ) : <0,1,0>
+	vector tangent = <-dir.y,dir.x,0>
+	float flankSign = ( slot.serial + slot.detours ) % 2 == 0 ? 1.0 : -1.0
+	float radius = slot.detours % 4 < 2 ? 110.0 : 185.0
+	slot.detours++
+	vector around = goal + tangent * ( flankSign * radius ) + dir * 40.0
+	if( !SiegeWaypoint( slot, around, <76,76,125> ) ) return false
+	// Give the native motor a short window to round the obstacle before
+	// combat can pull it back to the exact same spot.
+	slot.flankUntil = Time() + 1.15
+	slot.npc.AssaultSetFightRadius( 0 )
+	siege.detours++
+	return true
 }
 
 void function SiegeSteer( SiegeSlot slot, array<entity> defenders, array<entity> runners, float now )
@@ -391,33 +420,28 @@ void function SiegeSteer( SiegeSlot slot, array<entity> defenders, array<entity>
 	bool hunting = runners.len() > 0 && ( slot.serial % 5 == 0 || defenders.len() == 0 )
 	array<entity> pool = hunting ? runners : defenders
 	if( pool.len() == 0 ) return
-	if( slot.entry >= 0 && !slot.onRoof )
+	if( Distance( pos, slot.lastPos ) >= 48.0 )
 	{
-		SiegeEntry planned = siege.entries[slot.entry]
-		float rangeToFoot = Distance2D( pos, planned.foot )
-		// Once close to the facade prefer the physically nearest wall to crossing lanes.
-		if( rangeToFoot < 530.0 || pos.y < 6500.0 )
+		slot.lastMove = now
+		slot.lastPos = pos
+	}
+	bool stalled = now - slot.lastMove > 1.8
+	if( slot.entry >= 0 && !slot.onRoof && pos.y < 6500.0 )
+	{
+		if( !slot.atWall )
 		{
-			int nearby = SiegeNearest( pos, false, false )
-			if( nearby >= 0 && Distance2D( pos, siege.entries[nearby].foot ) + 65.0 < rangeToFoot )
-			{
-				slot.entry = nearby
-				slot.nextGoal = 0.0
-				slot.remaining = 99999.0
-			}
-		}
-		SiegeEntry lane = siege.entries[slot.entry]
-		if( !slot.atWall && Distance2D( pos, lane.foot ) < 210.0 && pos.z < lane.roof.z - 36.0 )
-		{
-			slot.atWall = true
-			slot.nextGoal = 0.0
 			int wallIndex = SiegeNearest( pos, false, false )
-			siege.entries[wallIndex].arrivals++
-			if( !siege.reached )
+			SiegeEntry lane = siege.entries[wallIndex]
+			if( Distance2D( pos, lane.foot ) < 210.0 && pos.z < lane.roof.z - 36.0 )
 			{
-				siege.reached = true
-				siege.arrivalTime = now - siege.started
-				printt( format( "[SIEGE] First arrival %.2fs, spawned %d", siege.arrivalTime, siege.spawned ) )
+				slot.atWall = true
+				lane.arrivals++
+				if( !siege.reached )
+				{
+					siege.reached = true
+					siege.arrivalTime = now - siege.started
+					printt( format( "[SIEGE] First arrival %.2fs, spawned %d", siege.arrivalTime, siege.spawned ) )
+				}
 			}
 		}
 		if( pos.z >= -3730.0 && pos.y < 6160.0 && pos.y > 4930.0 && pos.x > 8950.0 && pos.x < 10240.0 )
@@ -431,58 +455,93 @@ void function SiegeSteer( SiegeSlot slot, array<entity> defenders, array<entity>
 				if( siege.roofTime < 0.0 ) siege.roofTime = now - siege.started
 			}
 		}
-		if( !slot.released && !slot.onRoof && !hunting )
-		{
-			bool closeEnemy = false
-			foreach( entity defender in defenders )
-			{
-				vector enemyPos = defender.GetOrigin()
-				if( fabs( pos.z - enemyPos.z ) < 90.0 && Distance( pos, enemyPos ) < 260.0 )
-				{
-					closeEnemy = true
-					break
-				}
-			}
-			if( !closeEnemy && now - slot.born < 14.0 )
-			{
-				SiegeApproach( slot, lane, pos, now )
-				return
-			}
-			if( !closeEnemy ) siege.releases++
-		}
 	}
-	if( !slot.released )
+	bool startingHunt = !slot.released
+	if( startingHunt )
 	{
+		if( slot.guided && !slot.atWall && !slot.onRoof && !hunting && !stalled && now - slot.born < 7.0 && Distance2D( pos, slot.gate ) > 190.0 )
+			return
+		bool hadGate = slot.guided
 		SiegeRelease( slot )
+		if( hadGate )
+		{
+			// Retire the ground goal even if the native path never reached it.
+			sp.AssaultPoint( pos )
+			sp.AssaultSetFightRadius( 8500 )
+			if( stalled || now - slot.born >= 7.0 ) siege.earlyHunts++
+		}
 		slot.lastMove = now
 		slot.lastPos = pos
+		stalled = false
 	}
-	if( Distance( pos, slot.lastPos ) >= 60.0 )
+	bool hasTarget = IsValid( slot.target ) && pool.contains( slot.target )
+	if( slot.flankUntil > 0.0 )
 	{
-		slot.lastMove = now
-		slot.lastPos = pos
+		if( now < slot.flankUntil && hasTarget && Distance2D( pos, slot.gate ) > 72.0 ) return
+		slot.flankUntil = 0.0
+		sp.AssaultSetFightRadius( 8500 )
 	}
-	bool stuck = now - slot.lastMove > 2.0
-	if( stuck || now >= slot.retargetAt || !pool.contains( slot.target ) )
+	if( !hasTarget || ( stalled && now >= slot.retargetAt && pool.len() > 1 && Distance( pos, slot.target.GetOrigin() ) > 160.0 ) )
 	{
 		int seed = hunting ? slot.serial / 5 : slot.serial
-		slot.target = pool[ ( seed + ( stuck ? RandomInt( pool.len() ) : 0 ) ) % pool.len() ]
-		slot.retargetAt = now + 2.5 + ( slot.serial % 7 ) * 0.17
+		if( hasTarget ) slot.retries++
+		slot.target = pool[ ( seed + slot.retries ) % pool.len() ]
+		slot.retargetAt = now + 3.0
+		sp.SetEnemy( slot.target )
+	}
+	else if( now >= slot.retargetAt && !IsValid( sp.GetEnemy() ) )
+	{
+		slot.retargetAt = now + 2.0
 		sp.SetEnemy( slot.target )
 	}
 	if( !IsValid( slot.target ) ) return
 	vector goal = slot.target.GetOrigin()
 	sp.SetEnemyLKP( slot.target, goal )
-	if( stuck )
+
+	// Keep a direct pursuit group. The wings get one native roof approach.
+	// Never redirect a moving climber or insist on a route after reaching the roof.
+	bool below = !slot.onRoof && pos.z < -3880.0 && goal.z > -3800.0 && !hunting
+	if( startingHunt && below && slot.serial % 3 != 0 && pos.y > 6320.0 && fabs( sp.GetVelocity().z ) < 60.0 )
 	{
-		slot.lastMove = now
-		sp.AssaultPoint( goal )
+		slot.usedSide = SiegeSideRoute( slot, pos )
+		slot.nextRecovery = now + 2.5
+		return
 	}
+	if( !stalled || now < slot.nextRecovery || siege.recoveryBudget <= 0 ) return
+	if( fabs( sp.GetVelocity().z ) > 60.0 ) return
+	float distanceToTarget = Distance( pos, goal )
+	if( distanceToTarget < 125.0 && fabs( goal.z - pos.z ) < 55.0 )
+	{
+		// Avoid interrupting a stationary melee attack with a clear path.
+		TraceResults sight = TraceLine( pos + <0,0,12>, goal + <0,0,14>, [ sp, slot.target ], TRACE_MASK_NPCSOLID, TRACE_COLLISION_GROUP_NONE )
+		if( !sight.startSolid && sight.fraction >= 1.0 ) { slot.nextRecovery = now + 0.9; return }
+	}
+	siege.recoveryBudget--
+	slot.nextRecovery = now + 2.2 + ( slot.serial % 5 ) * 0.12
+	if( below && !slot.usedSide && Distance2D( pos, <9570,5700,-3694> ) < 1400.0 )
+	{
+		slot.usedSide = SiegeSideRoute( slot, pos )
+		if( slot.usedSide ) return
+	}
+	if( distanceToTarget < 430.0 && fabs( goal.z - pos.z ) < 200.0 )
+	{
+		if( SiegeFlank( slot, pos, goal ) ) return
+	}
+	else if( below && slot.usedSide )
+	{
+		// Move sideways to the neighboring section of wall before trying again.
+		if( SiegeFlank( slot, pos, pos + <0,-90,0> ) ) return
+	}
+	sp.SetEnemy( slot.target )
+	SiegeWaypoint( slot, goal, <145,145,128> )
 }
 
 void function FS_SiegeStep( array<entity> alive, int safeCap, float now )
 {
 	if( now < siege.started || alive.len() == 0 ) return
+	if( siege.lastStep < 0.0 ) siege.initialLimit = minint( safeCap, siege.cap )
+	else siege.maxGap = max( siege.maxGap, now - siege.lastStep )
+	siege.lastStep = now
 	if( now >= siege.nextBatch )
 	{
 		if( siege.probes == 0 && siege.spawned == 0 )
@@ -496,11 +555,13 @@ void function FS_SiegeStep( array<entity> alive, int safeCap, float now )
 			siege.slots.fastremove( n )
 		}
 		int cap = minint( safeCap, siege.cap )
-		int budget = minint( 5, cap - maxint( siege.slots.len(), GetNPCArray().len() ) )
+		int npcCount = GetNPCArray().len()
+		int budget = minint( 5, cap - maxint( siege.slots.len(), npcCount ) )
 		for( int attempt = 0; attempt < 10 && budget > 0; attempt++ )
 		{
-			if( SiegeSpawn( now ) ) budget--
+			if( SiegeSpawn( now ) ) { budget--; npcCount++ }
 		}
+		siege.peakNPCs = maxint( siege.peakNPCs, npcCount )
 		if( siege.spawned == 0 && siege.probes >= 184 && siege.approach > 800 )
 		{
 			siege.approach = maxint( 800, siege.approach - 800 )
@@ -522,12 +583,14 @@ void function FS_SiegeStep( array<entity> alive, int safeCap, float now )
 		int walls = 0
 		int roofs = 0
 		int live = 0
+		int stationary = 0
 		float low = 999999.0
 		float high = -999999.0
 		foreach( SiegeSlot sample in siege.slots )
 		{
 			if( !IsValid( sample.npc ) || !IsAlive( sample.npc ) ) continue
 			live++
+			if( now - sample.lastMove >= 2.0 && Distance( sample.lastPos, sample.npc.GetOrigin() ) < 48.0 ) stationary++
 			float x = sample.npc.GetOrigin().x
 			low = min( low, x )
 			high = max( high, x )
@@ -535,7 +598,7 @@ void function FS_SiegeStep( array<entity> alive, int safeCap, float now )
 			else if( sample.atWall ) walls++
 			else approaching++
 		}
-		siege.samples += format( "%.2f | %d | %d | %d | %d | %.0f\n", now - siege.started, live, approaching, walls, roofs, max( 0.0, high - low ) )
+		siege.samples += format( "%.2f | %d | %d | %d | %d | %.0f | %d | %d\n", now - siege.started, live, approaching, walls, roofs, max( 0.0, high - low ), stationary, GetNPCArray().len() )
 	}
 	if( now < siege.nextSteer || siege.slots.len() == 0 ) return
 	siege.nextSteer = now + 0.05
@@ -546,6 +609,7 @@ void function FS_SiegeStep( array<entity> alive, int safeCap, float now )
 		if( Distance2D( p.GetOrigin(), <9760,5396,-3694> ) > 1250.0 ) runners.append( p )
 		else defenders.append( p )
 	}
+	siege.recoveryBudget = 3
 	int batch = minint( 12, siege.slots.len() )
 	for( int k = 0; k < batch; k++ )
 	{
