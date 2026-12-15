@@ -5236,7 +5236,12 @@ void function FS_TTV_Notice( entity player, string text, bool bAdmin = false )
 						if( rest.slice( n, n + 1 ) == " " ) { cut = n; break }
 				}
 				// Avoid splitting a multibyte player name or punctuation across pages.
-				while( cut > 0 && cut < rest.len() && ( rest[cut] & 192 ) == 128 ) cut--
+				while( cut > 0 && cut < rest.len() )
+				{
+					int byteValue = expect int( rest[cut] )
+					if( ( byteValue & 192 ) != 128 ) break
+					cut--
+				}
 				if( cut == 0 ) cut = minint( 74, rest.len() )
 				rows.append( rest.slice( 0, cut ) )
 				rest = cut == rest.len() ? "" : strip( rest.slice( cut ) )
