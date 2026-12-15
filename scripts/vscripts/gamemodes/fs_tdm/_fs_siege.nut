@@ -31,8 +31,8 @@ struct SiegeSlot
 	float flankUntil = 0.0
 	int retries = 0
 	vector spawnPos
-	int trial = -1
-	float orderUntil = 0.0
+	float sampleZ = 0.0
+	string lastSeq = ""
 	float lipUntil = 0.0
 	float dropStart = -1.0
 	bool chasingLow = false
@@ -67,11 +67,10 @@ struct
 	array<int> tested = [0,0,0]
 	array<int> climbed = [0,0,0]
 	array<float> firstRoof = [-1.0,-1.0,-1.0]
-	bool experiment = false
-	array<int> groups = [0,0]
-	array<int> roofs = [0,0]
-	array<int> fronts = [0,0]
-	int orders = 0
+	int rising = 0
+	int emptyNames = 0
+	int openFaces = 0
+	string clearance = ""
 	bool animFailed = false
 	int animSamples = 0
 	array<string> sequences = []
@@ -114,24 +113,24 @@ string function FS_SiegeStatus()
 
 void function SiegeReport()
 {
-	string text = format( "TTV Siege v7 | лимит %d | дистанция %d | попытки %d | создано %d | пик %d\n", siege.cap, siege.approach, siege.probes, siege.spawned, siege.peak )
+	string text = format( "TTV Siege v8 | лимит %d | дистанция %d | попытки %d | создано %d | пик %d\n", siege.cap, siege.approach, siege.probes, siege.spawned, siege.peak )
 	text += format( "точек у стен %d | с учётом объектов %d | проверок %d\n", siege.entries.len(), siege.propEntries, siege.surveyIndex )
 	text += format( "первая стена %.2f с | крыша %.2f с | ошибок управления %d\n", siege.arrivalTime, siege.roofTime, siege.errors )
 	text += format( "начальный лимит NPC %d | пик всех NPC %d | макс. интервал %.3f с\n", siege.initialLimit, siege.peakNPCs, siege.maxGap )
-	text += format( "приказов к фасаду %d | обходов %d | промахов навигации %d\n", siege.orders, siege.detours, siege.noRoute )
+	text += format( "свободных коридоров фасада %d | обходов %d | промахов навигации %d\n", siege.openFaces, siege.detours, siege.noRoute )
 	text += format( "Перехваты %d | с крыши %d | целей у края %d | замечены ниже %d | самый быстрый спуск %.2f с\n", siege.redirects, siege.roofStarts, siege.lips, siege.descended, siege.fastest )
 	text += format( "Размах спавна X %.0f | отброшено точек %d\n", max( 0.0, siege.rightEdge - siege.leftEdge ), siege.probes - siege.spawned )
 	array<string> labels = [ "За дальней", "Средняя", "Дальняя" ]
 	foreach( int b, string label in labels )
 		text += format( "%s | попыток %d | создано %d | открытый луч на 5 с %d/%d | на крыше %d | первый выход от старта %.2f с\n", label, siege.attempts[b], siege.created[b], siege.visible[b], siege.tested[b], siege.climbed[b], siege.firstRoof[b] )
-	foreach( int group, int count in siege.groups )
-		text += format( "%s | всего %d | крыша %d | фасад %d\n", group == 0 ? "Погоня" : "Цель на крыше", count, siege.roofs[group], siege.fronts[group] )
+	text += format( "Замеров %d | рост Z %d | пустых имён %d | ошибок чтения %d\n", siege.animSamples, siege.rising, siege.emptyNames, siege.animFailed ? 1 : 0 )
 	text += "Отсчёт времени от телепорта. Разморозка на 5 с.\n"
 	text += "время | живы | в пути | у стены | бывали на крыше | ширина X | стоят 2 с | всего NPC\n" + siege.samples
 	text += "точка | стена XYZ | крыша XYZ | ближайшая к спавну | подходы к стене | выходы на крышу\n"
 	foreach( int i, SiegeEntry lane in siege.entries )
 		text += format( "%d | %.0f %.0f %.0f | %.0f %.0f %.0f | %d | %d | %d\n", i, lane.foot.x, lane.foot.y, lane.foot.z, lane.roof.x, lane.roof.y, lane.roof.z, lane.assigned, lane.arrivals, lane.climbs )
-	text += format( "Замеры анимаций при движении вверх %d\n", siege.animSamples )
+	text += "Фасад X | вертикаль | через край | вниз (1 свободно, 0 блок, - пропуск)\n" + siege.clearance
+	text += "Анимации выборки и переходы при росте Z\n"
 	foreach( string seq in siege.sequences ) text += seq + "\n"
 	DevTextBufferClear()
 	DevTextBufferWrite( text )
@@ -153,7 +152,7 @@ void function FS_SiegeStop()
 	siege.entries.clear()
 }
 
-void function FS_SiegeStart( float startAt, bool capture, bool experiment )
+void function FS_SiegeStart( float startAt, bool capture )
 {
 	FS_SiegeStop()
 	siege.capture = capture
@@ -173,11 +172,10 @@ void function FS_SiegeStart( float startAt, bool capture, bool experiment )
 	siege.tested = [0,0,0]
 	siege.climbed = [0,0,0]
 	siege.firstRoof = [-1.0,-1.0,-1.0]
-	siege.experiment = experiment
-	siege.groups = [0,0]
-	siege.roofs = [0,0]
-	siege.fronts = [0,0]
-	siege.orders = 0
+	siege.rising = 0
+	siege.emptyNames = 0
+	siege.openFaces = 0
+	siege.clearance = ""
 	siege.animFailed = false
 	siege.animSamples = 0
 	siege.sequences.clear()
@@ -232,6 +230,25 @@ void function FS_SiegeSurvey()
 	}
 }
 
+// Probe an ordinary-size hull, without moving any NPC or changing navigation.
+void function SiegeCheckFace( SiegeEntry entry, array<entity> ignore )
+{
+	vector high = entry.roof + <0,0,96>
+	vector outer = <entry.foot.x,entry.foot.y,high.z>
+	array<vector> pts = [entry.foot,outer,high,entry.roof]
+	string row = format( "%.0f", entry.foot.x )
+	bool clearPath = true
+	for( int k = 0; k < 3; k++ )
+	{
+		if( !clearPath ) { row += " | -"; continue }
+		TraceResults tr = TraceHull( pts[k], pts[k+1], <-22,-22,0>, <22,22,44>, ignore, TRACE_MASK_NPCSOLID, TRACE_COLLISION_GROUP_NONE )
+		clearPath = !tr.startSolid && tr.fraction >= 1.0
+		row += ( clearPath ? " | 1" : " | 0" )
+	}
+	if( clearPath ) siege.openFaces++
+	siege.clearance += row + "\n"
+}
+
 void function SiegeTraceEntry()
 {
 	// Retry missing slices with solid props included. Ignore the frozen lineup.
@@ -266,6 +283,7 @@ void function SiegeTraceEntry()
 		entry.foot = ground.endPos + <0,0,12>
 		entry.roof = above
 		entry.outward = normal
+		if( siege.capture && normal.y > 0.5 ) SiegeCheckFace( entry, ignore )
 		siege.entries.append( entry )
 		siege.surveyed.append( i )
 		if( props ) siege.propEntries++
@@ -386,6 +404,7 @@ bool function SiegeSpawn( float now, array<entity> alive )
 	siege.leftEdge = min( siege.leftEdge, pos.x )
 	siege.rightEdge = max( siege.rightEdge, pos.x )
 	slot.spawnPos = pos
+	slot.sampleZ = pos.z
 	slot.band = band
 	siege.created[band]++
 	siege.slots.append( slot )
@@ -453,16 +472,6 @@ void function SiegeSteer( SiegeSlot slot, array<entity> defenders, array<entity>
 		slot.entry = SiegeNearest( slot.spawnPos, true, false )
 		if( slot.entry >= 0 ) siege.entries[slot.entry].assigned++
 	}
-	if( siege.capture && !siege.animFailed && siege.animSamples < 160 && siege.sequences.len() < 16 && pos.y < 6650.0 && sp.GetVelocity().z > 75.0 )
-	{
-		try
-		{
-			string seq = sp.GetCurrentSequenceName()
-			siege.animSamples++
-			if( seq.len() > 0 && seq.len() < 192 && !siege.sequences.contains( seq ) ) siege.sequences.append( seq )
-		}
-		catch( animErr ) { siege.animFailed = true; siege.sequences.append( "Ошибка чтения анимации" ) }
-	}
 	if( slot.entry >= 0 && !slot.onRoof && pos.y < 6500.0 )
 	{
 		if( !slot.atWall )
@@ -488,42 +497,9 @@ void function SiegeSteer( SiegeSlot slot, array<entity> defenders, array<entity>
 			{
 				slot.onRoof = true
 				roofLane.climbs++
-				if( slot.trial >= 0 )
-				{
-					siege.roofs[slot.trial]++
-					if( roofLane.outward.y > 0.5 ) siege.fronts[slot.trial]++
-				}
 				siege.climbed[slot.band]++
 				if( siege.firstRoof[slot.band] < 0.0 ) siege.firstRoof[slot.band] = now - siege.started
 				if( siege.roofTime < 0.0 ) siege.roofTime = now - siege.started
-			}
-		}
-	}
-	// Forced finale only. Alternate eligible approaches, not spawn serials
-	// (serial parity can correlate with depth). Never move the NPC by hand.
-	if( slot.orderUntil > 0.0 )
-	{
-		if( now < slot.orderUntil && !slot.onRoof && !stalled && !intercept && !hunting && Distance2D( pos, slot.gate ) > 80.0 ) return
-		slot.orderUntil = 0.0
-		sp.AssaultSetFightRadius( 8500 )
-		sp.AssaultPoint( pos )
-		slot.target = null
-	}
-	if( siege.experiment && slot.trial < 0 && !intercept && !hunting && !slot.onRoof && pos.z < -3880.0 &&
-		pos.y > 6100.0 && pos.y < 7080.0 && pos.x > 8880.0 && pos.x < 10160.0 && siege.entries.len() > 0 )
-	{
-		int face = SiegeNearest( pos, false, false )
-		SiegeEntry front = siege.entries[face]
-		if( front.outward.y > 0.5 )
-		{
-			slot.trial = ( siege.groups[0] + siege.groups[1] ) % 2
-			siege.groups[slot.trial]++
-			if( slot.trial == 1 && SiegeWaypoint( slot, front.roof - front.outward * 96.0, <85,85,90> ) )
-			{
-				siege.orders++
-				slot.orderUntil = now + 2.0
-				sp.AssaultSetFightRadius( 0 )
-				return
 			}
 		}
 	}
@@ -618,6 +594,34 @@ void function SiegeSteer( SiegeSlot slot, array<entity> defenders, array<entity>
 	SiegeWaypoint( slot, goal, <145,145,128> )
 }
 
+// Follow the same small sample every tick. Root motion can change position
+// with zero reported velocity. Record both sides of each upward transition.
+void function SiegeReadMotion()
+{
+	int limit = minint( 8, siege.slots.len() )
+	for( int n = 0; n < limit; n++ )
+	{
+		SiegeSlot slot = siege.slots[n]
+		entity sp = slot.npc
+		if( !IsValid( sp ) || !IsAlive( sp ) ) continue
+		vector pos = sp.GetOrigin()
+		bool up = pos.z - slot.sampleZ > 6.0
+		slot.sampleZ = pos.z
+		if( up ) siege.rising++
+		if( siege.animFailed ) continue
+		try
+		{
+			string seq = sp.GetCurrentSequenceName()
+			siege.animSamples++
+			if( seq.len() == 0 || seq.len() > 192 ) { siege.emptyNames++; continue }
+			string line = up ? "Вверх | " + slot.lastSeq + " -> " + seq : "Прочее | " + seq
+			if( siege.sequences.len() < 24 && !siege.sequences.contains( line ) ) siege.sequences.append( line )
+			slot.lastSeq = seq
+		}
+		catch( animErr ) { siege.animFailed = true }
+	}
+}
+
 void function FS_SiegeStep( array<entity> alive, int safeCap, float now )
 {
 	if( now < siege.started || alive.len() == 0 ) return
@@ -681,6 +685,7 @@ void function FS_SiegeStep( array<entity> alive, int safeCap, float now )
 	}
 	if( now < siege.nextSteer || siege.slots.len() == 0 ) return
 	siege.nextSteer = now + 0.05
+	if( siege.capture ) SiegeReadMotion()
 	array<entity> defenders = []
 	array<entity> runners = []
 	array<entity> lower = []

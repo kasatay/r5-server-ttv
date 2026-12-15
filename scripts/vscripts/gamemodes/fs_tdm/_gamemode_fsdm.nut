@@ -21490,7 +21490,7 @@ void function FS_StartSiege()
 	s_custom.siegeStart = Time() + 5.0
 	g_fCurrentRoundEndTime = s_custom.siegeStart + 30.0
 	SetGlobalNetTime( "flowstate_DMRoundEndTime", g_fCurrentRoundEndTime )
-	FS_SiegeStart( Time(), s_custom.siegeForce || s_custom.monitorEnabled, s_custom.siegeForce )
+	FS_SiegeStart( Time(), s_custom.siegeForce || s_custom.monitorEnabled )
 	s_custom.siegeStaging = false
 }
 
