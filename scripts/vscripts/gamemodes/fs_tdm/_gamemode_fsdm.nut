@@ -4881,6 +4881,7 @@ bool function ClientCommand_FSPatch( entity player, array<string> args )
 
 void function FS_TTV_Init()
 {
+	printt( "[TTV] ZIP-CAM-2 | Siege v4" )
 	RegisterSignal( "FS_StopWeatherThread" )
 	RegisterSignal( "FS_StopFunEvent" )
 	RegisterSignal( "FS_StopSwarmSpawn" )
@@ -16112,7 +16113,7 @@ void function FS_ZipPickOverview()
 	}
 	s_custom.zipViewOrigin = best
 	s_custom.zipViewAngles = VectorToAngles( focus - best )
-	printt( "[ZIP] Queue overview", best, s_custom.zipViewAngles )
+	printt( "[ZIP-CAM-2] Queue overview", best, s_custom.zipViewAngles )
 }
 
 // The locked observer view belongs to the queue, not the /spec session.
@@ -16129,7 +16130,6 @@ void function FS_ZipCloseView( entity p, FS_PlayerState st )
 			try { p.SetObserverTarget( null ) } catch( targetErr ) {}
 			try { p.StopObserverMode() } catch( stopErr ) { printt( "[ZIP] Camera exit", stopErr ) }
 		}
-		ScreenFade( p, 44, 46, 50, 76, 0.16, 0, FFADE_IN | FFADE_PURGE )
 		LocalEventMsg( p, "#FS_NULL", "", 0.01 )
 	}
 	if( !st.adminWatchAll && p.IsInRealm( 21 ) )
@@ -16168,6 +16168,7 @@ void function FS_ZipShowView( entity p, int session, string result )
 		PutPlayerInObserverModeWithOriginAngles( p, OBS_MODE_STATIC_LOCKED, s_custom.zipViewOrigin, s_custom.zipViewAngles )
 		p.SetPhysics( MOVETYPE_OBSERVER )
 		FS_ClearRealmsAndAddPlayerToAllRealms( p )
+		if( !p.IsObserver() ) printt( "[ZIP-CAM-2] Static observer unavailable" )
 	}
 	catch( viewErr )
 	{
@@ -16175,8 +16176,8 @@ void function FS_ZipShowView( entity p, int session, string result )
 		FS_SetRealmForPlayer( p, 21 )
 	}
 	// The stock client replaces the top RUI on every send. Publish once.
-	ScreenFade( p, 44, 46, 50, 76, 0.32, 0, FFADE_OUT | FFADE_STAYOUT | FFADE_PURGE )
-	LocalEventMsg( p, "#FS_NULL", result + "ZIP 1v1  |  In queue  |  Next duel starts automatically", remaining + 1.0 )
+	ScreenFade( p, 0, 0, 0, 0, 0.01, 0, FFADE_IN | FFADE_PURGE )
+	LocalEventMsg( p, "#FS_NULL", "ZIP 1v1  |  " + result + "Queued. Next duel starts automatically.", remaining + 1.0 )
 }
 
 bool function FS_Zip1v1_IsEligible( entity p )

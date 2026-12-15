@@ -80,7 +80,7 @@ class Monitor:
             self.reports[uid] = t
             self.reports = {u: when for u, when in self.reports.items() if t - when <= 120}
             if len(self.reports) >= 4 and t - self.last_crowd >= 120:
-                self.alert(t, "Review requested by four distinct players within 2 minutes")
+                self.alert(t, "Четыре разных игрока запросили проверку за две минуты")
                 self.last_crowd = t
                 self.reports.clear()
 
@@ -111,7 +111,7 @@ class Monitor:
                 self.names[uid] = fields[0]
                 self.start(uid, t, True)
             elif kind == "STREAK":
-                self.alert(t, f"Review {fields[0]}: 20 consecutive DM kills")
+                self.alert(t, f"Проверить {fields[0]} — 20 убийств подряд в DM")
             elif kind == "SAMPLE" and len(fields) == 5:
                 mode, idle, shots, hits, name = fields
                 idle, shots, hits = map(int, (idle, shots, hits))
@@ -129,7 +129,7 @@ class Monitor:
                                      int(s.idle < 30 <= idle), int(s.idle < 120 <= idle)))
                 s.sample, s.idle = t, idle
                 if not s.known and not s.alerted and t - s.joined <= 300 and shots >= 120 and 0.6 * shots < hits <= shots:
-                    self.alert(t, f"Review new player {name}: {hits}/{shots} eligible hits ({hits/shots:.1%})")
+                    self.alert(t, f"Проверить новичка {name}: {hits}/{shots} попаданий в выборке ({hits/shots:.1%})")
                     s.alerted = True
             elif kind == "LEAVE":
                 self.names.pop(uid, None)
@@ -148,15 +148,15 @@ class Monitor:
             leaves = self.db.execute("SELECT count(*) FROM exits WHERE config=? AND mode=?", (size, mode)).fetchone()[0]
             post = self.db.execute("SELECT count(*) FROM exits WHERE config=? AND previous=?", (size, mode)).fetchone()[0]
             if seconds:
-                print(f"size={size} {mode} {seconds/60:.1f} player-min | {leaves*6000/seconds:.2f} exits/100 min | "
-                      f"{post} exits within 120s after | idle {idle/seconds:.1%} | {starts} long idle | {afk} AFK")
+                print(f"размер={size} {mode} {seconds/60:.1f} игроко-минут | {leaves*6000/seconds:.2f} выходов на 100 минут | "
+                      f"{post} выходов за 120 с после события | простой {idle/seconds:.1%} | {starts} долгих простоев | {afk} AFK")
         for size, rnd in self.db.execute("SELECT DISTINCT config,round FROM exits"):
             durations = [v for v, in self.db.execute(
                 "SELECT duration FROM exits WHERE config=? AND round=? AND complete=1", (size, rnd))]
             if durations:
-                print(f"size={size} round={rnd} sessions={len(durations)} mean={statistics.mean(durations):.1f}s "
-                      f"median={statistics.median(durations):.1f}s", *[
-                          f">{m}m={sum(x > m*60 for x in durations)/len(durations):.1%}" for m in (5, 15, 30)])
+                print(f"размер={size} раунд={rnd} сессий={len(durations)} среднее={statistics.mean(durations):.1f} с "
+                      f"медиана={statistics.median(durations):.1f} с", *[
+                          f">{m} мин={sum(x > m*60 for x in durations)/len(durations):.1%}" for m in (5, 15, 30)])
 
 
 def deliver(payload):
@@ -165,28 +165,28 @@ def deliver(payload):
     if not url:
         return
     if not url.startswith("https://"):
-        print("Webhook requires HTTPS.")
+        print("Для вебхука требуется HTTPS.")
         return
     request = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                     headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=4) as response:
-            print("Webhook response", response.status)
+            print("Ответ вебхука", response.status)
     except OSError as error:
-        print("Webhook delivery failed", type(error).__name__)
+        print("Ошибка доставки вебхука", type(error).__name__)
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--report", action="store_true")
-    parser.add_argument("--feed", type=Path, default=ROOT / "scripts" / "vscripts")
-    parser.add_argument("--database", type=Path, default=ROOT / "tools" / "ttv.sqlite")
+    parser = argparse.ArgumentParser(description="Локальный монитор сервера TTV")
+    parser.add_argument("--report", action="store_true", help="показать сводку и выйти")
+    parser.add_argument("--feed", help="папка с данными сервера", type=Path, default=ROOT / "scripts" / "vscripts")
+    parser.add_argument("--database", help="файл базы SQLite", type=Path, default=ROOT / "tools" / "ttv.sqlite")
     args = parser.parse_args()
     monitor = Monitor(args.database, deliver)
     if args.report:
         monitor.summary()
         return
-    print("Waiting for /monitor feed in", args.feed, flush=True)
+    print("Жду данные /monitor в папке", args.feed, flush=True)
     while True:
         blocks = []
         for path in args.feed.glob("ttv_feed_*.txt"):

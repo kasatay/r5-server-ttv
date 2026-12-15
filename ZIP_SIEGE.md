@@ -1,65 +1,57 @@
-# ZIP and Rooftop Siege — server test build
+# TTV • проверка ZIP и осады v4
 
-Use a private session for the first boot. This branch changes server scripts only. Keep the live generated scene file and local server configuration. For a first install, copy the six files below to their matching paths under the server platform directory and restart the dedicated server. When upgrading from `a8fced0`, only the two files labeled unchanged can be skipped.
+## Обновление
 
-- `scripts/vscripts/scripts.rson` (unchanged)
+В GitHub Desktop выбери ветку `codex/zip-siege`, нажми **Pull origin** и полностью перезапусти выделенный сервер. При запуске ищи в консоли `[TTV] ZIP-CAM-2 | Siege v4`. Если строки нет, сверь путь запущенного сервера с папкой репозитория и проверь первую ошибку компиляции.
+
+С версии `3eb70c2` изменились два игровых файла в `platform/scripts/vscripts/gamemodes/fs_tdm/` — `_gamemode_fsdm.nut` и `_fs_siege.nut`. Клиенты остаются штатными. Сохрани локальную сцену и настройки. Для первой установки нужны согласованные версии всех шести файлов относительно `platform`.
+
+- `scripts/vscripts/scripts.rson`
 - `scripts/vscripts/gamemodes/fs_tdm/_gamemode_fsdm.nut`
 - `scripts/vscripts/gamemodes/fs_tdm/_fs_siege.nut`
-- `scripts/vscripts/gamemodes/fs_tdm/_fs_showroom.nut` (unchanged)
+- `scripts/vscripts/gamemodes/fs_tdm/_fs_showroom.nut`
 - `scripts/vscripts/mp/pintelemetry.gnut`
 - `scripts/vscripts/mp/tracker/utility.nut`
 
-Keep scripts in UTF-8 without BOM. To roll back, restore the matching scripts and manifest together and restart. The tracker scripts depend on the HUD function in the main script. The monitor is optional.
+Скрипты сохраняй в UTF-8 без BOM. При откате восстанови весь комплект одной версии и перезапусти сервер.
 
-## Offline playtest log
+Открой [журнал проверок](tools/ttv_checklist.html) из папки репозитория двойным щелчком. Внутри 26 проверок в одиночку, 22 вдвоём и 5 для большей группы. Отметки хранятся в браузере, если он разрешает локальное хранилище. Скачай TXT до смены браузера или пути к файлу. В игре сообщения остаются на английском.
 
-For an update from `de1ca14` or `5a9dc8e`, update both `_fs_siege.nut` and `_gamemode_fsdm.nut` under `scripts/vscripts/gamemodes/fs_tdm/`. From `0a28eec`, only `_gamemode_fsdm.nut` changes on the server. Restart the server after updating. Open [tools/ttv_checklist.html](tools/ttv_checklist.html) from your local checkout in a browser. The checklist covers 26 solo tests, 22 two-player tests and five larger-session tests. Notes and marks stay in local browser storage where supported. Export a TXT copy before closing. No web server or additional game files are required.
+## Сначала камера ZIP
 
-## Test order
+1. В одиночку в консоли владельца введи `play`, затем `fun_1v1zip 20 now`. В консоли должна появиться строка `[ZIP-CAM-2] Queue overview` с координатами. Проверь обзор над TTV, чат и верхнюю строку с автоматическим подбором. В этой диагностической версии заливка отключена полностью.
+2. Если экран серый, сохрани кадр с надписью и строки с метками `[TTV]`, `[ZIP-CAM-2]` и `[ZIP]`. Отдельно отметь, происходит ли это сразу, после победы или после смерти. Не прикладывай ключи и полный журнал запуска.
+3. Проверь выход через `/rest` и остановку через `fun_1v1zip` без аргументов. Должны восстановиться управление, видимость и обычная камера.
+4. Вдвоём запусти `fun_1v1zip 120 now`. Сравни победу и поражение, этажи, наборы, урон и возврат. При быстром подборе надпись видна только до старта боя. Смешанная пара ждёт по 5 секунд с момента входа каждого игрока. Ввод определяется приблизительно по двум осям движения.
+5. Втроём один может смотреть дуэль, впятером — две одновременно. Проверь, что ожидающие невидимы, а в бою виден только свой реалм. После закрытия очереди дуэль продолжается до смерти или до 30 секунд от начала самого боя.
 
-1. Check startup for script errors. Test a normal DM death, a shield break with and without stim, kill and assist healing, a saved loadout, a personal duel and a 2v2 countdown. Wait through two quick deaths to check for stale respawns.
-2. Run `fun_1v1zip 120 now` from the owner console. Try both inputs, an odd player count and a disconnect. Expect a fixed overhead TTV view across realms with a 30% gray tint. One top banner explains automatic matching and includes the last result and duration. It should stay visible without blinking and disappear when a bout starts. Check the first-person view on both clients. At 120s the queue closes. Finish one fight normally and stall another past 30s of total bout age. Verify personal loadouts and realm assignment. Running the command without arguments stops an active ZIP.
-3. Run `/show ttv`, then `/invite <unique nickname prefix>` as owner. The guest must be alive and available in DM or REST. Move the group with `/show con`. Use `/room <message>` for group discussion. Regular chat still follows game chat rules. Guests leave with `/back`. The host's `/back` closes the room. Test both low and high graphics settings with a separate DM client observing the same building.
-4. Check the holiday corner before saving. The old built-in display is disabled. A loader filter skips the small 0.2369-scale duplicate, spinning tree, skirt, wreath, coins, glasses and wine inside 105 units of the display. The larger static tree, star and Nessies stay. Back up your live scene before using `!ssave` because saving replaces the selected scene with the currently loaded objects.
-5. For a first siege, use `/siege 48 2450` in owner chat and have at least one regular player present. `/siege` toggles a forced finale for this round. **`/siege endround` shortens the current round to about 35 seconds and forces the finale.** Use this last command only when everyone is ready to end the round. The existing `swarm_clear` owner console command stops a running siege and ends the round.
-6. Have players in REST, a duel and spectator mode. Verify the roof lineup, five-count, PvP suppression, spider damage, grappling, switching spectator targets and one `/aid` per eliminated player. Late arrivals watch only. Verify early defeat with the owner in admin mode, then a survivor win in another round. Compare the DM scoreboard before and after the siege.
-7. Save the first script error with file and line, any `[SIEGE]`, `[ZIP]` or `[BG THREAD ERR]` entries and a short recording from the roof. Check client frame time, server frame time and disconnects before raising the cap.
+Автоматический ZIP выбирает время в окнах 13–32% и 58–79% раунда. Нужны восемь доступных игроков, свободная арена и достаточное время после предыдущего события. Ручной запуск не расходует автоматические окна. ZIP KING в DM учитывает убийства после отцепления до 0,95 секунды в воздухе или 0,42 секунды на земле.
 
-## Checking the ZIP queue view
+## Осада
 
-- Start `fun_1v1zip 20 now` solo. The console logs the selected camera position as `[ZIP] Queue overview`. Verify chat, the top banner and the return to first person. Test `/rest` and manual cancellation in separate runs.
-- With two players, trade wins and check both perspectives. A quick pairing may last less than a second in the queue. The camera must never delay matchmaking. Verify the next duel shows only its own realm and both players are visible, solid and able to move.
-- With three players one can watch a live duel. With five, check visibility across two concurrent bouts. Check disconnect, automatic event end and a transition to Siege. Save a screenshot of the view if the roof obscures all action.
+**Команда `/siege endround` сокращает текущий раунд примерно до 35 секунд.** Тестируй в закрытой сессии с включённым P21 и остатком больше 36 секунд. Нужен хотя бы один обычный игрок. Владелец после `play` подходит.
 
-## Checking the countdown, chat and routes
+1. Введи в чат `/siege 48 2450`, через секунду `/siege endround`. Монитор и Python для отчёта не нужны. В обычной игре вероятность осады 50%. Команда `/siege` переключает принудительный финал.
+2. Сравни первые 15 секунд с прежней версией. После 5 секунд подготовки начинается 30 секунд выживания. Волна получает половину бюджета сразу, три четверти через 2 секунды, весь бюджет через 4 секунды. Одновременно создаётся до пяти NPC за шаг. Дистанция задаёт глубину основного фронта со стороны ёлки. Боковые группы начинают ближе к зданию.
+3. Посмотри на заборы, скопления, ноги и штатные прыжки. После выхода пауков на крышу спрыгни и отметь время до первой атаки. Ниже Z = −3910 включается перехват. При нескольких игроках проверь, что оставшиеся наверху тоже под угрозой. Малый дозор патрулирует внизу до погони или последних пяти секунд. При начальном лимите ниже 12 дозора нет.
+4. Проверь запрет урона между игроками, отсутствие столкновений, бонус за королеву на 5 секунд, наблюдение и одно применение `/aid` до 100 брони. При равном числе убийств среди выживших выигрывает первый в порядке сервера. Администратор в наблюдении не учитывается. После гибели последнего участника проверь досрочное завершение и исчезновение врагов.
+5. Сразу сохрани копию `scripts/vscripts/siege_report.txt`. Каждый принудительный финал или финал с включённым монитором заменяет файл. Исходный отчёт v3 остаётся в истории Git. Новый начинается с `TTV Siege v4`.
+6. При стабильной работе проверь `/siege 96 2450` и `/siege 160 2450` в разных раундах, каждый раз запускай `/siege endround`. Учитываются все NPC. Предел при одном игроке 159, при двух 158. При проблемах консольная команда `swarm_clear` завершает осаду и раунд. Верни `/siege 144 2450` или перезапусти сервер.
 
-- The stock TTV client displays its own five-second start timer. Check for one frame with changing digits, then one survival warning. Confirm that text chat and `/room` still work. Check `/help` and `/top` in the HUD. Use `/more` to read additional pages outside Siege.
-- To capture one route report, run `/siege 48 2450`, then `/siege endround` in an active private round with over 36 seconds left and P21 enabled. An owner playing normally counts as a participant. Admin observers do not count. The second command cuts the round short. No Python process or `/monitor` is needed.
-- After a forced Siege or a Siege started with the monitor on, check the modification time of `scripts/vscripts/siege_report.txt`. Each capture replaces the previous report. This file contains aggregate NPC counts, geometry and timings only. Keep the separate raw monitor feeds and logs private.
-- During the freeze the server checks up to 25 wall entries, retrying missing ones with solid props included. Zero entries means native navigation took over. The report compares original assignments with first observed wall and roof positions, grouped by the nearest entry. Samples count currently live spiders by the furthest stage seen. A time of -1 indicates no observation. The v3 director gives a spider at most one ground waypoint before pursuit. It leaves motion, traversal and animation to the native motor. Some spiders start with a side approach using the two walls where the v2 run recorded climbs. Stalled spiders can try another side or a short detour around a nearby player. A projected goal is a candidate on the NPC navigation mesh. It does not guarantee a connected path.
-- Compare a short roof recording with the report. Broad assignments followed by concentrated arrivals suggest an approach problem. Broad wall arrivals followed by concentrated roof arrivals suggest a climb problem. The measurements sample positions in batches and can miss brief crossings.
+Настройки ограничены диапазонами 1–160 NPC и 800–3500 единиц дистанции. Управление обрабатывает до 12 пауков за шаг. В отчёте указаны первые замеченные подходы к стенам и выходы на крышу. Показатель «бывали на крыше» включает живых пауков, которые уже спустились. Время −1 означает отсутствие наблюдения. Среди неподвижных могут быть атакующие. Максимальный интервал между шагами измеряется в игровом времени. Сравни отдельно время кадра сервера и FPS клиента.
 
-## Load test and interpretation
+## Шоукейс и сцена
 
-1. Preserve a new v3 report at 48 and 2450 for comparison. In the previous v2 sample the first wall observation was at 9.0s, the first roof observation at 20.5s, and 15 of 48 live spiders had reached the roof by the last sample. All recorded climbs were on side walls. Compare the same player position before trying the icicles.
-2. In separate rounds try `/siege 96 2450`, then `/siege 160 2450`, using `/siege endround` after each setting. The existing limit of 160 minus connected players allows at most 159 total NPCs solo and 158 with two. Other NPCs consume that budget. Stop on frame spikes, disconnections or script errors. Restore `/siege 144 2450` or restart afterward.
-3. Save a separate copy of each report before the next test. Compare peak spiders, total NPCs, observed wall and roof times and the number stationary for two seconds. Stationary counts can include attackers. The longest step gap measures game time between director updates. Use the server console for actual frame time and the client for FPS.
+Введи `/show ttv`, затем `/invite НАЧАЛО_НИКА`. Гость должен быть жив и свободен в DM или REST. Перейди в `/show con`. Для общения используй `/room текст`. Через `/back` гость уходит, а владелец закрывает комнату. Реалмы 56 и 57 показывают три оформления по 8 секунд. Панели демонстрируют свечение поверхностей и не меняют сохранённую сцену.
 
-## Tuning
+Перед экспериментом с `/ssave` сделай копию `_studio_scenes.nut`. Сохранение заменяет выбранную сцену текущими объектами. Фильтр у ёлки пропускает при загрузке маленький дубликат, вращающуюся ёлку, юбку, венки, монеты и посуду рядом с композицией. Проверь основную ёлку, верхушку и Несси.
 
-- Automatic ZIP draws a start target in each of 13–32% and 58–79% of a round. At least eight eligible players, an available arena, cooldowns and sufficient remaining time are required. Manual runs do not consume automatic slots. A mixed pair requires five seconds of waiting by **both** players. Input type is an estimate based on both axes. Post-bout stats show duration only.
-- ZIP KING counts DM kills within 0.95s of dismount while airborne or 0.42s after a quick landing. Riding kills do not count.
-- Siege uses P21, a 50% roll, 5s staging and 30s survival. The red grade uses the outside-ring LUT. Client settings control the final appearance and warning text color.
-- `/siege <cap> <distance>` changes the next wave settings until a server restart. Defaults are 144 and 2450 map units. Effective total NPC budget is the lower of the chosen cap and the existing dynamic limit. The setting is clamped to 1–160 and distance to 800–3500. Up to five spawns and twelve steering updates run per eligible step. The server counts other NPCs. Never use 180 as a target. NPC navigation, arrival time and stability need live validation.
-- Watch `[SIEGE] First arrival` for the first observed arrival near a wall entry. For example, with 2450 units and 6s measured, try 3200 units and measure again. Increase the budget gradually. Guards and queens have larger models and more HP. A queen kill grants five seconds without reloading. The highest spider count among survivors wins. The first survivor in server order wins a tie.
-- Showrooms 56 and 57 have independent, non-solid preview panels. The three palettes cycle every eight seconds. They demonstrate surface glow, not dynamic room illumination. The preview does not edit Studio saves.
+## Локальный монитор
 
-## Optional local monitor
+Из папки `platform` запусти `python tools/ttv_monitor.py` на Python 3.10 или новее. Включи `/monitor` в чате владельца. После перезапуска монитор выключен. Для сводки используй `python tools/ttv_monitor.py --report`. Проверки запускаются через `python -m unittest discover -s tools -v`.
 
-Python 3.10+ and the standard library are enough. From the platform folder run `python tools/ttv_monitor.py`, then toggle `/monitor` in owner chat. It starts disabled on server boot. The game writes eight rotating local text files under `scripts/vscripts/ttv_feed_*.txt`, about one update every three seconds. They contain account IDs, names and recent public chat. Protect these files and remove them after testing if needed. The companion should run continuously. It cannot recover long gaps from this short buffer.
+Сервер обновляет восемь файлов `scripts/vscripts/ttv_feed_*.txt` по кругу примерно раз в три секунды. В них есть ники, идентификаторы и общий чат. Храни их локально. В SQLite остаются хеши учётных записей, агрегаты и время выходов. Для полной истории процесс должен работать постоянно. Игроки, уже присутствовавшие при запуске, не входят в сводку полных сессий. Связь между выходами и событием сама по себе не доказывает причину.
 
-Run `python tools/ttv_monitor.py --report` for time-normalized exit rates, post-event exits, idle starts, AFK and completed session summaries. The local SQLite database stores observed account hashes, aggregate inputs and exit timing. Session summaries exclude players already online at monitor startup. The first observed join is the start of local history. A server restart or monitor interruption may miss a session. Correlation with an event does not establish a cause.
+Уведомления требуют ручной проверки. Автоматических наказаний нет. Поводы для проверки — 20 убийств в DM без смерти, жалобы четырёх игроков за 120 секунд или свыше 60% попаданий в выборке минимум из 120 подходящих выстрелов за первые пять минут нового игрока. Ближние, неподвижные, специальные и неигровые цели исключаются. Это отдельная выборка, её нельзя напрямую сравнивать с общей точностью.
 
-Alerts are review requests. No automatic penalties are applied. Rules cover 20 DM kills without dying, four distinct chat reporters in 120 seconds, and over 60% eligible hits on at least 120 selected automatic shots during a first observed player's initial five minutes. Close, stationary, non-player and special-event hits are excluded. This conservative ratio differs from weapon accuracy.
-
-By default alert reasons stay on the local console. Only set the process environment variable `TTV_MACRODROID_URL` if you want to send the alert and up to five minutes of observed public chat to your own HTTPS endpoint. The receiver must accept a JSON POST with `time`, `reason` and `chat`. Configure the matching MacroDroid action or relay on your device. Keep the endpoint out of the repository. No delivery retry or historical chat backfill is provided. Run `python -m unittest discover -s tools -v` for offline tests.
+По умолчанию уведомления остаются в консоли. Переменная окружения `TTV_MACRODROID_URL` включает отправку уведомлений и до пяти минут общего чата на твой HTTPS-адрес. Приёмник должен принимать POST с полями JSON `time`, `reason`, `chat`. Не публикуй адрес в репозитории. Повторной доставки и восстановления пропущенной истории нет.
