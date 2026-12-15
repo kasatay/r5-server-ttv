@@ -108,3 +108,11 @@ class SoloDiagnostics(unittest.TestCase):
         self.assertLess(bg.index("lifeSerial != flightLife"), bg.index("FS_LaunchPlayerFromJumpPad"))
         self.assertIn("usingJumpPad = false", self.routine("FS_TTV_OnCodePlayerRespawned"))
         self.assertIn("st.zipViewSession++", self.routine("FS_ZipCloseView"))
+
+    def test_survey_and_countdown(self):
+        self.assertIn('option == "survey"', self.routine("FS_ProbeCommand"))
+        self.assertIn('FS_ScanTick( p, now )', self.routine("FS_ProbeTick"))
+        self.assertIn('page == 3', self.routine("FS_ScanTick"))
+        self.assertIn('digit != s_custom.siegeDigit', self.routine("FS_TickSiege"))
+        self.assertIn('eMsgUI.QUICK', self.routine("FS_TickSiege"))
+        self.assertNotIn('flowstate_DMStartTime', self.routine("FS_StartSiege"))

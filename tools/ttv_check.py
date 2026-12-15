@@ -18,7 +18,7 @@ def summarize(root):
     lines = ["Проверка TTV v6. Локальные файлы и журналы"]
     markers = {
         "_gamemode_fsdm.nut": b"FS_ProbeCommand",
-        "_fs_siege.nut": b"queen ? 2.60 : 1.55",
+        "_fs_siege.nut": b"queen ? 3.10 : 1.75",
         "_fs_showroom.nut": b"FS_ShowPause",
     }
     for name, marker in markers.items():

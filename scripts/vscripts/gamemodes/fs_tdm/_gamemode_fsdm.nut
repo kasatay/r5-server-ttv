@@ -4494,6 +4494,7 @@ struct
 	int monitorSeq = 0
 	int monitorRound = 0
 	float siegeStart = 0.0
+	int siegeDigit = 0
 	bool siegeReleased = false
 	bool siegeForce = false
 	bool siegeStaging = false
@@ -4555,6 +4556,15 @@ struct
 	int probeRealm = -1
 	string probeText = ""
 	bool probeFull = false
+	bool probeSurvey = false
+	array<LocPair> scanSpawns = []
+	int scanPage = 0
+	int scanIndex = 0
+	int scanConstruction = 0
+	int scanZip = 0
+	float scanLast = 0.0
+	float scanMaxGap = 0.0
+	string scanText = ""
 	array<string> probePaths = []
 	array<string> probeMarks = []
 	int probeStage = 0
@@ -7523,6 +7533,12 @@ void function FS_ProbeEndZip()
 void function FS_ProbeFinish( bool complete )
 {
 	s_custom.probeRunning = false
+	if( s_custom.probeSurvey && s_custom.probeStage == 4 )
+	{
+		try { FS_ScanSave( "Прервано" ) } catch( saveErr ) { s_custom.checkWritesFailed++ }
+	}
+	s_custom.probeSurvey = false
+	s_custom.scanSpawns.clear()
 	s_custom.probeHit = false
 	try { FS_ProbeEndZip() }
 	catch( closeErr )
@@ -7538,6 +7554,96 @@ void function FS_ProbeFinish( bool complete )
 		LocalEventMsg( host, "#FS_NULL", format( "TEST %s | %d checks, %d flagged | %s", complete ? "DONE" : "STOPPED", s_custom.probeSamples, s_custom.probeFailures, s_custom.probeFull ? "ttv_probe.txt" : "ttv_single.txt" ), 8.0 )
 }
 
+// Fixed-size, read-only geometry samples. Never include player names or arbitrary log text.
+void function FS_ScanSave( string status )
+{
+	DevTextBufferClear()
+	DevTextBufferWrite( s_custom.scanText + "\n" + status + "\n" )
+	DevTextBufferDumpToFile( format( "scripts/vscripts/ttv_scan_%d.txt", s_custom.scanPage ) )
+}
+
+void function FS_ScanBegin()
+{
+	s_custom.scanPage = 0
+	s_custom.scanIndex = 0
+	s_custom.scanMaxGap = 0.0
+	s_custom.scanLast = Time()
+	s_custom.scanSpawns = FS_TTV_GetCoreSpawns()
+	s_custom.scanConstruction = s_custom.scanSpawns.len()
+	s_custom.scanSpawns.extend( FS_TTV_GetConstructionSpawns() )
+	s_custom.scanZip = s_custom.scanSpawns.len()
+	s_custom.scanSpawns.extend( s_custom.zip1v1FloorSpawns )
+	s_custom.scanText = format( "TTV | %s | %s | начало %.1f | лимит NPC %d | реалмов %d\n", GetMapName(), GetCurrentPlaylistName(), Time(), FS_GetDynamicAICap(), s_custom.activeCombatRealms.len() )
+	for( int i = 1; i <= 44; i++ )
+		s_custom.scanText += format( "P%d=%d ", i, FS_PatchOn( i ) ? 1 : 0 )
+	s_custom.scanText += "\nАрена | XYZ | корпус свободен | пол ниже, ед. (-1 нет) | обзор до 1500 ед. по +X -X +Y -Y\n"
+	FS_ScanSave( "В работе" )
+}
+
+void function FS_ScanTick( entity p, float now )
+{
+	s_custom.scanMaxGap = max( s_custom.scanMaxGap, now - s_custom.scanLast )
+	s_custom.scanLast = now
+	int page = s_custom.scanPage
+	int total = page == 0 ? s_custom.scanSpawns.len() : 37 * 32
+	int batch = page == 0 ? 1 : 4
+	for( int k = 0; k < batch && s_custom.scanIndex < total; k++ )
+	{
+		int i = s_custom.scanIndex++
+		if( page == 0 )
+		{
+			vector pt = s_custom.scanSpawns[i].origin
+			TraceResults box = TraceHull( pt + <0,0,2>, pt + <0,0,4>, <-18,-18,0>, <18,18,78>, [p], TRACE_MASK_PLAYERSOLID, TRACE_COLLISION_GROUP_PLAYER )
+			TraceResults floorHit = TraceLine( pt + <0,0,8>, pt - <0,0,500>, [p], TRACE_MASK_PLAYERSOLID, TRACE_COLLISION_GROUP_NONE )
+			string arena = i < s_custom.scanConstruction ? "TTV" : ( i < s_custom.scanZip ? "CON" : "ZIP" )
+			s_custom.scanText += format( "%s | %.0f %.0f %.0f | %d | %.0f |", arena, pt.x, pt.y, pt.z, !box.startSolid && box.fraction >= 1.0 ? 1 : 0, floorHit.startSolid || floorHit.fraction >= 1.0 ? -1.0 : pt.z - floorHit.endPos.z )
+			vector eye = pt + <0,0,60>
+			foreach( vector dir in [ <1500,0,0>, <-1500,0,0>, <0,1500,0>, <0,-1500,0> ] )
+			{
+				TraceResults ray = TraceLine( eye, eye + dir, [p], TRACE_MASK_SHOT, TRACE_COLLISION_GROUP_NONE )
+				s_custom.scanText += format( " %.0f", ray.fraction * 1500.0 )
+			}
+			s_custom.scanText += "\n"
+			continue
+		}
+		int col = i % 37
+		int row = i / 37
+		vector start = <7240 + col * 140,6100 + row * 116,-3740>
+		if( page == 2 ) start = <8950 + col * 36,4930 + row * 40,-3500>
+		if( page == 3 ) start = <1100 + col * 36,4380 + row * 45,-3310>
+		TraceResults ground = TraceLine( start, start - <0,0,1800>, [p], TRACE_MASK_PLAYERSOLID, TRACE_COLLISION_GROUP_NONE )
+		string cell = "X"
+		if( !ground.startSolid && ground.fraction < 1.0 )
+		{
+			vector basePos = ground.endPos + <0,0,4>
+			TraceResults fit = TraceHull( basePos, basePos + <0,0,2>, <-22,-22,0>, <22,22,72>, [p], TRACE_MASK_PLAYERSOLID, TRACE_COLLISION_GROUP_PLAYER )
+			bool open = !fit.startSolid && fit.fraction >= 1.0 && ground.surfaceNormal.z >= 0.65
+			cell = format( "%s%.0f", open ? "" : "*", ground.endPos.z )
+		}
+		s_custom.scanText += cell + ( col == 36 ? "\n" : " " )
+	}
+	if( s_custom.scanIndex < total )
+	{
+		if( s_custom.scanIndex % 148 == 0 ) FS_ScanSave( "В работе" )
+		return
+	}
+	FS_ScanSave( format( "Готово | время %.1f | макс. шаг фонового цикла %.3f с | NPC %d", now, s_custom.scanMaxGap, GetNPCArray().len() ) )
+	if( page == 3 )
+	{
+		s_custom.probeSurvey = false
+		FS_ProbeFinish( true )
+		return
+	}
+	s_custom.scanPage++
+	s_custom.scanIndex = 0
+	string grid = "Поле | 7240 6100 -3740 | 140 116"
+	if( page == 1 ) grid = "Крыша TTV | 8950 4930 -3500 | 36 40"
+	if( page == 2 ) grid = "Стройка | 1100 4380 -3310 | 36 45"
+	s_custom.scanText = format( "TTV | %.1f | %s\n", now, grid ) + "Начало XYZ | шаг XY. Столбцы +X, строки +Y. Высота Z, X нет замера, * склон или мало места.\n"
+	FS_ScanSave( "В работе" )
+	LocalEventMsg( p, "#FS_NULL", format( "MAP SURVEY  %d / 3  |  /debug stop", s_custom.scanPage ), 5.0 )
+}
+
 void function FS_ProbeTick( float now )
 {
 	entity p = GetPlayerEntityByUID( OWNER_UID )
@@ -7549,6 +7655,7 @@ void function FS_ProbeTick( float now )
 		FS_ProbeFinish( false )
 		return
 	}
+	if( s_custom.probeStage == 4 ) { FS_ScanTick( p, now ); return }
 	if( now < s_custom.probeDue ) return
 	FS_PlayerState st = FS_GetState( p )
 	string path = s_custom.probePaths[0]
@@ -7611,7 +7718,13 @@ void function FS_ProbeTick( float now )
 	}
 	FS_ProbeSample( p, "DM после " + path )
 	s_custom.probePaths.remove( 0 )
-	if( s_custom.probePaths.len() == 0 ) { FS_ProbeFinish( true ); return }
+	if( s_custom.probePaths.len() == 0 )
+	{
+		if( !s_custom.probeSurvey ) { FS_ProbeFinish( true ); return }
+		s_custom.probeStage = 4
+		FS_ScanBegin()
+		return
+	}
 	s_custom.probeStage = 0
 	s_custom.probeDue = now + 0.8
 }
@@ -7630,9 +7743,9 @@ void function FS_ProbeCommand( entity p, string option )
 	{
 		st.noticePages.clear()
 		st.readingHelp = true
-		st.noticePages.append( "SOLO  |  /debug run  |  /debug stop  |  /debug hit" )
+		st.noticePages.append( "SOLO  |  /debug survey  |  /debug run  |  /debug stop" )
 		st.noticePages.append( "ZIP  |  /debug fast  |  /debug view  |  /debug queue" )
-		st.noticePages.append( "HUD  |  /debug hud1 through hud9  |  /debug state" )
+		st.noticePages.append( "HUD  |  /debug hud1-4 or hud6-9  |  /debug state" )
 		st.noticePages.append( "SHOW  |  /debug still  |  /debug live  |  /debug mark" )
 		FS_ReadNoticePage( p, st )
 		return
@@ -7669,15 +7782,15 @@ void function FS_ProbeCommand( entity p, string option )
 		s_custom.probeHudNext = Time() + 1.0
 		st.nextNotice = Time() + 10.0
 	}
-	array<string> hudNames = [ "hud1", "hud2", "hud3", "hud4", "hud5", "hud6", "hud7", "hud8", "hud9" ]
+	array<string> hudNames = [ "hud1", "hud2", "hud3", "hud4", "hud6", "hud7", "hud8", "hud9" ]
 	int hudIndex = hudNames.find( option )
 	if( hudIndex >= 0 )
 	{
-		array<int> styles = [ eMsgUI.DEFAULT, eMsgUI.BIG, eMsgUI.OBJECTIVE, eMsgUI.RESULTS, eMsgUI.CIRCLE_WARNING, eMsgUI.IBMM, eMsgUI.WAVE, eMsgUI.SWEEP, eMsgUI.QUICK ]
+		array<int> styles = [ eMsgUI.DEFAULT, eMsgUI.BIG, eMsgUI.OBJECTIVE, eMsgUI.RESULTS, eMsgUI.IBMM, eMsgUI.WAVE, eMsgUI.SWEEP, eMsgUI.QUICK ]
 		LocalMsg( p, "#FS_NULL", "#FS_NULL", styles[hudIndex], 9.0, "HELP 0" + option.slice( 3 ), "/chal name    /tdm    /rest" )
 		return
 	}
-	if( option != "run" && option != "fast" && option != "view" && option != "queue" && option != "hit" )
+	if( option != "survey" && option != "run" && option != "fast" && option != "view" && option != "queue" && option != "hit" )
 	{
 		LocalEventMsg( p, "#FS_NULL", "Use /debug for the test menu.", 3.0 )
 		return
@@ -7690,8 +7803,14 @@ void function FS_ProbeCommand( entity p, string option )
 		LocalEventMsg( p, "#FS_NULL", "Use play in TTV DM | 50+ HP, no spawn shield, P23 on, 85s left", 5.0 )
 		return
 	}
-	s_custom.probeFull = option == "run"
-	s_custom.probeText = "TTV SOLO v6 | " + option + "\n"
+	if( option == "survey" && g_fCurrentRoundEndTime - Time() < 450.0 )
+	{
+		LocalEventMsg( p, "#FS_NULL", "Survey needs 7:30 left in this round.", 5.0 )
+		return
+	}
+	s_custom.probeSurvey = option == "survey"
+	s_custom.probeFull = option == "run" || s_custom.probeSurvey
+	s_custom.probeText = "TTV SOLO v6 | " + ( s_custom.probeFull ? "run" : option ) + "\n"
 	s_custom.probeFailures = 0
 	s_custom.probeSamples = 0
 	s_custom.probeCallbacks = 0
@@ -7700,7 +7819,7 @@ void function FS_ProbeCommand( entity p, string option )
 	s_custom.probePriorEnd = s_custom.lastLongEventEndTime
 	s_custom.probePriorDuration = s_custom.lastLongEventDuration
 	s_custom.probePaths.clear()
-	if( option == "run" )
+	if( s_custom.probeFull )
 	{
 		s_custom.probePaths.append( "fast" )
 		s_custom.probePaths.append( "view" )
@@ -7709,7 +7828,7 @@ void function FS_ProbeCommand( entity p, string option )
 	else s_custom.probePaths.append( option )
 	s_custom.probeStage = 0
 	s_custom.probeDue = Time() + 0.6
-	s_custom.probeDeadline = Time() + 40.0
+	s_custom.probeDeadline = Time() + ( s_custom.probeSurvey ? 400.0 : 40.0 )
 	FS_ProbeSample( p, "Контроль DM" )
 	if( option == "hit" ) FS_ProbeFinish( true )
 	else LocalEventMsg( p, "#FS_NULL", "Solo ZIP test | Stand still | /debug stop", 3.0 )
@@ -17723,7 +17842,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 				FS_SiegeConfigure( cap, depth )
 				FS_TTV_Notice( player, format( "[SIEGE] NPC budget %d, approach distance %d.", cap, depth ) )
 			}
-			catch( err ) { FS_TTV_Notice( player, "Usage: /siege 96 2450" ) }
+			catch( err ) { FS_TTV_Notice( player, "Usage: /siege 96 2700" ) }
 		}
 		else if( parts.len() == 1 && !s_custom.endRoundSpidersChecked && FS_PatchOn( 21 ) )
 		{
@@ -21357,7 +21476,7 @@ void function FS_StartSiege()
 		WpnAutoReloadOnKill( p )
 		int row = index / cols
 		float x = 9625.0 + ( ( index % cols ) - ( cols - 1 ) * 0.5 ) * 74.0 + ( row % 2 ) * 31.0
-		float y = 5880.0 - row * 60.0
+		float y = 5920.0 - row * 60.0
 		FS_RoofSpotResult spot = FS_TryDropHullSpot( <x,y,-3694>, -3694.0, -3740.0, -3620.0, 19.0, 80.0, roster )
 		if( !spot.isSafe ) spot = FS_FindSafeRoofCircleSpot( <9625,5790,-3694>, 150.0, index * 2.4, 19.0, 80.0, roster )
 		if( !spot.isSafe ) throw "No safe roof position"
@@ -21367,12 +21486,11 @@ void function FS_StartSiege()
 		p.Server_TurnOffhandWeaponsDisabledOn()
 		index++
 	}
+	s_custom.siegeDigit = 0
 	s_custom.siegeStart = Time() + 5.0
 	g_fCurrentRoundEndTime = s_custom.siegeStart + 30.0
 	SetGlobalNetTime( "flowstate_DMRoundEndTime", g_fCurrentRoundEndTime )
 	FS_SiegeStart( s_custom.siegeStart, s_custom.siegeForce || s_custom.monitorEnabled )
-	// The vanilla client animates a single timer, including the final tick sounds.
-	SetGlobalNetTime( "flowstate_DMStartTime", s_custom.siegeStart )
 	s_custom.siegeStaging = false
 }
 
@@ -21451,7 +21569,18 @@ void function FS_TickSiege( float now )
 	}
 	foreach( entity viewer in viewers )
 		if( !viewer.p.isSpectating ) FS_SiegeWatch( viewer, alive.getrandom() )
-	if( now < s_custom.siegeStart ) { FS_SiegeSurvey(); return }
+	if( now < s_custom.siegeStart )
+	{
+		FS_SiegeSurvey()
+		int digit = int( ceil( s_custom.siegeStart - now ) )
+		if( digit != s_custom.siegeDigit )
+		{
+			s_custom.siegeDigit = digit
+			foreach( entity defender in alive )
+				FS_EventHUD( defender, eMsgUI.QUICK, format( "%d", digit ), "", 0.95, "HUD_match_start_timer_tick_1P" )
+		}
+		return
+	}
 	if( !s_custom.siegeReleased )
 	{
 		s_custom.siegeReleased = true
@@ -21459,7 +21588,7 @@ void function FS_TickSiege( float now )
 		{
 			p.UnfreezeControlsOnServer()
 			p.Server_TurnOffhandWeaponsDisabledOff()
-			LocalMsg( p, "#FS_NULL", "#FS_NULL", eMsgUI.CIRCLE_WARNING, 3.5, "SURVIVE UNTIL THE END", "Kill the queen for 5 seconds without reloading." )
+			FS_EventHUD( p, eMsgUI.WAVE, "SURVIVE UNTIL THE END", "Kill the queen for 5 seconds without reloading.", 3.5 )
 		}
 	}
 	FS_SiegeStep( alive, FS_GetDynamicAICap(), now )
