@@ -1193,6 +1193,8 @@ Scripts:
 [
 	gamemodes/fs_tdm/_4d_tutorial.nut
 	gamemodes/fs_tdm/_studio_scenes.nut
+	gamemodes/fs_tdm/_fs_siege.nut
+	gamemodes/fs_tdm/_fs_showroom.nut
 	gamemodes/fs_tdm/_gamemode_fsdm.nut
 	gamemodes/fs_realistic_ttv/_realistic_mode.nut
 	gamemodes/fs_tdm/_gamemode_fsdm_oddball.nut

@@ -25,3 +25,8 @@
 /resource/overviews/
 /scripts/vscripts/_zipline_fix_backup/
 *.bak*
+!/tools/ttv_monitor.py
+!/tools/test_ttv_monitor.py
+!/ZIP_SIEGE.md
+/scripts/vscripts/ttv_feed_*.txt
+/scripts/vscripts/chat_log_*.txt

@@ -1,0 +1,39 @@
+# ZIP and Rooftop Siege — server test build
+
+Use a private session for the first boot. This branch changes server scripts only. Keep the live generated scene file and local server configuration. Copy these four files together into the same paths under the server platform directory, then restart the dedicated server.
+
+- `scripts/vscripts/scripts.rson`
+- `scripts/vscripts/gamemodes/fs_tdm/_gamemode_fsdm.nut`
+- `scripts/vscripts/gamemodes/fs_tdm/_fs_siege.nut`
+- `scripts/vscripts/gamemodes/fs_tdm/_fs_showroom.nut`
+
+Keep scripts in UTF-8 without BOM. To roll back, restore the previous main script and manifest together and restart. The two new modules are unused with the old manifest. The monitor is optional.
+
+## Test order
+
+1. Check startup for script errors. Test a normal DM death, a shield break with and without stim, kill and assist healing, a saved loadout, a personal duel and a 2v2 countdown. Wait through two quick deaths to check for stale respawns.
+2. Run `fun_1v1zip 120 now` from the owner console. Try both inputs, an odd player count and a disconnect. Expect one gray wait screen and a direct return to a bout. Check the first-person view on both clients. At 120s the queue closes. Finish one fight normally and stall another past 30s of total bout age. Verify personal loadouts and realm assignment. Running the command without arguments stops an active ZIP.
+3. Run `/show ttv`, then `/invite <unique nickname prefix>` as owner. The guest must be alive and available in DM or REST. Move the group with `/show con`. Use `/room <message>` for group discussion. Regular chat still follows game chat rules. Guests leave with `/back`. The host's `/back` closes the room. Test both low and high graphics settings with a separate DM client observing the same building.
+4. Check the holiday corner before saving. The old built-in display is disabled. A loader filter skips the small 0.2369-scale duplicate, spinning tree, skirt, wreath, coins, glasses and wine inside 105 units of the display. The larger static tree, star and Nessies stay. Back up your live scene before using `!ssave` because saving replaces the selected scene with the currently loaded objects.
+5. For a first siege, use `/siege 48 2450` in owner chat and have at least one regular player present. `/siege` toggles a forced finale for this round. **`/siege endround` shortens the current round to about 35 seconds and forces the finale.** Use this last command only when everyone is ready to end the round. The existing `swarm_clear` owner console command stops a running siege and ends the round.
+6. Have players in REST, a duel and spectator mode. Verify the roof lineup, five-count, PvP suppression, spider damage, grappling, switching spectator targets and one `/aid` per eliminated player. Late arrivals watch only. Verify early defeat with the owner in admin mode, then a survivor win in another round. Compare the DM scoreboard before and after the siege.
+7. Save the first script error with file and line, any `[SIEGE]`, `[ZIP]` or `[BG THREAD ERR]` entries and a short recording from the roof. Check client frame time, server frame time and disconnects before raising the cap.
+
+## Tuning
+
+- Automatic ZIP draws a start target in each of 13–32% and 58–79% of a round. At least eight eligible players, an available arena, cooldowns and sufficient remaining time are required. Manual runs do not consume automatic slots. A mixed pair requires five seconds of waiting by **both** players. Input type is an estimate based on both axes. Post-bout stats show duration only.
+- ZIP KING counts DM kills within 0.95s of dismount while airborne or 0.42s after a quick landing. Riding kills do not count.
+- Siege uses P21, a 50% roll, 5s staging and 30s survival. The red grade uses the outside-ring LUT. Client settings control the final appearance and warning text color.
+- `/siege <cap> <distance>` changes the next wave settings until a server restart. Defaults are 144 and 2450 map units. Effective total NPC budget is the lower of the chosen cap and the existing dynamic limit. The setting is clamped to 1–160 and distance to 800–3500. Up to five spawns and twelve steering updates run per eligible step. The server counts other NPCs. Never use 180 as a target. NPC navigation, arrival time and stability need live validation.
+- Watch `[SIEGE] First arrival` for the first crossing of the facade plane. For example, with 2450 units and 6s measured, try 3200 units and measure again. Increase the budget gradually. Guards and queens have larger models and more HP. A queen kill grants five seconds without reloading. The highest spider count among survivors wins. The first survivor in server order wins a tie.
+- Showrooms 56 and 57 have independent, non-solid preview panels. The three palettes cycle every eight seconds. They demonstrate surface glow, not dynamic room illumination. The preview does not edit Studio saves.
+
+## Optional local monitor
+
+Python 3.10+ and the standard library are enough. From the platform folder run `python tools/ttv_monitor.py`, then toggle `/monitor` in owner chat. It starts disabled on server boot. The game writes eight rotating local text files under `scripts/vscripts/ttv_feed_*.txt`, about one update every three seconds. They contain account IDs, names and recent public chat. Protect these files and remove them after testing if needed. The companion should run continuously. It cannot recover long gaps from this short buffer.
+
+Run `python tools/ttv_monitor.py --report` for time-normalized exit rates, post-event exits, idle starts, AFK and completed session summaries. The local SQLite database stores observed account hashes, aggregate inputs and exit timing. Session summaries exclude players already online at monitor startup. The first observed join is the start of local history. A server restart or monitor interruption may miss a session. Correlation with an event does not establish a cause.
+
+Alerts are review requests. No automatic penalties are applied. Rules cover 20 DM kills without dying, four distinct chat reporters in 120 seconds, and over 60% eligible hits on at least 120 selected automatic shots during a first observed player's initial five minutes. Close, stationary, non-player and special-event hits are excluded. This conservative ratio differs from weapon accuracy.
+
+By default alert reasons stay on the local console. Only set the process environment variable `TTV_MACRODROID_URL` if you want to send the alert and up to five minutes of observed public chat to your own HTTPS endpoint. The receiver must accept a JSON POST with `time`, `reason` and `chat`. Configure the matching MacroDroid action or relay on your device. Keep the endpoint out of the repository. No delivery retry or historical chat backfill is provided. Run `python -m unittest discover -s tools -v` for offline tests.
