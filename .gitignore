@@ -31,3 +31,5 @@
 !/ZIP_SIEGE.md
 /scripts/vscripts/ttv_feed_*.txt
 /scripts/vscripts/chat_log_*.txt
+!/tools/ttv_check.py
+!/tools/test_ttv_check.py

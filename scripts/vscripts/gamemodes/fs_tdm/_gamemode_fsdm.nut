@@ -4165,6 +4165,7 @@ struct FS_PlayerState
 	int detachKills = 0
 	array<string> notices = []
 	array<string> noticePages = []
+	bool readingHelp = false
 	float nextNotice = 0.0
 	string lastNotice = ""
 	int labRealm = 0
@@ -4515,8 +4516,20 @@ struct
 	table<int, float> zip1v1BoutStart = {}
 	table<int, bool> zip1v1BoutWhOff = {}
 	array<LocPair> zip1v1FloorSpawns = []
-	vector zipViewOrigin
+	vector zipViewOrigin = <0,0,0>
 	vector zipViewAngles
+	float checkNext = 0.0
+	int checkWritesFailed = 0
+	int checkZip = 0
+	int checkSiege = 0
+	int checkBG = 0
+	int checkMonitor = 0
+	int checkViews = 0
+	int checkStatic = 0
+	int checkViewErrors = 0
+	int checkMotd = 0
+	int checkHelp = 0
+	table<int, int> checkPatches = {}
     vector ogSkyboxCamOrigin = <0,0,0>
     bool hasOgSkyboxCamOrigin = false
     // [PATCH P21-P24 END]
@@ -4763,7 +4776,8 @@ void function FS_DiagLog( int patchId, string tag, string msg, bool forceOwnerCh
 {
     if( !s_custom.diagLogsEnabled ) return
     string line = format( "[DIAG P%02d %s] (t=%.2f) %s", patchId, tag, Time(), msg )
-    printt( line )
+    if( !( patchId in s_custom.checkPatches ) ) s_custom.checkPatches[patchId] <- 0
+    s_custom.checkPatches[patchId]++
     if( forceOwnerChat || s_custom.diagChatToOwner )
     {
         entity owner = GetPlayerEntityByUID( OWNER_UID )
@@ -4881,7 +4895,6 @@ bool function ClientCommand_FSPatch( entity player, array<string> args )
 
 void function FS_TTV_Init()
 {
-	printt( "[TTV] ZIP-CAM-2 | Siege v4" )
 	RegisterSignal( "FS_StopWeatherThread" )
 	RegisterSignal( "FS_StopFunEvent" )
 	RegisterSignal( "FS_StopSwarmSpawn" )
@@ -5198,7 +5211,7 @@ void function FS_RelayPlayerChat( entity player, string line, bool bAdmin, strin
 	}
 }
 
-// Player chat has its own transport. System notices never use the chat relay.
+// Only the private post-MOTD reminder shares the player chat transport.
 void function FS_ReadNoticePage( entity player, FS_PlayerState st )
 {
 	if( st.noticePages.len() == 0 )
@@ -5210,7 +5223,18 @@ void function FS_ReadNoticePage( entity player, FS_PlayerState st )
 	string page = st.noticePages[0]
 	st.noticePages.remove( 0 )
 	string title = st.noticePages.len() > 0 ? format( "TTV  |  /more for next page (%d left)", st.noticePages.len() ) : "TTV"
-	Message( player, title, page, 8.0 )
+	if( st.readingHelp )
+	{
+		string nextPage = st.noticePages.len() > 0 ? "  |  /more" : ""
+		if( st.zip1v1InQueue ) Message( player, "HELP" + nextPage, page, 18.0 )
+		else
+		{
+			st.nextNotice = Time() + 18.0
+			LocalEventMsg( player, "#FS_NULL", page + nextPage, 18.0 )
+		}
+		return
+	}
+	Message( player, title, page, 12.0 )
 }
 
 void function FS_TTV_Notice( entity player, string text, bool bAdmin = false )
@@ -5228,6 +5252,7 @@ void function FS_TTV_Notice( entity player, string text, bool bAdmin = false )
 	if( clean.len() > 96 || split( clean, "\n" ).len() > 2 )
 	{
 		// Detailed command output is paged on demand, never streamed into combat.
+		st.readingHelp = false
 		st.noticePages.clear()
 		array<string> rows = []
 		foreach( string raw in split( clean, "\n" ) )
@@ -5285,7 +5310,8 @@ void function FS_SendPostMotdChatNow( entity player )
 	FS_PlayerState st = FS_GetState( player )
 	if( !st.pendingMotdChat ) return
 	st.pendingMotdChat = false
-	FS_TTV_Notice( player, "Weapons: ESC -> WEAPONS MENU\nModes, commands & skins: ESC -> SERVER MOTD" )
+	FS_RelayPlayerChat( player, "Reopen ESC > SERVER MOTD for modes, commands & skins. Change guns in ESC > WEAPONS MENU. Try /chal <name> or /rest.", false, "TTV" )
+	s_custom.checkMotd++
 }
 
 void function FS_QueuePostMotdChat( entity player )
@@ -7305,6 +7331,26 @@ bool function ClientCommand_CheckCollision( entity player, array<string> args )
 	return true
 }
 
+// No waits while using the shared developer text buffer. Keep only aggregates.
+void function FS_WriteTTVCheck( float now, int players )
+{
+	string report = format( "TTV v5 | %s | %s | %.1f с\n", GetMapName(), GetCurrentPlaylistName(), now )
+	report += format( "Игроков %d | NPC %d | лимит %d | боевых реалмов %d\n", players, GetNPCArray().len(), FS_GetDynamicAICap(), s_custom.activeCombatRealms.len() )
+	foreach( int id in [21, 23, 41, 42] )
+		report += format( "P%d %s  ", id, FS_PatchOn( id ) ? "вкл" : "выкл" )
+	report += format( "\nZIP | очередь %d | дуэлей %d | включений камеры %d | сразу в статике %d | ошибок камеры %d\n", s_custom.zip1v1Queue.len(), s_custom.zip1v1Bouts.len(), s_custom.checkViews, s_custom.checkStatic, s_custom.checkViewErrors )
+	vector eye = s_custom.zipViewOrigin
+	report += format( "Камера XYZ %.0f %.0f %.0f | подсказок MOTD %d | справка %d\n", eye.x, eye.y, eye.z, s_custom.checkMotd, s_custom.checkHelp )
+	report += FS_SiegeStatus() + "\n"
+	report += format( "Ошибки | ZIP %d | осада %d | фоновый цикл %d | запись %d | монитор %d\n", s_custom.checkZip, s_custom.checkSiege, s_custom.checkBG, s_custom.checkWritesFailed, s_custom.checkMonitor )
+	report += "Диагностические события с загрузки карты (включая штатные)\n"
+	foreach( int patch, int count in s_custom.checkPatches )
+		report += format( "P%d | %d\n", patch, count )
+	DevTextBufferClear()
+	DevTextBufferWrite( report )
+	DevTextBufferDumpToFile( "scripts/vscripts/ttv_diagnostics.txt" )
+}
+
 void function FS_TTV_BackgroundThread()
 {
 	Signal( svGlobal.levelEnt, "FS_StopBgThread" )
@@ -7330,19 +7376,25 @@ void function FS_TTV_BackgroundThread()
 			bool doTwoSec  = ( now >= nextTwoSec );  if( doTwoSec )  nextTwoSec  = now + 2.0
 
 			array<entity> allPlayers = GetPlayerArray()
+			if( now >= s_custom.checkNext && allPlayers.len() > 0 )
+			{
+				s_custom.checkNext = now + 10.0
+				try { FS_WriteTTVCheck( now, allPlayers.len() ) }
+				catch( checkErr ) { s_custom.checkWritesFailed++ }
+			}
 			if( doHalfSec && file.tdmState == eTDMState.IN_PROGRESS ) FS_TickNotices( allPlayers, now )
 			if( s_custom.monitorEnabled && now >= s_custom.monitorNext )
 			{
 				s_custom.monitorNext = now + 3.0
 				try { FS_MonitorFlush( now, allPlayers ) }
-				catch( monitorErr ) { s_custom.monitorEnabled = false; printt( "[MONITOR] Disabled", monitorErr ) }
+				catch( monitorErr ) { s_custom.monitorEnabled = false; s_custom.checkMonitor++ }
 			}
 			if( s_custom.endRoundSpidersActive )
 			{
 				try { FS_TickSiege( now ) }
 				catch( siegeErr )
 				{
-					printt( "[SIEGE] Stopped after error", siegeErr )
+					s_custom.checkSiege++
 					FS_FinishSiege()
 					s_custom.siegeResult = "[SIEGE] Event canceled."
 					EndRound()
@@ -7767,7 +7819,7 @@ void function FS_TTV_BackgroundThread()
 					try { FS_Zip1v1_Tick( now ) }
 					catch( zipErr )
 					{
-						printt( "[ZIP] Restoring DM after error", zipErr )
+						s_custom.checkZip++
 						FS_EndZip1v1Event( false )
 					}
 				}
@@ -7802,7 +7854,7 @@ void function FS_TTV_BackgroundThread()
 				}
 			}
 		} catch( eBgMain ) {
-			printt( "[BG THREAD ERR] " + eBgMain )
+			s_custom.checkBG++
 		}
 	}
 }
@@ -9500,7 +9552,7 @@ void function FS_MonitorRecord( string kind, entity p, string data )
 {
 	if( !s_custom.monitorEnabled || s_custom.monitorBuffer.len() > 32000 ) return
 	try { s_custom.monitorBuffer += format( "%d|%s|%s|%s\n", GetUnixTimestamp(), kind, p.GetPlatformUID(), data ) }
-	catch( err ) { s_custom.monitorEnabled = false; printt( "[MONITOR] Record error", err ) }
+	catch( err ) { s_custom.monitorEnabled = false; s_custom.checkMonitor++ }
 }
 
 void function FS_MonitorFlush( float now, array<entity> players )
@@ -15020,9 +15072,8 @@ bool function ClientCommand_FSKey( entity player, array<string> args )
 		}
 
 		string modeName = s_custom.builderPaletteMode ? "BUILDER MODE ON" : "ADMIN MODE ON"
-		string desc = s_custom.builderPaletteMode ? "Ctrl+Z=Undo | LALT+9=2PtFit | H=Flush | B=Height/Dist | LMB=FineTune" : "p=NC o=God -=Invis h=WH y=WatchAll u/F10=Play ]=SwarmClear 0=StopFun"
-		Message( player, modeName, desc, 4 )
-		FS_TTV_Notice( player, "[" + modeName + "] " + desc, true )
+		string desc = s_custom.builderPaletteMode ? "Ctrl+Z=Undo | LALT+9=2PtFit | H=Flush | B=Height/Dist | LMB=FineTune" : "P NC  O God  - Invis  H WH  Y Watch  U/F10 Play  ] Clear  0 Stop"
+		LocalEventMsg( player, "#FS_NULL", modeName + "  |  " + desc, 9.0 )
 		return true
 	}
 
@@ -16113,7 +16164,6 @@ void function FS_ZipPickOverview()
 	}
 	s_custom.zipViewOrigin = best
 	s_custom.zipViewAngles = VectorToAngles( focus - best )
-	printt( "[ZIP-CAM-2] Queue overview", best, s_custom.zipViewAngles )
 }
 
 // The locked observer view belongs to the queue, not the /spec session.
@@ -16128,7 +16178,7 @@ void function FS_ZipCloseView( entity p, FS_PlayerState st )
 		if( p.IsObserver() )
 		{
 			try { p.SetObserverTarget( null ) } catch( targetErr ) {}
-			try { p.StopObserverMode() } catch( stopErr ) { printt( "[ZIP] Camera exit", stopErr ) }
+			try { p.StopObserverMode() } catch( stopErr ) { s_custom.checkViewErrors++ }
 		}
 		LocalEventMsg( p, "#FS_NULL", "", 0.01 )
 	}
@@ -16155,6 +16205,7 @@ void function FS_ZipShowView( entity p, int session, string result )
 	float remaining = s_custom.zip1v1EndTime - Time()
 	if( remaining <= 0.0 ) return
 	st.zipViewActive = true
+	s_custom.checkViews++
 	try
 	{
 		if( IsAlive( p ) )
@@ -16168,11 +16219,11 @@ void function FS_ZipShowView( entity p, int session, string result )
 		PutPlayerInObserverModeWithOriginAngles( p, OBS_MODE_STATIC_LOCKED, s_custom.zipViewOrigin, s_custom.zipViewAngles )
 		p.SetPhysics( MOVETYPE_OBSERVER )
 		FS_ClearRealmsAndAddPlayerToAllRealms( p )
-		if( !p.IsObserver() ) printt( "[ZIP-CAM-2] Static observer unavailable" )
+		if( p.IsObserver() && p.GetObserverMode() == OBS_MODE_STATIC_LOCKED ) s_custom.checkStatic++
 	}
 	catch( viewErr )
 	{
-		printt( "[ZIP] Overview unavailable", viewErr )
+		s_custom.checkViewErrors++
 		FS_SetRealmForPlayer( p, 21 )
 	}
 	// The stock client replaces the top RUI on every send. Publish once.
@@ -16909,13 +16960,33 @@ string function FS_FindClosestCmd( string cmd )
 	return ( bestDist <= 2 ) ? best : ""
 }
 
-string function FS_GetContextHelp( entity player )
+void function FS_ShowContextHelp( entity player, FS_PlayerState st, string hint = "" )
 {
-	FS_PlayerState st = FS_GetState( player )
-	if( st.mode == MODE_REST ) return "PEACE/REST ROOM (No dmg, no collision, 2m AFK kick):\n/rest or /fight -> Return to DM | /tdm -> Queue 2v2 | /chal <name> -> 1v1\n/top /stats /ping /resetguns /skin /wskin /bolo /mjolnir"
-	if( st.mode == MODE_TDM ) return "2v2 TDM (Elimination, no heal):\n/leave -> Exit TDM to DM | /s -> Cancel if leaver | /rest -> Peace room | /top"
-	if( st.mode == MODE_DUEL ) return "1v1 DUEL:\n/end or /leave -> End duel & show score | /rest -> Peace room | /top"
-    return "Modes: /tdm (2v2), /chal [const] <name> (1v1), /rest (Peace), /active, /spec\nMelee: /bolo (Sword), /mjolnir (Hammer), /nomelee (Fists), /rmelee | Q: /grapple /stim /bubble /decoy\nGuns/Chars: /rguns, /allguns (All 29), /alllegends, /rlegend (Wraith/LL), /<legend>, /skin [lock|0], /wskin [lock|0]"
+	s_custom.checkHelp++
+	st.noticePages.clear()
+	st.readingHelp = true
+	if( hint != "" ) st.noticePages.append( hint )
+	if( st.mode == MODE_REST )
+	{
+		st.noticePages.append( "REST  |  /fight or /rest to return  |  AFK limit 2 min" )
+		st.noticePages.append( "PLAY  |  /tdm for 2v2  |  /chal <name> for 1v1" )
+		st.noticePages.append( "GEAR  |  /resetguns  /skin  /wskin  /bolo  /mjolnir" )
+	}
+	else if( st.mode == MODE_TDM )
+		st.noticePages.append( "2v2  |  /leave to exit  |  /s if someone left  |  /rest" )
+	else if( st.mode == MODE_DUEL )
+		st.noticePages.append( "DUEL  |  /end for results  |  /leave to exit  |  /rest" )
+	else
+	{
+		st.noticePages.append( "PLAY  |  /chal <name> for 1v1  |  /tdm for 2v2  |  /rest" )
+		st.noticePages.append( "MODES  |  /chal const <name>  /active  /spec" )
+		st.noticePages.append( "TACTICAL  |  /grapple  /stim  /bubble  /decoy" )
+		st.noticePages.append( "MELEE  |  /bolo  /mjolnir  /nomelee  /rmelee" )
+		st.noticePages.append( "LOADOUT  |  /rguns  /allguns  /alllegends  /rlegend" )
+		st.noticePages.append( "STYLE  |  /<legend>  /skin [lock|0]  /wskin [lock|0]" )
+	}
+	st.noticePages.append( "STATS  |  /top  /stats  /ping  |  /help to restart" )
+	FS_ReadNoticePage( player, st )
 }
 
 string function FS_CleanChatString( array<string> args )
@@ -17929,14 +18000,11 @@ void function FS_ProcessChatCommand( entity player, string raw )
 
 	if( cmd == "help" || cmd == "cmds" || cmd == "commands" )
 	{
-		string htxt = FS_GetContextHelp( player )
-		FS_TTV_Notice( player, "[HELP]\n" + htxt )
+		FS_ShowContextHelp( player, st )
 		return
 	}
 	string closest = FS_FindClosestCmd( cmd )
-	string hint = ( closest != "" ) ? format( "Unknown '/%s'. Did you mean: /%s?\n\n", cmd, closest ) : format( "Unknown '/%s'.\n\n", cmd )
-	string fullHint = hint + FS_GetContextHelp( player )
-	FS_TTV_Notice( player, "[HELP]\n" + fullHint )
+	FS_ShowContextHelp( player, st, closest != "" ? "Unknown command. Did you mean /" + closest + "?" : "Unknown command. Use /help for commands." )
 }
 
 // ============================================================================
@@ -18221,7 +18289,7 @@ bool function ClientCommand_AdminPlay( entity player, array<string> args )
 	st.firstJoinGraceUntil = Time() + 25.0
 	st.afkWarned = false; st.campIdleTime = 0.0; st.campWarned = false; st.campLit = false
 	try { ClientCommand( player, "exec fs_play" ) } catch( eEx ) {}
-	FS_TTV_Notice( player, "[ADMIN] If H/binds updated in cfg, press U or F10 (or run: exec fs_play)", true )
+
 
 	FS_StripAutoRegenPassives( player )
 	if( st.movementVarsDirty && !s_custom.modSpeed && !s_custom.modVampDyn && s_custom.activeEvent != "jumppad" )
@@ -20839,7 +20907,6 @@ void function FS_StartSiege()
 	// The vanilla client animates a single timer, including the final tick sounds.
 	SetGlobalNetTime( "flowstate_DMStartTime", s_custom.siegeStart )
 	s_custom.siegeStaging = false
-	printt( "[SIEGE] Defenders", index )
 }
 
 void function FS_SiegeWatch( entity player, entity specTarget )
@@ -21004,7 +21071,7 @@ void function FS_TickAutoRoundEvents( float now )
 			try { FS_StartSiege() }
 			catch( err )
 			{
-				printt( "[SIEGE] Setup error", err )
+				s_custom.checkSiege++
 				FS_FinishSiege()
 				s_custom.siegeResult = "[SIEGE] Setup canceled."
 			}
