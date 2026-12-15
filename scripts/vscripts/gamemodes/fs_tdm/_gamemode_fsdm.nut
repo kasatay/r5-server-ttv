@@ -4526,6 +4526,39 @@ struct
 	int checkBG = 0
 	int checkMonitor = 0
 	int checkViews = 0
+	int checkViewRebuilds = 0
+	int checkZipContacts = 0
+	int checkZipAllowed = 0
+	int checkZipBlocked = 0
+	int checkZipTeams = 0
+	int checkZipRealms = 0
+	int checkZipObserver = 0
+	int checkZipShield = 0
+	int checkZipShots = 0
+	int checkPadStarts = 0
+	int checkPadBoosts = 0
+	int checkPadRealms = 0
+	bool probeRunning = false
+	bool probeZip = false
+	bool probeCancel = false
+	bool probeHit = false
+	int probeCallbacks = 0
+	int probeFailures = 0
+	int probeSamples = 0
+	int probeRealm = -1
+	string probeText = ""
+	array<string> probePaths = []
+	array<string> probeMarks = []
+	int probeStage = 0
+	int probeLife = 0
+	float probeDue = 0.0
+	float probeDeadline = 0.0
+	float probePriorEnd = 0.0
+	float probePriorDuration = 0.0
+	float probeHudNext = 0.0
+	string padText = ""
+	float padSample = 0.0
+	float padFlush = 0.0
 	int checkStatic = 0
 	int checkViewErrors = 0
 	int checkMotd = 0
@@ -5147,6 +5180,12 @@ void function FS_TTV_OnCodePlayerRespawned( entity player )
 	if( uid in s_custom.playersByUID )
 	{
 		s_custom.playersByUID[ uid ].lifeSerial++
+		// Native JumpPad_GiveDoubleJump can end on death during its 0.1s wait
+		// before its cleanup is registered. Don't inherit a previous flight.
+		player.p.usingJumpPad = false
+		player.p.playerEnteredJumppadCrouching = false
+		if( uid in s_custom.lastUsingPad ) delete s_custom.lastUsingPad[ uid ]
+		if( uid in s_custom.lastPadBoostTime ) delete s_custom.lastPadBoostTime[ uid ]
 		s_custom.playersByUID[ uid ].needsCodeRespawn = false
 		s_custom.playersByUID[ uid ].needsCodeRespawnSince = 0.0
 		s_custom.playersByUID[ uid ].silentDespawning = false
@@ -7002,7 +7041,12 @@ void function FS_RefreshPlayerHighlight( entity p )
 		vector neon = FS_GetFunPlayerColor( p )
 		Highlight_SetSpecialHighlight( p, "hackers_wallhack" )
 		try { p.Highlight_SetParam( HIGHLIGHT_CHARACTER_SPECIAL_HIGHLIGHT, 0, neon ) } catch( e1 ) {}
-		try { Highlight_SetEnemyHighlightWithParam0( p, "hackers_wallhack", neon ) } catch( e2 ) {}
+		try {
+			Highlight_SetEnemyHighlightWithParam0( p, "hackers_wallhack", neon )
+			HighlightContext padGlow = GetHighlight( "hackers_wallhack" )
+			foreach( int context in [ HIGHLIGHT_CONTEXT_ENEMY, HIGHLIGHT_CHARACTER_SPECIAL_HIGHLIGHT ] )
+				p.Highlight_SetFunctions( context, padGlow.insideSlot, true, padGlow.outsideSlot, 5.0, padGlow.highlightId, padGlow.afterPostProcess )
+		} catch( e2 ) {}
 		return
 	}
 	if( st.campLit )
@@ -7304,7 +7348,8 @@ bool function ClientCommand_AdminCollision( entity player, array<string> args )
 bool function ClientCommand_CheckCollision( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) ) return false
-	string report = "=== COLLISION / DAMAGE AUDIT ===\n"
+	string report = "TTV v6 | состояние игроков без имён\n"
+	int playerIndex = 0
 	foreach( entity p in GetPlayerArray() )
 	{
 		if( !IsValid( p ) ) continue
@@ -7321,27 +7366,36 @@ bool function ClientCommand_CheckCollision( entity player, array<string> args )
 		try { nt = p.GetNoTarget() } catch( e6 ) {}
 		bool ff = false
 		try { ff = ( p.e.noOwnerFriendlyFire == true ) } catch( e7 ) {}
-		bool inR = p.IsInRealm( st.combatRealm )
-		string ln = format( "%s | alive:%d mode:%d r:%d(in:%d) team:%d(solo:%d) solid:%d cont:0x%x inv:%d ph:%d god:%d spec:%d(obs:%d) needResp:%d respCnt:%d idle:%d fair:%d nt:%d ff:%d nc:%d",
-			p.GetPlayerName(), IsAlive( p ) ? 1 : 0, st.mode, st.combatRealm, inR ? 1 : 0, p.GetTeam(), st.soloTeam, curSolid, curCont,
+		int activeR = st.zip1v1Realm > 0 ? st.zip1v1Realm : ( st.zip1v1InQueue ? 21 : st.combatRealm )
+		if( st.mode == MODE_REST ) activeR = REALM_REST
+		if( st.labRealm != 0 ) activeR = st.labRealm
+		bool inR = p.IsInRealm( activeR )
+		playerIndex++
+		string ln = format( "#%d | жив:%d режим:%d реалм:%d(в нём:%d) команда:%d(личная:%d) solid:%d маска:0x%x защита:%d фаза:%d бог:%d спектейт:%d(камера:%d) нужен респавн:%d респавнов:%d скрыт:%d защита спавна:%d noTarget:%d noOwnerFF:%d полёт:%d",
+			playerIndex, IsAlive( p ) ? 1 : 0, st.mode, activeR, inR ? 1 : 0, p.GetTeam(), st.soloTeam, curSolid, curCont,
 			inv ? 1 : 0, ph ? 1 : 0, gm ? 1 : 0, p.p.isSpectating ? 1 : 0, p.IsObserver() ? 1 : 0, st.needsCodeRespawn ? 1 : 0, p.p.respawnCount, st.idleHidden ? 1 : 0, st.inFairSpawn ? 1 : 0, nt ? 1 : 0, ff ? 1 : 0, p.IsNoclipping() ? 1 : 0 )
-		printt( "[CHKCOL] " + ln )
 		report += ln + "\n"
 	}
-	FS_TTV_Notice( player, report, true )
+	DevTextBufferClear()
+	DevTextBufferWrite( report )
+	DevTextBufferDumpToFile( "scripts/vscripts/ttv_collision.txt" )
+	LocalEventMsg( player, "#FS_NULL", "Saved to ttv_collision.txt", 3.0 )
 	return true
 }
 
 // No waits while using the shared developer text buffer. Keep only aggregates.
 void function FS_WriteTTVCheck( float now, int players )
 {
-	string report = format( "TTV v5 | %s | %s | %.1f с\n", GetMapName(), GetCurrentPlaylistName(), now )
+	string report = format( "TTV v6 | %s | %s | %.1f с\n", GetMapName(), GetCurrentPlaylistName(), now )
 	report += format( "Игроков %d | NPC %d | лимит %d | боевых реалмов %d\n", players, GetNPCArray().len(), FS_GetDynamicAICap(), s_custom.activeCombatRealms.len() )
 	foreach( int id in [21, 23, 41, 42] )
 		report += format( "P%d %s  ", id, FS_PatchOn( id ) ? "вкл" : "выкл" )
 	report += format( "\nZIP | очередь %d | дуэлей %d | включений камеры %d | сразу в статике %d | ошибок камеры %d\n", s_custom.zip1v1Queue.len(), s_custom.zip1v1Bouts.len(), s_custom.checkViews, s_custom.checkStatic, s_custom.checkViewErrors )
 	vector eye = s_custom.zipViewOrigin
 	report += format( "Камера XYZ %.0f %.0f %.0f | подсказок MOTD %d | справка %d\n", eye.x, eye.y, eye.z, s_custom.checkMotd, s_custom.checkHelp )
+	report += format( "ZIP | запросов пересоздания %d | одна команда %d | разные реалмы %d\n", s_custom.checkViewRebuilds, s_custom.checkZipTeams, s_custom.checkZipRealms )
+	report += format( "ZIP PvP | выстрелы %d | вызовы урона %d | положительный на выходе %d | блок очереди %d | наблюдение %d | защита %d\n", s_custom.checkZipShots, s_custom.checkZipContacts, s_custom.checkZipAllowed, s_custom.checkZipBlocked, s_custom.checkZipObserver, s_custom.checkZipShield )
+	report += format( "Jump Pad | касания %d | усиления %d | возвраты в реалм 1 %d\n", s_custom.checkPadStarts, s_custom.checkPadBoosts, s_custom.checkPadRealms )
 	report += FS_SiegeStatus() + "\n"
 	report += format( "Ошибки | ZIP %d | осада %d | фоновый цикл %d | запись %d | монитор %d\n", s_custom.checkZip, s_custom.checkSiege, s_custom.checkBG, s_custom.checkWritesFailed, s_custom.checkMonitor )
 	report += "Диагностические события с загрузки карты (включая штатные)\n"
@@ -7350,6 +7404,364 @@ void function FS_WriteTTVCheck( float now, int players )
 	DevTextBufferClear()
 	DevTextBufferWrite( report )
 	DevTextBufferDumpToFile( "scripts/vscripts/ttv_diagnostics.txt" )
+}
+
+// Owner-only, one connected player. These routines use the real queue, camera,
+// fighter preparation and DM return. No fake player, scores or forced PvP.
+void function FS_ProbeWrite()
+{
+	try
+	{
+		DevTextBufferClear()
+		DevTextBufferWrite( s_custom.probeText )
+		DevTextBufferDumpToFile( "scripts/vscripts/ttv_probe.txt" )
+	}
+	catch( writeErr ) { s_custom.checkWritesFailed++ }
+}
+
+void function FS_ProbeNote( string msg )
+{
+	s_custom.probeText += format( "%.2f | %s\n", Time(), msg )
+}
+
+string function FS_ProbeRow( entity p, string label )
+{
+	FS_PlayerState st = FS_GetState( p )
+	int expected = st.zip1v1InQueue ? 21 : ( st.zip1v1Realm > 0 ? st.zip1v1Realm : st.combatRealm )
+	if( st.mode == MODE_REST ) expected = REALM_REST
+	if( st.labRealm != 0 ) expected = st.labRealm
+	vector pos = p.GetOrigin()
+	vector ang = p.EyeAngles()
+	string row = format( "%.2f | %s | XYZ %.0f %.0f %.0f | углы %.1f %.1f | жизнь %d | команда %d | реалм %d в нём %d", Time(), label, pos.x, pos.y, pos.z, ang.x, ang.y, st.lifeSerial, p.GetTeam(), expected, p.IsInRealm( expected ) ? 1 : 0 )
+	row += format( "\nОчередь %d | камера %d | наблюдатель %d | флаг спектейта %d | нужен респавн %d | защита %d | спавн %d | фаза %d | заморозка %d | блок атак %d",
+		st.zip1v1InQueue ? 1 : 0, st.zipViewActive ? 1 : 0, p.IsObserver() ? 1 : 0, p.p.isSpectating ? 1 : 0, st.needsCodeRespawn ? 1 : 0, IsInvincible( p ) ? 1 : 0, st.inFairSpawn ? 1 : 0, p.IsPhaseShifted() ? 1 : 0, s_custom.funFreezeActive ? 1 : 0, ( st.uid in s_custom.noDmgUIDs ) ? 1 : 0 )
+	return row + "\n"
+}
+
+void function FS_ProbeSample( entity p, string label )
+{
+	if( !FS_IsOwner( p ) || !IsAlive( p ) || GetPlayerArray().len() != 1 )
+	{
+		s_custom.probeFailures++
+		FS_ProbeNote( "ПРОПУСК | игрок недоступен" )
+		return
+	}
+	s_custom.probeText += FS_ProbeRow( p, label )
+	FS_PlayerState st = FS_GetState( p )
+	s_custom.probeSamples++
+	int hp = p.GetHealth()
+	int shield = p.GetShieldHealth()
+	if( hp < 50 || st.mode != MODE_DM || st.zip1v1InQueue || st.labRealm != 0 || st.adminGod || st.adminObs ||
+		st.idleHidden || st.inFairSpawn || p.IsObserver() || p.p.isSpectating || p.IsPhaseShifted() || s_custom.endRoundSpidersActive || FS_HasAnyActiveFun() )
+	{
+		s_custom.probeFailures++
+		FS_ProbeNote( "ПРОПУСК | состояние игрока или защита не позволяют выполнить замер" )
+		return
+	}
+	int hits = 0
+	int clear = 0
+	vector center = p.GetOrigin() + <0,0,35>
+	foreach( vector offset in [ <70,0,0>, <-70,0,0>, <0,70,0>, <0,-70,0> ] )
+	{
+		TraceResults tr = TraceLine( center + offset, center - offset, [], TRACE_MASK_SHOT, TRACE_COLLISION_GROUP_NONE )
+		if( tr.startSolid ) continue
+		if( tr.hitEnt == p ) hits++
+		if( tr.fraction >= 1.0 || tr.hitEnt == p ) clear++
+	}
+	int callbacks = s_custom.probeCallbacks
+	float previousCombat = st.lastCombatTime
+	s_custom.probeHit = true
+	try { p.TakeDamage( 2, null, null, { scriptType = DF_BYPASS_SHIELD, damageSourceId = eDamageSourceId.deathField } ) }
+	catch( hitErr ) { FS_ProbeNote( "ИСКЛЮЧЕНИЕ | TakeDamage" ) }
+	s_custom.probeHit = false
+	st.lastCombatTime = previousCombat
+	int lost = hp + shield - p.GetHealth() - p.GetShieldHealth()
+	if( IsAlive( p ) )
+	{
+		if( p.GetHealth() < hp ) p.SetHealth( hp )
+		if( p.GetShieldHealth() < shield ) p.SetShieldHealth( shield )
+	}
+	int realm = st.zip1v1Realm > 0 ? st.zip1v1Realm : st.combatRealm
+	bool good = lost == 2 && s_custom.probeCallbacks > callbacks && hits > 0 && p.IsInRealm( realm ) && p.GetTeam() == st.soloTeam && !st.needsCodeRespawn && !IsInvincible( p ) && !( st.uid in s_custom.noDmgUIDs )
+	if( !good ) s_custom.probeFailures++
+	FS_ProbeNote( format( "%s | %s | снято %d из 2 | обработчик %d | попадания %d из %d доступных лучей", good ? "ОК" : "ПРОВЕРИТЬ", label, lost, s_custom.probeCallbacks - callbacks, hits, clear ) )
+	FS_ProbeWrite()
+}
+
+void function FS_ProbeEndZip()
+{
+	if( !s_custom.probeZip ) return
+	s_custom.probeZip = false
+	if( s_custom.probeRealm >= 0 )
+	{
+		int realm = s_custom.probeRealm
+		s_custom.probeRealm = -1
+		FS_Duel_FreeRealmSlot( realm )
+		try { FS_CleanupRealmDoors( realm ) }
+		catch( doorErr ) { FS_ProbeNote( "ИСКЛЮЧЕНИЕ | двери" ); s_custom.probeFailures++ }
+	}
+	if( s_custom.zip1v1Active )
+	{
+		try { FS_EndZip1v1Event( false ) }
+		catch( endErr )
+		{
+			s_custom.checkZip++
+			s_custom.probeFailures++
+			FS_ProbeNote( "ИСКЛЮЧЕНИЕ | завершение события" )
+			entity owner = GetPlayerEntityByUID( OWNER_UID )
+			if( IsValid( owner ) ) FS_ZipReturn( owner )
+		}
+	}
+	s_custom.lastLongEventEndTime = s_custom.probePriorEnd
+	s_custom.lastLongEventDuration = s_custom.probePriorDuration
+}
+
+void function FS_ProbeFinish( bool complete )
+{
+	s_custom.probeRunning = false
+	s_custom.probeHit = false
+	try { FS_ProbeEndZip() }
+	catch( closeErr )
+	{
+		complete = false
+		FS_ProbeNote( "ИСКЛЮЧЕНИЕ | выход из ZIP" )
+	}
+	FS_ProbeNote( format( "%s | замеров %d | требуют проверки %d", complete ? "ГОТОВО" : "ПРЕРВАНО", s_custom.probeSamples, s_custom.probeFailures ) )
+	FS_ProbeWrite()
+	s_custom.checkNext = 0.0
+	entity host = GetPlayerEntityByUID( OWNER_UID )
+	if( IsValid( host ) )
+		LocalEventMsg( host, "#FS_NULL", format( "TEST %s | %d checks, %d flagged | ttv_probe.txt", complete ? "DONE" : "STOPPED", s_custom.probeSamples, s_custom.probeFailures ), 8.0 )
+}
+
+void function FS_ProbeTick( float now )
+{
+	entity p = GetPlayerEntityByUID( OWNER_UID )
+	if( !IsValid( p ) || ( !IsAlive( p ) && !( s_custom.probeStage == 1 && p.IsObserver() ) ) || GetPlayerArray().len() != 1 || s_custom.probeCancel ||
+		GetGameState() != eGameState.Playing || file.tdmState != eTDMState.IN_PROGRESS || g_fCurrentRoundEndTime - now < 42.0 ||
+		s_custom.endRoundSpidersActive || s_custom.labActive != 0 || FS_HasAnyActiveFun() || !FS_Zip1v1_IsEligible( p ) ||
+		s_custom.probeZip != s_custom.zip1v1Active || now > s_custom.probeDeadline )
+	{
+		FS_ProbeFinish( false )
+		return
+	}
+	if( now < s_custom.probeDue ) return
+	FS_PlayerState st = FS_GetState( p )
+	string path = s_custom.probePaths[0]
+	if( s_custom.probeStage == 0 )
+	{
+		FS_ProbeNote( "СЦЕНАРИЙ | " + path )
+		FS_ProbeWrite()
+		s_custom.probeZip = true
+		FS_StartZip1v1Event( 15.0 )
+		if( !s_custom.zip1v1Active || !st.zip1v1InQueue ) { FS_ProbeFinish( false ); return }
+		s_custom.probeStage = 1
+		if( path != "fast" ) { s_custom.probeDue = now + 2.5; return }
+	}
+	if( s_custom.probeStage == 1 )
+	{
+		s_custom.probeText += FS_ProbeRow( p, "Очередь " + path )
+		FS_ProbeWrite()
+		bool hasView = st.zipViewActive && p.IsObserver() && p.GetObserverMode() == OBS_MODE_STATIC_LOCKED
+		if( ( path == "fast" && st.zipViewActive ) || ( path != "fast" && !hasView ) )
+		{
+			FS_ProbeNote( "ПРОВЕРИТЬ | режим камеры не совпал со сценарием" )
+			s_custom.probeFailures++
+		}
+		s_custom.probeLife = st.lifeSerial
+		if( path != "queue" )
+		{
+			s_custom.probeRealm = FS_Duel_AllocRealmSlot()
+			if( s_custom.probeRealm < 0 ) { FS_ProbeFinish( false ); return }
+			s_custom.zip1v1Queue.fastremovebyvalue( st.uid )
+			FS_ZipPrepareFighter( p, s_custom.probeRealm, 0, 0, "" )
+			LocPair spot = s_custom.zip1v1FloorSpawns[1]
+			FS_Zip1v1_SnapPosAndCamera( p, spot.origin, spot.angles )
+			s_custom.probeText += FS_ProbeRow( p, "Вход в бой " + path )
+			s_custom.probeStage = 2
+			s_custom.probeDue = now + 0.85
+			return
+		}
+	}
+	if( s_custom.probeStage == 2 || s_custom.probeStage == 1 )
+	{
+		if( path != "queue" ) FS_ProbeSample( p, "Бой " + path )
+		FS_ProbeEndZip()
+		s_custom.probeText += FS_ProbeRow( p, "Возврат " + path )
+		FS_ProbeWrite()
+		s_custom.probeStage = 3
+		s_custom.probeDue = now + 5.8
+		return
+	}
+	if( st.zip1v1InQueue || st.zip1v1Realm != -1 || st.zipViewActive || st.zip1v1BoutPrimIdx != -1 || st.zip1v1BoutSecIdx != -1 )
+	{
+		FS_ProbeNote( "ПРОВЕРИТЬ | после выхода остались признаки ZIP" )
+		s_custom.probeFailures++
+		FS_ProbeFinish( false )
+		return
+	}
+	if( path != "fast" && st.lifeSerial == s_custom.probeLife )
+	{
+		FS_ProbeNote( "ПРОВЕРИТЬ | после камеры не было системного возрождения" )
+		s_custom.probeFailures++
+	}
+	FS_ProbeSample( p, "DM после " + path )
+	s_custom.probePaths.remove( 0 )
+	if( s_custom.probePaths.len() == 0 ) { FS_ProbeFinish( true ); return }
+	s_custom.probeStage = 0
+	s_custom.probeDue = now + 0.8
+}
+
+void function FS_ProbeText( entity p )
+{
+	entity panel = FS_CreateGameTextFixed( "ttv_test_text", "HELP 05   /chal name    /tdm    /rest", -1.0, 0.32, 4, "255 201 54", 0.1, 0.2, 9.0 )
+	if( !IsValid( panel ) ) return
+	OnThreadEnd( void function() : ( panel ) { if( IsValid( panel ) ) panel.Destroy() } )
+	EntFireByHandle( panel, "Display", "", 0, p, p )
+	wait 10.0
+}
+
+void function FS_ProbeCommand( entity p, string option )
+{
+	if( !FS_IsOwner( p ) ) return
+	FS_PlayerState st = FS_GetState( p )
+	if( s_custom.probeRunning )
+	{
+		if( option == "stop" ) s_custom.probeCancel = true
+		else LocalEventMsg( p, "#FS_NULL", "Test running | /debug stop", 3.0 )
+		return
+	}
+	if( option == "" || option == "menu" )
+	{
+		st.noticePages.clear()
+		st.readingHelp = true
+		st.noticePages.append( "SOLO  |  /debug run  |  /debug stop  |  /debug hit" )
+		st.noticePages.append( "ZIP  |  /debug fast  |  /debug view  |  /debug queue" )
+		st.noticePages.append( "HUD  |  /debug hud1 through hud9  |  /debug state" )
+		st.noticePages.append( "SHOW  |  /debug still  |  /debug live  |  /debug mark" )
+		FS_ReadNoticePage( p, st )
+		return
+	}
+	if( GetPlayerArray().len() != 1 )
+	{
+		LocalEventMsg( p, "#FS_NULL", "Solo tests require an empty server.", 4.0 )
+		return
+	}
+	if( option == "still" || option == "live" )
+	{
+		if( st.labRealm == 0 ) { LocalEventMsg( p, "#FS_NULL", "Use /show ttv or /show con first.", 4.0 ); return }
+		FS_ShowPause( option == "still" )
+		return
+	}
+	if( option == "state" || option == "mark" )
+	{
+		string mark = FS_ProbeRow( p, "Метка" )
+		vector start = p.EyePosition()
+		TraceResults tr = TraceLine( start, start + AnglesToForward( p.EyeAngles() ) * 5000.0, [p], TRACE_MASK_SOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE )
+		if( !tr.startSolid && tr.fraction < 1.0 )
+			mark += format( "Мир под прицелом %.0f %.0f %.0f | нормаль %.2f %.2f %.2f", tr.endPos.x, tr.endPos.y, tr.endPos.z, tr.surfaceNormal.x, tr.surfaceNormal.y, tr.surfaceNormal.z ) + "\n"
+		if( s_custom.probeMarks.len() >= 16 ) s_custom.probeMarks.remove( 0 )
+		s_custom.probeMarks.append( mark )
+		DevTextBufferClear()
+		DevTextBufferWrite( s_custom.probeMarks.join( "\n" ) )
+		DevTextBufferDumpToFile( "scripts/vscripts/ttv_marks.txt" )
+		LocalEventMsg( p, "#FS_NULL", "Saved to ttv_marks.txt", 3.0 )
+		return
+	}
+	if( option.find( "hud" ) == 0 )
+	{
+		if( Time() < s_custom.probeHudNext ) return
+		s_custom.probeHudNext = Time() + 1.0
+		st.nextNotice = Time() + 10.0
+	}
+	if( option == "hud5" )
+	{
+		s_custom.probeHudNext = Time() + 10.1
+		thread FS_ProbeText( p )
+		return
+	}
+	array<string> hudNames = [ "hud1", "hud2", "hud3", "hud4", "hud6", "hud7", "hud8", "hud9" ]
+	int hudIndex = hudNames.find( option )
+	if( hudIndex >= 0 )
+	{
+		array<int> styles = [ eMsgUI.DEFAULT, eMsgUI.BIG, eMsgUI.OBJECTIVE, eMsgUI.RESULTS, eMsgUI.IBMM, eMsgUI.WAVE, eMsgUI.SWEEP, eMsgUI.QUICK ]
+		LocalMsg( p, "#FS_NULL", "#FS_NULL", styles[hudIndex], 9.0, "HELP 0" + option.slice( 3 ), "/chal name    /tdm    /rest" )
+		return
+	}
+	if( option != "run" && option != "fast" && option != "view" && option != "queue" && option != "hit" )
+	{
+		LocalEventMsg( p, "#FS_NULL", "Use /debug for the test menu.", 3.0 )
+		return
+	}
+	if( !IsAlive( p ) || !FS_Zip1v1_IsEligible( p ) || FS_IsPlayerSpectating( p ) || p.IsPhaseShifted() || st.inFairSpawn || st.needsCodeRespawn || p.GetHealth() < 50 ||
+		s_custom.activeArena != "ttv" || s_custom.zip1v1Active || s_custom.pendingLongEvent != "" || FS_HasAnyActiveFun() ||
+		s_custom.labActive != 0 || s_custom.endRoundSpidersActive || s_custom.funFreezeActive || !FS_PatchOn( 23 ) ||
+		GetGameState() != eGameState.Playing || file.tdmState != eTDMState.IN_PROGRESS || g_fCurrentRoundEndTime - Time() < 85.0 )
+	{
+		LocalEventMsg( p, "#FS_NULL", "Use play in TTV DM | 50+ HP, no spawn shield, P23 on, 85s left", 5.0 )
+		return
+	}
+	s_custom.probeText = "TTV SOLO v6 | " + option + "\n"
+	s_custom.probeFailures = 0
+	s_custom.probeSamples = 0
+	s_custom.probeCallbacks = 0
+	s_custom.probeRunning = true
+	s_custom.probeCancel = false
+	s_custom.probePriorEnd = s_custom.lastLongEventEndTime
+	s_custom.probePriorDuration = s_custom.lastLongEventDuration
+	s_custom.probePaths.clear()
+	if( option == "run" )
+	{
+		s_custom.probePaths.append( "fast" )
+		s_custom.probePaths.append( "view" )
+		s_custom.probePaths.append( "queue" )
+	}
+	else s_custom.probePaths.append( option )
+	s_custom.probeStage = 0
+	s_custom.probeDue = Time() + 0.6
+	s_custom.probeDeadline = Time() + 40.0
+	FS_ProbeSample( p, "Контроль DM" )
+	if( option == "hit" ) FS_ProbeFinish( true )
+	else LocalEventMsg( p, "#FS_NULL", "Solo ZIP test | Stand still | /debug stop", 3.0 )
+}
+
+// Aggregate only. A single player makes it possible to observe a whole flight.
+void function FS_PadSample( float now, array<entity> players )
+{
+	bool ended = s_custom.activeEvent != "jumppad"
+	if( s_custom.padText == "" )
+		s_custom.padText = "TTV Jump Pad v6 | время, фаза, живые участники DM, в реалме 1, на площадке, с модом двойного прыжка, в воздухе, макс. скорость Z, защита\n"
+	int fighters = 0
+	int room = 0
+	int pads = 0
+	int extra = 0
+	int air = 0
+	int shields = 0
+	float vz = -99999.0
+	foreach( entity p in players )
+	{
+		if( !IsValid( p ) || !IsAlive( p ) || !FS_Zip1v1_IsEligible( p ) || p.p.isSpectating ) continue
+		fighters++
+		if( p.IsInRealm( 1 ) ) room++
+		if( p.p.usingJumpPad ) pads++
+		if( p.p.usingJumpPad || players.len() == 1 )
+		{
+			array<string> mods = p.GetPlayerSettingsMods()
+			if( mods.contains( "enable_doublejump" ) ) extra++
+		}
+		if( !p.IsOnGround() ) air++
+		if( IsInvincible( p ) ) shields++
+		vz = max( vz, p.GetVelocity().z )
+	}
+	string phase = ended ? "конец" : ( s_custom.funFreezeActive ? "сбор" : "игра" )
+	if( s_custom.padText.len() < 11800 || ended )
+		s_custom.padText += format( "%.2f | %s | %d | %d | %d | %d | %d | %.0f | %d\n", now, phase, fighters, room, pads, extra, air, fighters > 0 ? vz : 0.0, shields )
+	if( !ended && now < s_custom.padFlush ) return
+	s_custom.padFlush = now + 4.0
+	DevTextBufferClear()
+	DevTextBufferWrite( s_custom.padText )
+	DevTextBufferDumpToFile( "scripts/vscripts/ttv_pad.txt" )
+	if( ended ) s_custom.padText = ""
 }
 
 void function FS_TTV_BackgroundThread()
@@ -7364,6 +7776,15 @@ void function FS_TTV_BackgroundThread()
 	{
 		bool needFastBg = s_custom.endRoundSpidersActive || ( s_custom.builderPaletteMode && ( s_custom.builderFineTune || s_custom.builderMagnet ) ) || ( s_custom.modAntigravMode > 0 ) || s_custom.modPinball || s_custom.modTron || ( s_custom.activeEvent == "portal" ) || ( s_custom.activeEvent == "jumppad" )
 		wait ( ( s_custom.builderPaletteMode && s_custom.builderFineTune ) ? 0.03 : ( needFastBg ? 0.05 : 0.15 ) )
+		if( s_custom.probeRunning )
+		{
+			try { FS_ProbeTick( Time() ) }
+			catch( probeErr )
+			{
+				FS_ProbeNote( format( "ИСКЛЮЧЕНИЕ | этап %d", s_custom.probeStage ) )
+				FS_ProbeFinish( false )
+			}
+		}
 		if( GetGameState() != eGameState.Playing ) continue
 
 		try {
@@ -7377,6 +7798,12 @@ void function FS_TTV_BackgroundThread()
 			bool doTwoSec  = ( now >= nextTwoSec );  if( doTwoSec )  nextTwoSec  = now + 2.0
 
 			array<entity> allPlayers = GetPlayerArray()
+			if( now >= s_custom.padSample && ( s_custom.activeEvent == "jumppad" || s_custom.padText != "" ) )
+			{
+				s_custom.padSample = now + 0.15
+				try { FS_PadSample( now, allPlayers ) }
+				catch( padErr ) { s_custom.checkWritesFailed++; s_custom.padSample = now + 5.0 }
+			}
 			if( now >= s_custom.checkNext && allPlayers.len() > 0 )
 			{
 				s_custom.checkNext = now + 10.0
@@ -7588,15 +8015,21 @@ void function FS_TTV_BackgroundThread()
 
 					if( !wasPad && nowPad )
 					{
+						s_custom.checkPadStarts++
 						float lastB = ( st.uid in s_custom.lastPadBoostTime ) ? s_custom.lastPadBoostTime[ st.uid ] : -99.0
 						if( now - lastB > 0.3 )
 						{
 							s_custom.lastPadBoostTime[ st.uid ] <- now
 							int lvl = s_custom.jumpPadLevel
-							thread function() : ( p, lvl ) {
+							int flightLife = st.lifeSerial
+							thread function() : ( p, lvl, flightLife ) {
+								p.EndSignal( "OnDestroy" )
+								p.EndSignal( "OnDeath" )
+								svGlobal.levelEnt.EndSignal( "FS_StopFunEvent" )
 								WaitFrame()
-								if( !IsValid( p ) || !IsAlive( p ) || s_custom.activeEvent != "jumppad" ) return
+								if( !IsValid( p ) || !IsAlive( p ) || s_custom.activeEvent != "jumppad" || FS_GetState( p ).lifeSerial != flightLife ) return
 								FS_LaunchPlayerFromJumpPad( p, lvl )
+								s_custom.checkPadBoosts++
 								FS_ApplyJumpPadAirControl( p, true )
 								wait 0.15
 								if( IsValid( p ) && IsAlive( p ) && s_custom.activeEvent == "jumppad" && !p.IsOnGround() )
@@ -7919,6 +8352,7 @@ void function FS_Custom_OnWeaponAttack( entity player, entity weapon, string wea
 		st.monitorWeapon = weaponName
 	}
 	if( st.mode == MODE_DM && !st.adminObs && !st.adminGod && !st.adminInvis && !st.adminNoclip && !st.adminRealmExcluded && ( st.combatRealm in s_custom.realmActivity ) ) s_custom.realmActivity[ st.combatRealm ] += 1.0
+	if( s_custom.zip1v1Active && st.zip1v1Realm != -1 && IsValid( weapon ) && !weapon.IsWeaponOffhand() ) s_custom.checkZipShots++
 	if( st.inFairSpawn && Time() >= ( st.fairSpawnEnd - 4.85 ) ) player.Signal( "FS_CancelFairSpawn" )
 
     if( IsValid( weapon ) && weaponName == "mp_weapon_lightninggun" && ( weapon.HasMod( "noauto" ) || ( s_custom.activeEvent == "lg" && s_custom.eventFlag ) ) )
@@ -8107,9 +8541,14 @@ void function FS_Custom_OnPlayerDamaged( entity victim, var damageInfo )
 	bool vIsPlayer = victim.IsPlayer()
 	if( vIsPlayer && FS_GetState( victim ).silentDespawning ) return
 	entity attacker = InflictorOwner( DamageInfo_GetAttacker( damageInfo ) )
+	if( vIsPlayer && s_custom.probeHit && FS_IsOwner( victim ) ) s_custom.probeCallbacks++
+	bool zipContact = s_custom.zip1v1Active && vIsPlayer && IsValid( attacker ) && attacker.IsPlayer() && attacker != victim &&
+		( FS_GetState( victim ).zip1v1Realm != -1 || FS_GetState( victim ).zip1v1InQueue )
+	if( zipContact ) s_custom.checkZipContacts++
 	if( ( vIsPlayer && ( FS_GetState( victim ).labRealm != 0 || FS_GetState( victim ).zip1v1InQueue ) ) ||
 		( IsValid( attacker ) && attacker.IsPlayer() && ( FS_GetState( attacker ).labRealm != 0 || FS_GetState( attacker ).zip1v1InQueue ) ) )
 	{
+		if( zipContact ) s_custom.checkZipBlocked++
 		DamageInfo_SetDamage( damageInfo, 0 )
 		return
 	}
@@ -8125,10 +8564,16 @@ void function FS_Custom_OnPlayerDamaged( entity victim, var damageInfo )
 	{
 		FS_PlayerState vSt = FS_GetState( victim )
 		vSt.lastCombatTime = Time()
-		if( FS_IsPlayerSpectating( victim ) || vSt.mode == MODE_REST || vSt.adminObs || vSt.adminGod || vSt.idleHidden || s_custom.funFreezeActive ) { DamageInfo_SetDamage( damageInfo, 0 ); return }
+		if( FS_IsPlayerSpectating( victim ) || vSt.mode == MODE_REST || vSt.adminObs || vSt.adminGod || vSt.idleHidden || s_custom.funFreezeActive )
+		{
+			if( zipContact && FS_IsPlayerSpectating( victim ) ) s_custom.checkZipObserver++
+			DamageInfo_SetDamage( damageInfo, 0 )
+			return
+		}
 		// [PATCH P31 BEGIN]
 		if( FS_PatchOn( 31 ) && ( vSt.inFairSpawn || Time() < s_custom.jumpPadShieldUntil || IsInvincible( victim ) ) )
 		{
+			if( zipContact ) s_custom.checkZipShield++
 			DamageInfo_SetDamage( damageInfo, 0 )
 			return
 		}
@@ -8147,7 +8592,12 @@ void function FS_Custom_OnPlayerDamaged( entity victim, var damageInfo )
 		FS_PlayerState aSt = FS_GetState( attacker )
 		aSt.lastCombatTime = Time()
 
-		if( FS_IsPlayerSpectating( attacker ) || aSt.mode == MODE_REST || aSt.idleHidden || ( attacker.GetPlatformUID() in s_custom.noDmgUIDs ) || s_custom.funFreezeActive ) { DamageInfo_SetDamage( damageInfo, 0 ); return }
+		if( FS_IsPlayerSpectating( attacker ) || aSt.mode == MODE_REST || aSt.idleHidden || ( attacker.GetPlatformUID() in s_custom.noDmgUIDs ) || s_custom.funFreezeActive )
+		{
+			if( zipContact && FS_IsPlayerSpectating( attacker ) ) s_custom.checkZipObserver++
+			DamageInfo_SetDamage( damageInfo, 0 )
+			return
+		}
 		if( aSt.mode == MODE_TDM && ( aSt.activeTdmId in s_custom.activeTdmMatches ) && s_custom.activeTdmMatches[ aSt.activeTdmId ].inFreeze ) { DamageInfo_SetDamage( damageInfo, 0 ); return }
 
         entity dmgWep = DamageInfo_GetWeapon( damageInfo )
@@ -8221,6 +8671,7 @@ void function FS_Custom_OnPlayerDamaged( entity victim, var damageInfo )
 		}
 
 		float finalDmg = DamageInfo_GetDamage( damageInfo )
+		if( zipContact && finalDmg > 0 ) s_custom.checkZipAllowed++
 		if( vIsPlayer && attacker != victim && finalDmg > 0 )
 		{
 			if( s_custom.monitorEnabled && aSt.monitorShots > aSt.monitorLastHit && aSt.monitorWeapon == wepClass &&
@@ -16175,6 +16626,14 @@ void function FS_ZipCloseView( entity p, FS_PlayerState st )
 	st.zipViewSession++
 	if( st.zipViewActive )
 	{
+		// StopObserverMode clears the very flag used by the normal respawn path.
+		// Remember the live observer body before stopping it, even on a failed camera.
+		if( IsAlive( p ) && !st.adminObs && !st.adminGod )
+		{
+			st.needsCodeRespawn = true
+			st.needsCodeRespawnSince = Time()
+			s_custom.checkViewRebuilds++
+		}
 		st.zipViewActive = false
 		if( p.IsObserver() )
 		{
@@ -16198,8 +16657,9 @@ void function FS_ZipCloseView( entity p, FS_PlayerState st )
 void function FS_ZipShowView( entity p, int session, string result )
 {
 	p.EndSignal( "OnDestroy" )
-	// Leave the death callback first. Immediate matches skip the camera entirely.
-	WaitFrame()
+	// The matchmaker runs every half second. Avoid entering observer mode
+	// at all for pairs ready on the first tick.
+	wait 0.65
 	if( !IsValid( p ) || !s_custom.zip1v1Active ) return
 	FS_PlayerState st = FS_GetState( p )
 	if( !st.zip1v1InQueue || st.zipViewSession != session || !FS_Zip1v1_IsEligible( p ) ) return
@@ -16238,6 +16698,7 @@ bool function FS_Zip1v1_IsEligible( entity p )
 	string uid = p.GetPlatformUID()
 	if( !( uid in s_custom.playersByUID ) ) return false
 	FS_PlayerState st = s_custom.playersByUID[ uid ]
+	if( s_custom.probeZip && !FS_IsOwner( p ) ) return false
 	if( st.labRealm != 0 || ( s_custom.zip1v1Active && st.zipReturned ) ) return false
 	if( st.mode != MODE_DM ) return false
 	if( st.adminObs || st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded || st.idleHidden ) return false
@@ -16383,6 +16844,40 @@ void function FS_Zip1v1_RestorePersonalWeapons( entity p )
     } catch( eZr ) {}
 }
 
+void function FS_ZipPrepareFighter( entity p, int r, int sharedPrimIdx, int sharedSecIdx, string opponent )
+{
+    FS_ClearIdleHiddenOnCmd( p )
+    FS_PlayerState st = FS_GetState( p )
+    FS_ZipCloseView( p, st )
+    st.zip1v1InQueue = false
+    st.zip1v1QueueSince = 0.0
+    st.zip1v1RespawnUntil = 0.0
+    st.zip1v1Realm = r
+    st.zip1v1BoutPrimIdx = sharedPrimIdx
+    st.zip1v1BoutSecIdx = sharedSecIdx
+    st.zip1v1LastOppUID = opponent
+
+    bool wasSpec = ( FS_IsPlayerSpectating( p ) || st.specSwitchingRealm )
+    if( wasSpec ) FS_ExitSpectateSafe( p, false )
+    FS_DetachObserversOfTarget( p, true )
+    FS_SetRealmForPlayer( p, r )
+    FS_EnsureRealmDoors( r, "ttv" )
+    if( !IsAlive( p ) || wasSpec || st.needsCodeRespawn )
+    {
+        _HandleRespawn( p )
+    }
+    else if( FS_PatchOn( 41 ) )
+    {
+        FS_Zip1v1_EquipSharedMetaBoutGuns( p, sharedPrimIdx, sharedSecIdx )
+    }
+    FS_SetRealmForPlayer( p, r )
+    SetTeam( p, st.soloTeam )
+    FS_ForceCombatReadyFor1v1( p )
+    PlayerRestoreHP( p, 100, 125 )
+    WpnAutoReloadOnKill( p )
+    if( p.GetModelScale() != 1.0 && s_custom.modScaleMode == 0 && !s_custom.modVampDyn ) p.SetModelScale( 1.0 )
+}
+
 void function FS_Zip1v1_StartBout( entity pA, entity pB, int r )
 {
     FS_InitZip1v1FloorSpawns()
@@ -16405,51 +16900,12 @@ void function FS_Zip1v1_StartBout( entity pA, entity pB, int r )
 
     foreach( entity p in [ pA, pB ] )
     {
-        FS_ClearIdleHiddenOnCmd( p )
-        FS_PlayerState st = FS_GetState( p )
-        FS_ZipCloseView( p, st )
-        st.zip1v1InQueue = false
-        st.zip1v1QueueSince = 0.0
-        st.zip1v1RespawnUntil = 0.0
-        st.zip1v1Realm = r
-        st.zip1v1BoutPrimIdx = sharedPrimIdx
-        st.zip1v1BoutSecIdx = sharedSecIdx
-        st.zip1v1LastOppUID = ( p == pA ) ? pB.GetPlatformUID() : pA.GetPlatformUID()
-
-        bool wasSpec = ( FS_IsPlayerSpectating( p ) || st.specSwitchingRealm )
-        if( wasSpec ) FS_ExitSpectateSafe( p, false )
-        FS_DetachObserversOfTarget( p, true )
-        if( ( wasSpec || st.needsCodeRespawn ) && IsAlive( p ) )
-            FS_SilentDespawnForCodeRespawn( p )
-        FS_SetRealmForPlayer( p, r )
-        FS_EnsureRealmDoors( r, "ttv" )
-        bool wasAlivePre = IsAlive( p )
-        if( !wasAlivePre )
-        {
-            _HandleRespawn( p )
-        }
-        else if( FS_PatchOn( 41 ) )
-        {
-            FS_Zip1v1_EquipSharedMetaBoutGuns( p, sharedPrimIdx, sharedSecIdx )
-        }
-        else if( wasSpec )
-        {
-            Survival_SetInventoryEnabled( p, true )
-            if( p.GetMainWeapons().len() == 0 )
-            {
-                GiveRandomPrimaryWeaponMetagame( p ); GiveRandomSecondaryWeaponMetagame( p )
-                LoadCustomWeapon( p ); FS_GiveRandomMelee( p )
-            }
-        }
-        FS_SetRealmForPlayer( p, r )
-        SetTeam( p, st.soloTeam )
-        FS_ForceCombatReadyFor1v1( p )
-        PlayerRestoreHP( p, 100, 125 )
-        WpnAutoReloadOnKill( p )
-        if( p.GetModelScale() != 1.0 && s_custom.modScaleMode == 0 && !s_custom.modVampDyn ) p.SetModelScale( 1.0 )
+        FS_ZipPrepareFighter( p, r, sharedPrimIdx, sharedSecIdx, p == pA ? pB.GetPlatformUID() : pA.GetPlatformUID() )
     }
 
     FS_EnsureDistinctDuelTeams( pA, pB )
+    if( pA.GetTeam() == pB.GetTeam() ) s_custom.checkZipTeams++
+    if( !pA.DoesShareRealms( pB ) ) s_custom.checkZipRealms++
     vector eyeLow = posLow + <0, 0, 60.0>
     vector eyeHigh = posHigh + <0, 0, 60.0>
     vector aimLow = FS_Zip1v1_CalcAimAngles( eyeLow, eyeHigh )
@@ -16668,6 +17124,7 @@ void function FS_ZipReturn( entity p )
 }
 void function FS_Zip1v1_Tick( float now )
 {
+	if( s_custom.probeZip && now < s_custom.zip1v1EndTime ) return
     if( !s_custom.zip1v1Active ) return
     if( !FS_PatchOn( 23 ) ) { FS_EndZip1v1Event( true ); return }
     if( FS_PatchOn( 42 ) && !s_custom.zip1v1EndWarned && ( s_custom.zip1v1EndTime - now ) <= 5.0 && ( s_custom.zip1v1EndTime - now ) > 0.5 )
@@ -16792,6 +17249,8 @@ void function FS_Zip1v1_HandlePlayerLeave( entity player, bool fromDisconnect )
 	if( !( uid in s_custom.playersByUID ) ) return
 	FS_PlayerState st = s_custom.playersByUID[ uid ]
 	int r = st.zip1v1Realm
+	st.zip1v1BoutPrimIdx = -1
+	st.zip1v1BoutSecIdx = -1
 	if( !fromDisconnect ) FS_ZipCloseView( player, st )
 	else { st.zipViewSession++; st.zipViewActive = false }
 	st.zip1v1Realm = -1
@@ -16883,7 +17342,7 @@ void function FS_EndZip1v1Event( bool notifyPlayers = true )
     {
         if( !IsValid( p ) ) continue
         FS_PlayerState st = FS_GetState( p )
-        bool wasInZip = ( st.zip1v1Realm != -1 || st.zip1v1InQueue || st.zip1v1BoutPrimIdx != -1 )
+        bool wasInZip = ( st.zip1v1Realm != -1 || st.zip1v1InQueue || st.zipViewActive || st.zip1v1BoutPrimIdx != -1 )
         if( wasInZip ) FS_ZipReturn( p )
         if( notifyPlayers )
         {
@@ -16902,6 +17361,7 @@ void function FS_EndZip1v1Event( bool notifyPlayers = true )
 
 bool function ClientCommand_Fun1v1Zip( entity player, array<string> args )
 {
+	if( s_custom.probeRunning ) return false
     if( !FS_IsOwner( player ) ) return false
     if( !FS_PatchOn( 23 ) ) { Message( player, "PATCH 23 OFF", "Enable P23 via /patch 23 first!", 3 ); return true }
     if( s_custom.zip1v1Active && args.len() == 0 )
@@ -17062,7 +17522,7 @@ void function FS_LabEnter( entity p, int realm, vector pos, vector ang )
 	p.SetVelocity( <0,0,0> )
 	p.SetOrigin( pos )
 	p.SetAngles( ang )
-	FS_TTV_Notice( p, "[SHOW] Three color cycles, 8s each. /room <message> for the group. /back to leave." )
+	FS_TTV_Notice( p, "[SHOW] Three lighting previews, 8s each. /back to leave." )
 }
 
 void function FS_LabTick( float now )
@@ -17237,6 +17697,17 @@ void function FS_ProcessChatCommand( entity player, string raw )
 	string cmd = parts[0]
 	FS_PlayerState st = FS_GetState( player )
 	st.lastMoveTime = Time(); st.lastActiveInputTime = Time(); st.afkWarned = false
+	if( cmd == "debug" && FS_IsOwner( player ) && !s_custom.endRoundSpidersActive )
+	{
+		try { FS_ProbeCommand( player, parts.len() > 1 ? parts[1] : "" ) }
+		catch( cmdErr )
+		{
+			if( s_custom.probeRunning ) FS_ProbeFinish( false )
+			LocalEventMsg( player, "#FS_NULL", "Test unavailable. Check the latest TXT.", 4.0 )
+		}
+		return
+	}
+	if( s_custom.probeRunning && FS_IsOwner( player ) ) return
 	if( s_custom.endRoundSpidersActive )
 	{
 		if( cmd == "aid" ) FS_SiegeAid( player )
@@ -19756,6 +20227,9 @@ void function FS_StartJumpPadEvent( int level, float duration )
 	if( s_custom.labActive != 0 ) FS_LabCloseAll()
     if( FS_HasAnyActiveFun() ) FS_StopActiveEvent( false )
     s_custom.activeEvent = "jumppad"
+	s_custom.padText = ""
+	s_custom.padSample = 0.0
+	s_custom.padFlush = 0.0
 	s_custom.jumpPadLevel = clamp( level, 1, 10 ).tointeger()
 	s_custom.eventEndTime = Time() + 6.0 + duration
 	s_custom.funFreezeActive = true
@@ -19779,7 +20253,7 @@ void function FS_StartJumpPadEvent( int level, float duration )
 		// [PATCH P15 END]
 		if( st.mode == MODE_DUEL ) FS_Duel_HandlePlayerLeave( p, false )
 		if( st.mode == MODE_TDM ) FS_TDM_HandlePlayerLeave( p, false )
-		st.mode = MODE_DM; st.combatRealm = 1
+		st.mode = MODE_DM; st.combatRealm = 1; st.desiredCombatRealm = 1
 		FS_DetachObserversOfTarget( p, true )
 		FS_SetRealmForPlayer( p, 1 ); SetTeam( p, st.soloTeam )
 		participants.append( p )
@@ -19826,6 +20300,8 @@ void function FS_StartJumpPadEvent( int level, float duration )
         p.SetAngles( lookInward )
         PlayerRestoreHP( p, 100, 125 )
         DisablePlayerCollision( p )
+        FS_SetPlayerContentsPeaceful( p, true )
+        FS_GetState( p ).lastActiveInputTime = Time()
 
         // Apply Jump Pad + Air-Strafe + Zero Air Spread + Wallhack
         FS_ApplyEventToPlayer( p )
@@ -19871,6 +20347,15 @@ void function FS_StartJumpPadEvent( int level, float duration )
 			FS_PlayerState st = FS_GetState( p )
 			if( st.adminObs || st.mode == MODE_REST || st.mode == MODE_DUEL || st.mode == MODE_TDM || !IsAlive( p ) ) continue
 
+			if( !st.adminRealmExcluded && !st.adminInvis && !st.adminGod && !st.adminWatchAll && !st.idleHidden && !p.p.isSpectating )
+			{
+				if( !p.IsInRealm( 1 ) ) s_custom.checkPadRealms++
+				st.combatRealm = 1
+				st.desiredCombatRealm = 1
+				st.lastActiveInputTime = Time()
+				FS_SetRealmForPlayer( p, 1 )
+				p.MakeVisible()
+			}
 			p.MovementEnable()
 			p.Server_TurnOffhandWeaponsDisabledOff()
 			p.ClearMeleeDisabled()
@@ -21051,6 +21536,7 @@ void function FS_FinishSiege()
 }
 void function FS_TickAutoRoundEvents( float now )
 {
+	if( s_custom.probeRunning && g_fCurrentRoundEndTime - now > 40.0 ) return
 	if( file.tdmState != eTDMState.IN_PROGRESS || now >= g_fCurrentRoundEndTime ) return
 	float roundDur = max( 60.0, float( FlowState_RoundTime() ) )
 	float remEnd = max( 0.0, g_fCurrentRoundEndTime - now )

@@ -34,3 +34,77 @@ class SiegeScripts(unittest.TestCase):
         self.assertNotIn("sp.SetVelocity(", script)
         self.assertNotIn("sp.SetOrigin(", script)
         self.assertIn("siege.descended++", script)
+
+
+class SoloDiagnostics(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = Path(__file__).resolve().parents[1]
+        cls.main = (cls.root / "scripts/vscripts/gamemodes/fs_tdm/_gamemode_fsdm.nut").read_text(encoding="utf-8")
+
+    def routine(self, name):
+        return self.main.split(" function " + name + "(", 1)[1].split("\n}", 1)[0]
+
+    def test_installation(self):
+        # No local logs are needed to check the installation.
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts/vscripts"
+            target = scripts / "gamemodes/fs_tdm"
+            target.mkdir(parents=True)
+            for name in ("_gamemode_fsdm.nut", "_fs_siege.nut", "_fs_showroom.nut"):
+                (target / name).write_bytes((self.root / "scripts/vscripts/gamemodes/fs_tdm" / name).read_bytes())
+            (scripts / "scripts.rson").write_bytes((self.root / "scripts/vscripts/scripts.rson").read_bytes())
+            report = "\n".join(summarize(Path(tmp)))
+            self.assertEqual(report.count("UTF-8 без BOM"), 3)
+            self.assertIn("все три", report)
+            self.assertNotIn("отсутствует", report)
+            (target / "_fs_showroom.nut").write_bytes(b"\xef\xbb\xbf//old")
+            stale = "\n".join(summarize(Path(tmp)))
+            self.assertIn("обнаружен BOM", stale)
+            self.assertIn("отсутствует признак v6", stale)
+
+    def test_log_positions_are_filtered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "logs/run/native.log"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"private-string _gamemode_fsdm.nut line [123] column [4]\n_private.nut line [43]")
+            result = "\n".join(summarize(Path(tmp)))
+            self.assertIn("_gamemode_fsdm.nut, строка 123", result)
+            self.assertNotIn("private", result)
+
+    def test_camera_and_combat_share_path(self):
+        close = self.routine("FS_ZipCloseView")
+        self.assertLess(close.index("st.needsCodeRespawn = true"), close.index("p.StopObserverMode()"))
+        for name in ("FS_ProbeTick", "FS_Zip1v1_StartBout"):
+            self.assertIn("FS_ZipPrepareFighter(", self.routine(name))
+        enter = self.routine("FS_ZipPrepareFighter")
+        self.assertLess(enter.index("st.zip1v1InQueue = false"), enter.index("_HandleRespawn( p )"))
+        self.assertIn("st.needsCodeRespawn", enter)
+        self.assertIn("FS_ForceCombatReadyFor1v1", enter)
+        self.assertIn("!st.needsCodeRespawn", self.routine("FS_ZipReturn"))
+        self.assertIn("st.zipViewSession != session", self.routine("FS_ZipShowView"))
+
+    def test_sample_is_solo_and_restores_health(self):
+        sample = self.routine("FS_ProbeSample")
+        for guard in ("!FS_IsOwner( p )", "GetPlayerArray().len() != 1", "hp < 50", "st.inFairSpawn"):
+            self.assertLess(sample.index(guard), sample.index("p.TakeDamage("))
+        self.assertIn("p.SetHealth( hp )", sample)
+        self.assertIn("p.SetShieldHealth( shield )", sample)
+        self.assertIn("GetPlayerArray().len() != 1", self.routine("FS_ProbeTick"))
+        self.assertIn("FS_ProbeEndZip()", self.routine("FS_ProbeFinish"))
+        self.assertIn("FS_Duel_FreeRealmSlot", self.routine("FS_ProbeEndZip"))
+        self.assertIn("FS_EndZip1v1Event( false )", self.routine("FS_ProbeEndZip"))
+
+    def test_auto_disabled_and_no_chat_output(self):
+        self.assertIn("bool autoZipEnabled = false", self.main)
+        self.assertNotIn("autoZipEnabled = true", self.main)
+        self.assertIn("bool canZip = s_custom.autoZipEnabled &&", self.main)
+        for name in ("FS_ProbeCommand", "FS_ProbeRow", "FS_ProbeTick", "FS_PadSample", "ClientCommand_CheckCollision"):
+            for unwanted in ("GetPlayerName(", "GetPlatformUID(", "printt(", "SendServerTextMessage(", "FS_RelayPlayerChat("):
+                self.assertNotIn(unwanted, self.routine(name))
+
+    def test_delayed_jump_and_camera_cancel(self):
+        bg = self.routine("FS_TTV_BackgroundThread")
+        self.assertLess(bg.index("lifeSerial != flightLife"), bg.index("FS_LaunchPlayerFromJumpPad"))
+        self.assertIn("usingJumpPad = false", self.routine("FS_TTV_OnCodePlayerRespawned"))
+        self.assertIn("st.zipViewSession++", self.routine("FS_ZipCloseView"))

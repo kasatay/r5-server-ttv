@@ -15,17 +15,31 @@ PATTERNS = {
 
 def summarize(root):
     scripts = root / "scripts/vscripts"
-    lines = ["Проверка TTV v5. Локальные файлы и журналы"]
-    for name in ("_gamemode_fsdm.nut", "_fs_siege.nut"):
+    lines = ["Проверка TTV v6. Локальные файлы и журналы"]
+    markers = {
+        "_gamemode_fsdm.nut": b"FS_ProbeCommand",
+        "_fs_siege.nut": b"queen ? 2.60 : 1.55",
+        "_fs_showroom.nut": b"FS_ShowPause",
+    }
+    for name, marker in markers.items():
         try:
             raw = (scripts / "gamemodes/fs_tdm" / name).read_bytes()
             raw.decode("utf-8")
             state = "обнаружен BOM" if raw.startswith(codecs.BOM_UTF8) else "UTF-8 без BOM"
-            if b"FS_SiegeStatus" not in raw:
-                state += ", отсутствует признак v5"
+            if marker not in raw:
+                state += ", отсутствует признак v6"
         except (OSError, UnicodeError):
             state = "не удалось прочитать в UTF-8"
         lines.append(f"{name} — {state}")
+    try:
+        manifest = (scripts / "scripts.rson").read_text(encoding="utf-8-sig")
+        entries = ["gamemodes/fs_tdm/" + name for name in markers]
+        registered = all(manifest.count(entry) == 1 and
+                         manifest.split(entry, 1)[0].rsplit("When:", 1)[-1].lstrip().startswith('"SERVER"')
+                         for entry in entries)
+        lines.append("Серверные модули в scripts.rson — " + ("все три" if registered else "проверь регистрацию"))
+    except (OSError, UnicodeError):
+        lines.append("Не удалось прочитать scripts.rson")
     graph = root / "maps/graphs/mp_rr_desertlands_holiday.ain"
     lines.append("Отдельный граф holiday в platform — " + ("есть" if graph.is_file() else "не найден, архивы не проверялись"))
     files = []
@@ -39,6 +53,7 @@ def summarize(root):
         return lines + ["В logs/<папка> журналы не найдены. Состояние навигации неизвестно."]
     latest = max(files)[1].parent
     counts = dict.fromkeys(PATTERNS, 0)
+    locations = set()
     scanned = 0
     selected = [p for _, p in sorted(files, reverse=True) if p.parent == latest][:24]
     for path in selected:
@@ -49,11 +64,17 @@ def summarize(root):
         except OSError:
             continue
         scanned += 1
+        for match in re.finditer(rb"(_[a-z_]+\.nut)\s+line\s+\[(\d{1,6})\]", data, re.I):
+            module = match[1].decode("ascii").lower()
+            if module in markers and len(locations) < 20:
+                locations.add((module, int(match[2])))
         for label, pattern in PATTERNS.items():
             counts[label] += len(re.findall(pattern, data, re.I))
     lines.append(f"Последняя активная папка. Прочитано {scanned} из {len(selected)} выбранных файлов, до 1 МиБ с конца каждого.")
     if scanned:
         lines.extend(f"{label} — {count}" for label, count in counts.items())
+    for module, number in sorted(locations):
+        lines.append(f"Упоминание в журнале — {module}, строка {number}")
     lines.append("Счётчики обозначают совпадения в доступных фрагментах. Ноль не исключает проблему.")
     return lines
 

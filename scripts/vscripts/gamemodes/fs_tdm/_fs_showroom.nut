@@ -1,6 +1,7 @@
 // Temporary props for owner-led previews. No scene records, world lights or colliders.
 global function FS_ShowBuild
 global function FS_ShowFrame
+global function FS_ShowPause
 global function FS_ShowClear
 
 struct
@@ -9,6 +10,7 @@ struct
 	int realm = 0
 	float started = 0.0
 	int phase = -1
+	bool paused = false
 } gallery
 
 void function FS_ShowClear()
@@ -18,6 +20,7 @@ void function FS_ShowClear()
 	gallery.props.clear()
 	gallery.realm = 0
 	gallery.phase = -1
+	gallery.paused = false
 }
 
 void function ShowPanel( vector pos, vector ang, float scale )
@@ -84,9 +87,15 @@ bool function FS_ShowBuild( int realm )
 	}
 }
 
+void function FS_ShowPause( bool pause )
+{
+	gallery.paused = pause
+	if( !pause ) gallery.started = Time()
+}
+
 string function FS_ShowFrame( float now )
 {
-	if( gallery.realm == 0 ) return ""
+	if( gallery.realm == 0 || gallery.paused ) return ""
 	float elapsed = now - gallery.started
 	int phase = int( elapsed / 8.0 ) % 3
 	bool changed = phase != gallery.phase

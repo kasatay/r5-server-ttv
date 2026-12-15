@@ -33,3 +33,4 @@
 /scripts/vscripts/chat_log_*.txt
 !/tools/ttv_check.py
 !/tools/test_ttv_check.py
+!/tools/ttv_debug.html
