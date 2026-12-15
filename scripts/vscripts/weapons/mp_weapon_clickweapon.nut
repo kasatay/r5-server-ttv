@@ -45,7 +45,7 @@ global function Clickweapon_Init
 const asset THE_BEST_ASSET_IN_THE_GAME 	= $"P_tesla_trap_link_CP"
 const asset EXP_ASSET = $"P_plasma_exp_SM"
 const asset RAIL_JUMP_ASSET = $"P_plasma_exp_SM"
-const float LG_SINGLE_FIRE_DEBOUNCE = 0.6 //Increased fire rate
+const float LG_SINGLE_FIRE_DEBOUNCE = 0.111111 //Locked to max 9 CPS (1.0 / 9.0)
 const float LG_DRAG_TIME			= 0.45 //Increased the time the fx is alive  //
 const float LG_MAX_DISTANCE_RAILJUMP_TRACE = 400
 const float LG_RAILJUMP_COOLDOWN = 1.0

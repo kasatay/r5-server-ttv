@@ -1,0 +1,4 @@
+// CROSS-REALM CHAT LOG STARTED: 2026-12-12 11:58:42
+[2026-12-12 11:58:42] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: yooo
+[2026-12-12 11:58:51] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: you can do /allguns now
+[2026-12-12 11:59:40] [Realm:1 | DM] [UID:1015232302150] qeqqeqeqeqe: shoot me

@@ -1,5 +1,27 @@
-logs/
-screenshots/
-*.log
-*.dmp
+# Игнорировать всё по умолчанию
+*
+
+# Разрешить обход подпапок
+!*/
+
+# Включить только скрипты, UI и конфиги R5Reloaded
+!*.nut
+!*.gnut
+!*.rson
+!*.txt
+!*.cfg
+!*.res
+!*.menu
+!*.kv
+!*.json
+!.gitignore
+!AGENTS.md
+
+# Исключить логи, скриншоты, графы карт, картинки и бэкапы
+/logs/
+/screenshots/
+/maps/
+/liveapi/
+/resource/overviews/
+/scripts/vscripts/_zipline_fix_backup/
 *.bak*

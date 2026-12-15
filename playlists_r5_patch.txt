@@ -4110,8 +4110,8 @@ playlists
 				//		TOKENS FOR SERVER HOSTS		//
 				//////////////////////////////////////
 				
-				"MOTD_TEXT" "=== TTV ZIPFIGHT DM  |  QUICK GUIDE ===\n\n  1. CHANGE WEAPONS     Press ESC -> WEAPONS MENU (pick any primary & secondary)\n     Variants: /resetguns (random meta) | /allguns (ALL 34 guns: Kraber, EPG...)\n\n  2. CHANGE ABILITY (Q)     /tac grapple | stim | bubble | mirage\n     Shortcuts: /grapple  |  /stim  |  /bubble  |  /decoy\n\n  3. 1v1 WITH FRIENDS     /chal <name> (invite)  |  /acc (accept)  |  /end (finish duel)\n\n"
-				"MOTD_TEXT_EXTENDED" "MORE CUSTOMIZATION & MODES:\n  4. LEGENDS & SKINS\n     /wraith /octane /pathfinder /lifeline /loba /bloodhound ... (any Legend!)\n     More: /rlegend (random) | /skin (legend) | /wskin (gun) | /bolo /mjolnir /nomelee\n\n  5. 2v2 TDM, SPECTATE & OTHER\n     2v2 TDM: /tdm (queue)  |  /leave (exit)  |  /s (cancel)\n /tdm puts you into auto queue so you dont need to type it every time, to cancel - /s or /tdm again\n     Spectate: ESC -> SPECTATE or /spec  (LMB: Next | RMB: Prev | SPACE: Exit)\n     Other: /rest (Peace Room) | /fight | /active | /top | /stats | /help\n\nBUGS, ISSUES OR CHEATERS? Report via Discord DM -> kasatay"
+				"MOTD_TEXT" "--- TTV ZIPFIGHT DM  |  Bugs/Cheaters -> Discord: kasatay ---\n1v1: /chal <name> /acc /end | /chal const <name> (Construction)\n2v2: /tdm (toggle queue) | PEACE: /rest (toggle) | ESC -> SPECTATE\n\nGUNS: /rguns (meta) | /allguns (all 29, any slot) | ESC -> WEAPONS\n"
+				"MOTD_TEXT_EXTENDED" "TACTICAL: /grapple | /stim | /bubble | /decoy\nHEIRLOOMS: /bolo | /mjolnir | /nomelee | /rmelee\nLEGENDS: /pathfinder | /alllegends | /rlegend (Wraith/LL)\nSKINS: /skin (char) /wskin (gun) | add lock or 0 (random)"
 			
 				"BETA_BUILD_WATERMARK" "R5Reloaded - v2.6.52"
 
@@ -4131,14 +4131,20 @@ playlists
 				"move_speed_modifier"					"1.0"
 				"primary_fire_does_not_block_sprint"	"0"
 				"ads_move_speed_scale"					"0.75"
-				"Mods"
-				{
-					"noauto"
-					{
-						"fire_rate"				"70.0"
-						"move_speed_modifier"	"1.0"
-					}
-				}
+                "Mods"
+                {
+                    "noauto"
+                    {
+                        "fire_rate"                            "9.0"
+                        "damage_near_value"                    "10"
+                        "damage_far_value"                    "10"
+                        "damage_very_far_value"                "10"
+                        "damage_near_value_titanarmor"        "10"
+                        "damage_far_value_titanarmor"        "10"
+                        "damage_very_far_value_titanarmor"    "10"
+                        "move_speed_modifier"                "1.0"
+                    }
+                }
 			}
 		}
 		"mp_ability_3dash"

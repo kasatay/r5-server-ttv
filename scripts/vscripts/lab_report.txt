@@ -1,0 +1,952 @@
+[t=2061.95] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2066.15] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=1.0
+[t=2067.15] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=13.0
+[t=2068.15] [STIM_OFF] Remington993 | hp=81 sh=0
+[t=2068.15] [HP_JUMP] Remington993 | hp:78->81 (+3) | sh:0->0 | dtKill=60.90 dtAst=21.50 dtCombat=0.35 | stim=0
+[t=2069.55] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2070.15] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2070.35] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2070.75] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2071.55] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2076.90] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=125) | dmg=13.0
+[t=2077.55] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2078.35] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2078.75] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2079.95] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2086.15] [STIM_OFF] Remington993 | hp=100 sh=99
+[t=2087.20] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=76) | dmg=10.0
+[t=2088.95] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2089.15] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2091.95] [STIM_ON] Remington993 | hp=100 sh=99
+[t=2093.10] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=13) | dmg=16.0
+[t=2093.70] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by ShaRkiname (hp=87 sh=0) | dmg=3.0
+[t=2094.60] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=10.0
+[t=2096.55] [HP_JUMP] geetdresserr | hp:52->100 (+48) | sh:0->125 | dtKill=0.25 dtAst=103.80 dtCombat=0.25 | stim=0
+[t=2096.95] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2097.15] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2097.00] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=3 sh=0) | dmg=9.0
+[t=2097.95] [STIM_OFF] Remington993 | hp=100 sh=99
+[t=2097.95] [HP_JUMP] pastag | hp:51->100 (+49) | sh:0->125 | dtKill=0.11 dtAst=129.65 dtCombat=0.11 | stim=0
+[t=2098.35] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2098.55] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2101.55] [STIM_ON] Remington993 | hp=100 sh=99
+[t=2102.25] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=11.0
+[t=2105.10] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=81) | dmg=7.0
+[t=2106.20] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=125) | dmg=16.0
+[t=2106.55] [STIM_ON] pastag | hp=100 sh=125
+[t=2106.75] [STIM_OFF] pastag | hp=100 sh=125
+[t=2107.35] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2107.75] [STIM_OFF] Remington993 | hp=100 sh=0
+[t=2109.35] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2117.55] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=8.0
+[t=2117.95] [STIM_ON] Remington993 | hp=100 sh=0
+[t=2120.35] [HP_JUMP] ShaRkiname | hp:92->100 (+8) | sh:0->125 | dtKill=0.25 dtAst=97.90 dtCombat=0.20 | stim=0
+[t=2121.35] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2122.35] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2125.05] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=125) | dmg=15.0
+[t=2126.75] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=100 sh=30) | dmg=8.0
+[t=2128.35] [STIM_OFF] Remington993 | hp=26 sh=0
+[t=2128.35] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2128.55] [HP_JUMP] Remington993 | hp:26->100 (+74) | sh:0->0 | dtKill=121.30 dtAst=81.90 dtCombat=0.23 | stim=0
+[t=2129.15] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2131.55] [STIM_ON] Remington993 | hp=61 sh=0
+[t=2131.75] [HP_JUMP] Remington993 | hp:61->100 (+39) | sh:0->0 | dtKill=124.50 dtAst=85.10 dtCombat=0.71 | stim=1
+[t=2134.10] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=92) | dmg=4.0
+[t=2134.45] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by Remington993 (hp=90 sh=0) | dmg=2.0
+[t=2135.75] [STIM_ON] pastag | hp=100 sh=125
+[t=2135.95] [HP_JUMP] Remington993 | hp:90->100 (+10) | sh:0->125 | dtKill=0.35 dtAst=89.30 dtCombat=0.35 | stim=1
+[t=2135.95] [STIM_OFF] pastag | hp=100 sh=125
+[t=2136.15] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2136.35] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2137.75] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2141.75] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2147.75] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2149.45] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=118) | dmg=5.0
+[t=2152.95] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2153.15] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2155.45] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=112) | dmg=2.0
+[t=2162.55] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=65) | dmg=7.0
+[t=2163.25] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=37 sh=0) | dmg=4.0
+[t=2164.15] [HP_JUMP] pastag | hp:30->100 (+70) | sh:0->125 | dtKill=0.20 dtAst=44.05 dtCombat=0.20 | stim=0
+[t=2164.55] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2164.75] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2170.40] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=99) | dmg=17.0
+[t=2172.35] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2172.35] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=51 sh=0) | dmg=5.0
+[t=2173.35] [HP_JUMP] pastag | hp:40->100 (+60) | sh:0->125 | dtKill=0.30 dtAst=53.25 dtCombat=0.30 | stim=0
+[t=2173.55] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2173.75] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2178.35] [STIM_OFF] Remington993 | hp=100 sh=87
+[t=2180.40] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=35 sh=0) | dmg=11.0
+[t=2181.75] [HP_JUMP] ShaRkiname | hp:57->100 (+43) | sh:0->125 | dtKill=61.65 dtAst=0.20 dtCombat=0.12 | stim=0
+[t=2182.15] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2182.95] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2186.85] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=31) | dmg=4.0
+[t=2187.55] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2187.55] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=28 sh=0) | dmg=8.0
+[t=2188.15] [HP_JUMP] pastag | hp:92->100 (+8) | sh:0->125 | dtKill=0.30 dtAst=68.05 dtCombat=0.16 | stim=0
+[t=2188.35] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2188.55] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2190.05] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=108) | dmg=13.0
+[t=2191.35] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by pastag (hp=7 sh=0) | dmg=11.0
+[t=2191.95] [HP_JUMP] geetdresserr | hp:89->100 (+11) | sh:0->125 | dtKill=0.40 dtAst=39.50 dtCombat=0.40 | stim=0
+[t=2192.15] [STIM_ON] pastag | hp=100 sh=125
+[t=2192.35] [STIM_OFF] pastag | hp=100 sh=125
+[t=2193.55] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2196.35] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by pastag (hp=100 sh=29) | dmg=11.0
+[t=2196.55] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=69 sh=0) | dmg=3.0
+[t=2197.75] [HP_JUMP] pastag | hp:1->100 (+99) | sh:0->125 | dtKill=0.65 dtAst=77.65 dtCombat=0.65 | stim=0
+[t=2197.95] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2198.55] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2200.25] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=57) | dmg=5.0
+[t=2202.35] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2202.55] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2203.65] === [AUTO-SCAN V2] INSPECTING MAP SKYBOX, CASCADE & COLOR_CORRECTION KEYS ===
+[t=2203.65]   Map color_correction: origin=< 12245.5, 19991.3, 6378.02 > filename='materials/correction/mp_rr_desertlands_hdr.raw_hdr' min=-1.000000 max=-1.000000 weight=1.000000
+[t=2203.65]   Map env_cascade_light keys: color='255 255 255 1' angles='0.000000 0.000000 0.000000' 
+[t=2203.65]   Map sky_camera keys: scale='1000' fogenable='1' fogcolor='16772802 7977983 1056215816 -1092864195' 
+[t=2203.65]   CreateEntity('fog_volume'): FAIL (Failed to create entity 'fog_volume')
+[t=2206.25] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by pastag (hp=100 sh=23) | dmg=8.0
+[t=2206.60] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=54 sh=0) | dmg=16.0
+[t=2207.55] [HP_JUMP] pastag | hp:63->100 (+37) | sh:0->125 | dtKill=0.35 dtAst=87.45 dtCombat=0.09 | stim=0
+[t=2207.75] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2208.15] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2209.30] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=100 sh=111) | dmg=19.0
+[t=2210.55] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2211.50] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=125) | dmg=7.0
+[t=2213.30] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=43 sh=0) | dmg=8.0
+[t=2214.95] [HP_JUMP] ShaRkiname | hp:44->100 (+56) | sh:0->125 | dtKill=94.85 dtAst=0.30 dtCombat=4.70 | stim=0
+[t=2214.95] [HP_JUMP] 400DpiUserWeirdo | hp:19->100 (+81) | sh:0->125 | dtKill=0.30 dtAst=17.85 dtCombat=0.09 | stim=0
+[t=2215.15] [STIM_ON] pastag | hp=100 sh=125
+[t=2215.35] [STIM_OFF] pastag | hp=100 sh=125
+[t=2216.55] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2218.25] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=95) | dmg=25.0
+[t=2219.35] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2219.55] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2219.75] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2223.60] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=3) | dmg=2.0
+[t=2224.30] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by pastag (hp=70 sh=0) | dmg=8.0
+[t=2225.35] [HP_JUMP] geetdresserr | hp:26->100 (+74) | sh:0->125 | dtKill=0.30 dtAst=72.90 dtCombat=0.30 | stim=0
+[t=2225.55] [STIM_OFF] Remington993 | hp=100 sh=97
+[t=2225.75] [STIM_ON] pastag | hp=100 sh=125
+[t=2225.95] [STIM_OFF] pastag | hp=100 sh=125
+[t=2228.55] [STIM_ON] Remington993 | hp=100 sh=97
+[t=2229.55] [SKY3] Testing sky_camera fog + fs_skybox1 + 6 inward purple panels (in_skybox=1) + P_sun_canyonlands
+[t=2229.55]   3a: Spawned fs_skybox1.rmdl (in_skybox=1)
+[t=2229.55]   3b: Spawned 6 purple skybox walls (in_skybox=1) around sky_camera
+[t=2229.55]   3c: Spawned P_sun_canyonlands (in_skybox=1)
+[t=2232.65] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=100 sh=50) | dmg=1.0
+[t=2233.95] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2234.35] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2234.55] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2234.90] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=99) | dmg=2.0
+[t=2236.15] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2236.35] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2243.35] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=3.0
+[t=2244.75] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2245.35] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2249.70] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=34) | dmg=20.0
+[t=2250.15] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by Remington993 (hp=100 sh=125) | dmg=1.0
+[t=2250.55] [HP_JUMP] ShaRkiname | hp:85->100 (+15) | sh:0->125 | dtKill=130.45 dtAst=0.40 dtCombat=0.13 | stim=0
+[t=2250.75] [STIM_ON] pastag | hp=100 sh=125
+[t=2251.00] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by Remington993 (hp=100 sh=125) | dmg=4.0
+[t=2252.75] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2252.95] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2253.60] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=125) | dmg=2.0
+[t=2255.95] [STIM_OFF] pastag | hp=100 sh=125
+[t=2261.55] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2264.00] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by geetdresserr (hp=98 sh=0) | dmg=14.0
+[t=2264.95] [HP_JUMP] geetdresserr | hp:98->100 (+2) | sh:0->125 | dtKill=0.35 dtAst=112.50 dtCombat=0.09 | stim=0
+[t=2265.75] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2266.05] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=4.0
+[t=2266.75] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2267.55] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2267.75] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2270.30] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by Remington993 (hp=100 sh=125) | dmg=1.0
+[t=2271.75] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2271.95] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2272.75] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2274.30] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=41) | dmg=6.0
+[t=2276.15] [STIM_ON] Remington993 | hp=100 sh=0
+[t=2276.15] [HP_JUMP] Remington993 | hp:56->100 (+44) | sh:0->0 | dtKill=94.60 dtAst=4.95 dtCombat=0.90 | stim=1
+[t=2278.55] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=10.0
+[t=2279.15] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2279.75] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2280.15] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2285.15] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=2287.70] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=125) | dmg=2.0
+[t=2289.55] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=2290.80] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=20 sh=0) | dmg=7.0
+[t=2291.55] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2291.95] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2292.35] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2298.35] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2300.95] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2306.95] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2311.75] [STIM_ON] Remington993 | hp=100 sh=30
+[t=2313.40] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=106) | dmg=10.0
+[t=2317.75] [STIM_OFF] Remington993 | hp=100 sh=30
+[t=2320.15] [STIM_ON] Remington993 | hp=100 sh=30
+[t=2326.15] [STIM_OFF] Remington993 | hp=100 sh=30
+[t=2327.50] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=53) | dmg=8.0
+[t=2328.75] [STIM_ON] Remington993 | hp=100 sh=0
+[t=2328.75] [HP_JUMP] Remington993 | hp:92->100 (+8) | sh:0->0 | dtKill=147.20 dtAst=57.55 dtCombat=0.51 | stim=1
+[t=2332.60] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by Remington993 (hp=81 sh=0) | dmg=4.0
+[t=2334.75] [STIM_OFF] Remington993 | hp=100 sh=0
+[t=2334.75] [HP_JUMP] Remington993 | hp:25->100 (+75) | sh:0->0 | dtKill=153.20 dtAst=63.55 dtCombat=0.27 | stim=0
+[t=2335.35] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2335.55] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2336.20] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=9.0
+[t=2337.55] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2338.35] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2339.75] [STIM_ON] Remington993 | hp=100 sh=72
+[t=2341.05] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by pastag (hp=100 sh=106) | dmg=4.0
+[t=2344.35] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2345.00] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=86) | dmg=5.0
+[t=2345.95] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2349.55] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by LonelyStoneyyy (hp=11 sh=0) | dmg=1.0
+[t=2350.35] [HP_JUMP] LonelyStoneyyy | hp:11->100 (+89) | sh:0->125 | dtKill=0.25 dtAst=983.35 dtCombat=0.25 | stim=0
+[t=2350.40] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=100 sh=6) | dmg=3.0
+[t=2350.65] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by ShaRkiname (hp=78 sh=0) | dmg=14.0
+[t=2351.55] [HP_JUMP] pastag | hp:40->100 (+60) | sh:0->125 | dtKill=0.20 dtAst=132.70 dtCombat=0.20 | stim=0
+[t=2351.95] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2351.95] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2352.15] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2353.20] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by pastag (hp=100 sh=104) | dmg=8.0
+[t=2354.55] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2355.15] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2355.15] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2357.80] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=75) | dmg=8.0
+[t=2359.95] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2360.35] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2361.15] [STIM_OFF] Remington993 | hp=100 sh=106
+[t=2365.50] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=100 sh=69) | dmg=12.0
+[t=2368.75] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2368.95] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2369.15] [STIM_ON] Remington993 | hp=100 sh=106
+[t=2375.15] [STIM_OFF] Remington993 | hp=100 sh=106
+[t=2377.55] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=125) | dmg=7.0
+[t=2377.90] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=125) | dmg=23.0
+[t=2379.55] [HP_JUMP] pastag | hp:38->100 (+62) | sh:0->125 | dtKill=0.20 dtAst=11.25 dtCombat=0.20 | stim=0
+[t=2379.95] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2380.15] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2381.35] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2381.40] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=97) | dmg=20.0
+[t=2382.75] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2383.15] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2384.90] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by pastag (hp=100 sh=30) | dmg=4.0
+[t=2385.05] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=96 sh=0) | dmg=8.0
+[t=2386.95] [HP_JUMP] geetdresserr | hp:96->100 (+4) | sh:0->125 | dtKill=0.25 dtAst=35.60 dtCombat=0.25 | stim=0
+[t=2387.35] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2387.35] [STIM_ON] pastag | hp=100 sh=125
+[t=2387.55] [STIM_OFF] pastag | hp=100 sh=125
+[t=2389.75] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2391.70] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=28) | dmg=15.0
+[t=2393.15] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2393.35] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2395.75] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2398.55] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2398.70] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=25) | dmg=11.0
+[t=2400.55] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=2400.75] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=2402.10] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=125) | dmg=1.0
+[t=2403.15] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2403.75] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2404.55] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2406.85] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=24) | dmg=2.0
+[t=2407.15] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=65 sh=0) | dmg=16.0
+[t=2408.35] [HP_JUMP] 400DpiUserWeirdo | hp:21->100 (+79) | sh:0->125 | dtKill=0.20 dtAst=5.75 dtCombat=0.05 | stim=0
+[t=2408.75] [STIM_ON] pastag | hp=100 sh=125
+[t=2408.95] [STIM_OFF] pastag | hp=100 sh=125
+[t=2410.95] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=26) | dmg=8.0
+[t=2411.15] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=85) | dmg=10.0
+[t=2412.00] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=45 sh=0) | dmg=7.0
+[t=2412.35] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2412.75] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2413.15] [HP_JUMP] 400DpiUserWeirdo | hp:45->100 (+55) | sh:0->125 | dtKill=0.20 dtAst=10.55 dtCombat=0.20 | stim=0
+[t=2413.55] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2413.55] [STIM_ON] pastag | hp=100 sh=125
+[t=2413.75] [STIM_OFF] pastag | hp=100 sh=125
+[t=2419.55] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2422.15] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2422.35] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=10.0
+[t=2423.70] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=35) | dmg=9.0
+[t=2423.95] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2424.35] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2424.45] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=31 sh=0) | dmg=10.0
+[t=2426.15] [HP_JUMP] pastag | hp:70->100 (+30) | sh:0->125 | dtKill=0.25 dtAst=44.05 dtCombat=0.25 | stim=0
+[t=2426.35] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2426.55] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2428.15] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2430.55] [STIM_ON] Remington993 | hp=100 sh=30
+[t=2432.85] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=48) | dmg=8.0
+[t=2434.30] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=30) | dmg=1.0
+[t=2434.45] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=99 sh=0) | dmg=15.0
+[t=2436.55] [STIM_OFF] Remington993 | hp=100 sh=30
+[t=2437.15] [STIM_ON] pastag | hp=100 sh=125
+[t=2437.55] [STIM_OFF] pastag | hp=100 sh=125
+[t=2438.30] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=33) | dmg=8.0
+[t=2439.35] [HP_JUMP] ShaRkiname | hp:16->100 (+84) | sh:0->125 | dtKill=125.40 dtAst=0.30 dtCombat=0.12 | stim=0
+[t=2439.75] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2440.15] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2440.85] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=10.0
+[t=2441.35] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=125) | dmg=6.0
+[t=2441.75] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2442.55] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2442.95] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2443.55] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=2443.75] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=2447.75] [STIM_OFF] Remington993 | hp=100 sh=49
+[t=2450.15] [STIM_ON] Remington993 | hp=100 sh=49
+[t=2451.34] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=55) | dmg=12.0
+[t=2451.35] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by Remington993 (hp=100 sh=11) | dmg=25.0
+[t=2451.50] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by geetdresserr (hp=75 sh=0) | dmg=4.0
+[t=2452.50] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=88 sh=0) | dmg=7.0
+[t=2453.35] [HP_JUMP] 400DpiUserWeirdo | hp:88->100 (+12) | sh:0->125 | dtKill=0.30 dtAst=50.75 dtCombat=0.06 | stim=0
+[t=2453.55] [STIM_ON] pastag | hp=100 sh=125
+[t=2453.95] [STIM_OFF] pastag | hp=100 sh=125
+[t=2455.35] [HP_JUMP] geetdresserr | hp:75->100 (+25) | sh:0->125 | dtKill=0.35 dtAst=104.00 dtCombat=0.35 | stim=0
+[t=2456.15] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2456.95] [STIM_ON] Remington993 | hp=100 sh=99
+[t=2457.40] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=29) | dmg=11.0
+[t=2457.40] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=3.0
+[t=2459.25] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=35) | dmg=1.0
+[t=2459.55] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2459.75] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2460.55] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2460.95] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2463.15] [STIM_OFF] Remington993 | hp=100 sh=0
+[t=2463.15] [HP_JUMP] Remington993 | hp:43->100 (+57) | sh:0->0 | dtKill=128.35 dtAst=21.30 dtCombat=0.24 | stim=0
+[t=2470.15] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2470.35] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2471.00] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=16.0
+[t=2471.55] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2471.70] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=4 sh=0) | dmg=3.0
+[t=2473.35] [HP_JUMP] pastag | hp:4->100 (+96) | sh:0->125 | dtKill=0.30 dtAst=91.25 dtCombat=0.11 | stim=0
+[t=2473.55] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2473.95] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2476.45] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by pastag (hp=100 sh=68) | dmg=6.0
+[t=2477.55] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2477.95] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2478.55] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2479.95] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2485.35] [STIM_ON] BROMMZER | hp=100 sh=125
+[t=2485.75] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=7.0
+[t=2485.95] [STIM_OFF] Remington993 | hp=60 sh=0
+[t=2486.15] [HP_JUMP] Remington993 | hp:60->100 (+40) | sh:0->0 | dtKill=8.85 dtAst=13.10 dtCombat=0.40 | stim=0
+[t=2487.35] [STIM_OFF] BROMMZER | hp=100 sh=125
+[t=2488.75] [STIM_ON] Remington993 | hp=100 sh=0
+[t=2491.20] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by Remington993 (hp=100 sh=0) | dmg=85.0
+[t=2494.75] [STIM_OFF] Remington993 | hp=18 sh=0
+[t=2494.95] [HP_JUMP] Remington993 | hp:18->100 (+82) | sh:0->0 | dtKill=17.65 dtAst=21.90 dtCombat=0.30 | stim=0
+[t=2495.20] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=44) | dmg=1.0
+[t=2495.75] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=2496.45] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by BROMMZER (hp=99 sh=0) | dmg=6.0
+[t=2496.75] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=2498.35] [HP_JUMP] 400DpiUserWeirdo | hp:50->100 (+50) | sh:0->125 | dtKill=0.20 dtAst=95.75 dtCombat=0.06 | stim=0
+[t=2498.75] [STIM_ON] BROMMZER | hp=100 sh=125
+[t=2499.15] [STIM_ON] Remington993 | hp=100 sh=61
+[t=2499.15] [STIM_OFF] BROMMZER | hp=100 sh=125
+[t=2501.95] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=100 sh=69) | dmg=11.0
+[t=2502.90] [SKY1] Testing server color_correction entity with 4 built-in .raw_hdr LUTs
+[t=2502.90]   Spawned CC #1: materials/correction/fx_phase_shift.raw_hdr
+[t=2503.35] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2503.75] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2505.15] [STIM_OFF] Remington993 | hp=100 sh=5
+[t=2505.55] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=11.0
+[t=2507.05]   Spawned CC #2: materials/correction/ability_shadow_duel.raw_hdr
+[t=2507.15] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2507.35] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2511.25]   Spawned CC #3: materials/correction/ability_silence.raw_hdr
+[t=2511.55] [STIM_ON] Remington993 | hp=100 sh=48
+[t=2513.90] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=15) | dmg=3.0
+[t=2514.15] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=97 sh=0) | dmg=5.0
+[t=2514.95] [HP_JUMP] pastag | hp:95->100 (+5) | sh:0->125 | dtKill=0.25 dtAst=37.65 dtCombat=0.10 | stim=0
+[t=2515.00] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=18.0
+[t=2515.35] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2515.45]   Spawned CC #4: materials/correction/outside_ring.raw_hdr
+[t=2515.75] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2516.35] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2516.55] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2517.55] [STIM_OFF] Remington993 | hp=100 sh=48
+[t=2517.50] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=79) | dmg=5.0
+[t=2519.55] [STIM_ON] pastag | hp=100 sh=125
+[t=2519.75] [STIM_OFF] pastag | hp=100 sh=125
+[t=2525.75] [STIM_ON] Remington993 | hp=100 sh=25
+[t=2525.80] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=83) | dmg=15.0
+[t=2528.15] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2528.75] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2530.45] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=38) | dmg=7.0
+[t=2531.75] [STIM_OFF] Remington993 | hp=100 sh=25
+[t=2533.45] [SKY1] Testing server color_correction entity with 4 built-in .raw_hdr LUTs
+[t=2533.45]   Spawned CC #1: materials/correction/fx_phase_shift.raw_hdr
+[t=2533.95] [STIM_ON] Remington993 | hp=100 sh=25
+[t=2534.30] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=125) | dmg=4.0
+[t=2535.55] [STIM_ON] pastag | hp=100 sh=125
+[t=2536.50] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=8.0
+[t=2537.65]   Spawned CC #2: materials/correction/ability_shadow_duel.raw_hdr
+[t=2538.40] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by BROMMZER (hp=73 sh=0) | dmg=19.0
+[t=2538.55] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2538.75] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2539.55] [STIM_OFF] pastag | hp=100 sh=125
+[t=2539.75] [HP_JUMP] BROMMZER | hp:57->100 (+43) | sh:0->109 | dtKill=0.35 dtAst=999.00 dtCombat=0.15 | stim=0
+[t=2539.95] [STIM_OFF] Remington993 | hp=100 sh=25
+[t=2539.95] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2540.55] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2541.85]   Spawned CC #3: materials/correction/ability_silence.raw_hdr
+[t=2543.35] [STIM_ON] Remington993 | hp=100 sh=25
+[t=2543.65] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=44) | dmg=3.0
+[t=2544.95] [STIM_ON] BROMMZER | hp=100 sh=125
+[t=2545.15] [STIM_OFF] BROMMZER | hp=100 sh=125
+[t=2546.05]   Spawned CC #4: materials/correction/outside_ring.raw_hdr
+[t=2549.20] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=125) | dmg=3.0
+[t=2549.55] [STIM_OFF] Remington993 | hp=100 sh=0
+[t=2550.80] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by pastag (hp=100 sh=97) | dmg=7.0
+[t=2552.35] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by LonelyStoneyyy (hp=60 sh=0) | dmg=1.0
+[t=2553.35] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by Remington993 (hp=32 sh=0) | dmg=13.0
+[t=2553.55] [HP_JUMP] pastag | hp:92->100 (+8) | sh:0->125 | dtKill=0.30 dtAst=76.25 dtCombat=0.30 | stim=0
+[t=2553.75] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=2553.95] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=2554.55] [HP_JUMP] Remington993 | hp:32->100 (+68) | sh:0->125 | dtKill=0.20 dtAst=35.75 dtCombat=0.20 | stim=0
+[t=2554.95] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2555.15] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2559.40] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=38.0
+[t=2559.65] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by Remington993 (hp=100 sh=125) | dmg=18.0
+[t=2560.95] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2561.95] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=2563.35] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2564.15] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=2566.15] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2569.35] [STIM_OFF] Remington993 | hp=100 sh=23
+[t=2569.25] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=49) | dmg=15.0
+[t=2569.65] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=114) | dmg=3.0
+[t=2573.15] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2573.95] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2574.35] [STIM_ON] Remington993 | hp=100 sh=125
+[t=2575.20] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=49) | dmg=7.0
+[t=2576.95] [STIM_ON] ShaRkiname | hp=100 sh=125
+[t=2577.35] [STIM_OFF] ShaRkiname | hp=100 sh=125
+[t=2577.75] [STIM_ON] 535424vv | hp=100 sh=125
+[t=2580.35] [STIM_OFF] Remington993 | hp=100 sh=125
+[t=2581.55] [STIM_OFF] 535424vv | hp=100 sh=125
+[t=2585.35] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=105) | dmg=9.0
+[t=2586.20] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=13) | dmg=8.0
+[t=2586.30] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=54 sh=0) | dmg=3.0
+[t=2586.55] [STIM_ON] raadiann | hp=100 sh=125
+[t=2587.15] [STIM_ON] 535424vv | hp=100 sh=125
+[t=2587.35] [HP_JUMP] BROMMZER | hp:97->100 (+3) | sh:0->125 | dtKill=0.30 dtAst=25.90 dtCombat=0.30 | stim=0
+[t=2587.35] [STIM_OFF] 535424vv | hp=100 sh=125
+[t=2587.55] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2587.75] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2591.55] [STIM_OFF] raadiann | hp=100 sh=125
+[t=2596.75] [SHIELD_CRACK] victim=raadiann (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=11.0
+[t=2601.25] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by Remington993 (hp=100 sh=125) | dmg=1.0
+[t=2604.70] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 535424vv (hp=100 sh=83) | dmg=3.0
+[t=2604.75] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=112) | dmg=8.0
+[t=2607.75] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by Remington993 (hp=100 sh=125) | dmg=1.0
+[t=2613.45] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=49) | dmg=2.0
+[t=2618.75] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=8.0
+[t=2619.85] [SHIELD_CRACK] victim=raadiann (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=18.0
+[t=2621.80] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by 535424vv (hp=100 sh=92) | dmg=7.0
+[t=2626.50] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=26) | dmg=26.0
+[t=2626.95] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=100 sh=0) | dmg=14.0
+[t=2627.55] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=8.0
+[t=2628.15] [HP_JUMP] pastag | hp:74->100 (+26) | sh:0->125 | dtKill=0.40 dtAst=150.85 dtCombat=0.40 | stim=0
+[t=2631.90] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=50 sh=0) | dmg=7.0
+[t=2633.55] [HP_JUMP] 400DpiUserWeirdo | hp:50->100 (+50) | sh:0->125 | dtKill=0.30 dtAst=89.05 dtCombat=0.06 | stim=0
+[t=2640.25] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=80) | dmg=16.0
+[t=2641.65] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by raadiann (hp=100 sh=18) | dmg=8.0
+[t=2641.95] [SHIELD_CRACK] victim=raadiann (hp=100 sh=0) cracked by pastag (hp=54 sh=0) | dmg=32.0
+[t=2645.05] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=125) | dmg=7.0
+[t=2646.15] [HP_JUMP] pastag | hp:54->100 (+46) | sh:0->125 | dtKill=0.30 dtAst=168.85 dtCombat=0.30 | stim=0
+[t=2649.50] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=125) | dmg=10.0
+[t=2649.70] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by BROMMZER (hp=82 sh=0) | dmg=8.0
+[t=2650.35] [HP_JUMP] ShaRkiname | hp:26->100 (+74) | sh:0->125 | dtKill=0.25 dtAst=77.85 dtCombat=0.25 | stim=0
+[t=2653.75] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by raadiann (hp=100 sh=125) | dmg=15.0
+[t=2657.75] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by Remington993 (hp=100 sh=125) | dmg=15.0
+[t=2658.00] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=8.0
+[t=2658.50] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by pastag (hp=5 sh=0) | dmg=5.0
+[t=2661.20] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=125) | dmg=7.0
+[t=2663.85] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by Remington993 (hp=100 sh=125) | dmg=16.0
+[t=2667.70] [SHIELD_CRACK] victim=raadiann (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=20) | dmg=9.0
+[t=2668.05] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by raadiann (hp=65 sh=0) | dmg=6.0
+[t=2669.55] [HP_JUMP] BROMMZER | hp:81->100 (+19) | sh:0->125 | dtKill=0.30 dtAst=108.10 dtCombat=0.30 | stim=0
+[t=2672.00] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by 535424vv (hp=100 sh=20) | dmg=5.0
+[t=2672.05] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by LonelyStoneyyy (hp=74 sh=0) | dmg=1.0
+[t=2673.35] [HP_JUMP] LonelyStoneyyy | hp:25->100 (+75) | sh:0->125 | dtKill=0.20 dtAst=1306.35 dtCombat=0.20 | stim=0
+[t=2673.45] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=13) | dmg=10.0
+[t=2674.55] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=90 sh=0) | dmg=1.0
+[t=2676.35] [HP_JUMP] geetdresserr | hp:15->100 (+85) | sh:0->125 | dtKill=0.35 dtAst=141.30 dtCombat=0.35 | stim=0
+[t=2679.10] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=40) | dmg=3.0
+[t=2679.40] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by ShaRkiname (hp=100 sh=49) | dmg=11.0
+[t=2680.15] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by pastag (hp=89 sh=0) | dmg=8.0
+[t=2680.35] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by 535424vv (hp=97 sh=0) | dmg=17.0
+[t=2681.30] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by Remington993 (hp=100 sh=52) | dmg=7.0
+[t=2681.40] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=36) | dmg=3.0
+[t=2681.70] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=71 sh=0) | dmg=6.0
+[t=2682.15] [HP_JUMP] pastag | hp:89->100 (+11) | sh:0->125 | dtKill=0.25 dtAst=204.85 dtCombat=0.25 | stim=0
+[t=2682.55] [HP_JUMP] geetdresserr | hp:73->100 (+27) | sh:0->125 | dtKill=0.35 dtAst=147.50 dtCombat=0.35 | stim=0
+[t=2684.75] [HP_JUMP] 535424vv | hp:2->100 (+98) | sh:0->125 | dtKill=0.35 dtAst=999.00 dtCombat=0.35 | stim=0
+[t=2685.40] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=85) | dmg=2.0
+[t=2685.70] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by raadiann (hp=100 sh=76) | dmg=11.0
+[t=2686.35] [SHIELD_CRACK] victim=raadiann (hp=100 sh=0) cracked by BROMMZER (hp=59 sh=0) | dmg=1.0
+[t=2688.55] [HP_JUMP] raadiann | hp:5->100 (+95) | sh:0->125 | dtKill=0.30 dtAst=999.00 dtCombat=0.30 | stim=0
+[t=2692.85] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=7) | dmg=1.0
+[t=2694.70] [SHIELD_CRACK] victim=raadiann (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=25.0
+[t=2697.40] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=55) | dmg=13.0
+[t=2697.85] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by Neviour (hp=100 sh=48) | dmg=2.0
+[t=2700.00] [SHIELD_CRACK] victim=ShaRkiname (hp=100 sh=0) cracked by 535424vv (hp=100 sh=118) | dmg=1.0
+[t=2700.15] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by Book405 (hp=87 sh=0) | dmg=10.0
+[t=2701.55] [HP_JUMP] 400DpiUserWeirdo | hp:14->100 (+86) | sh:0->125 | dtKill=0.35 dtAst=157.05 dtCombat=0.35 | stim=0
+[t=2703.00] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by raadiann (hp=100 sh=125) | dmg=6.0
+[t=2703.15] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by Remington993 (hp=100 sh=111) | dmg=1.0
+[t=2704.05] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by LonelyStoneyyy (hp=64 sh=0) | dmg=1.0
+[t=2704.70] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=13) | dmg=7.0
+[t=2704.95] [HP_JUMP] LonelyStoneyyy | hp:64->100 (+36) | sh:0->125 | dtKill=0.20 dtAst=1337.95 dtCombat=0.20 | stim=0
+[t=2705.00] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by pastag (hp=45 sh=0) | dmg=3.0
+[t=2706.15] [HP_JUMP] pastag | hp:45->100 (+55) | sh:0->125 | dtKill=0.30 dtAst=228.85 dtCombat=0.30 | stim=0
+[t=2707.05] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by CodeZade (hp=35 sh=0) | dmg=7.0
+[t=2710.15] [HP_JUMP] Neviour | hp:82->100 (+18) | sh:0->125 | dtKill=0.40 dtAst=999.00 dtCombat=0.40 | stim=0
+[t=2710.40] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by pastag (hp=100 sh=99) | dmg=7.0
+[t=2714.35] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=1.0
+[t=2716.90] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=37) | dmg=17.0
+[t=2717.15] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by Book405 (hp=83 sh=0) | dmg=7.0
+[t=2718.55] [HP_JUMP] Book405 | hp:28->100 (+72) | sh:0->125 | dtKill=0.40 dtAst=999.00 dtCombat=0.40 | stim=0
+[t=2718.75] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=114) | dmg=12.0
+[t=2722.75] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=44) | dmg=8.0
+[t=2724.50] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by Book405 (hp=100 sh=85) | dmg=8.0
+[t=2724.95] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by raadiann (hp=100 sh=125) | dmg=13.0
+[t=2725.90] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by CodeZade (hp=100 sh=27) | dmg=1.0
+[t=2726.35] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by Remington993 (hp=35 sh=0) | dmg=12.0
+[t=2727.15] [HP_JUMP] Book405 | hp:69->100 (+31) | sh:0->125 | dtKill=0.45 dtAst=999.00 dtCombat=0.45 | stim=0
+[t=2727.30] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by pastag (hp=85 sh=0) | dmg=12.0
+[t=2728.55] [HP_JUMP] pastag | hp:85->100 (+15) | sh:0->125 | dtKill=0.20 dtAst=251.25 dtCombat=0.20 | stim=0
+[t=2728.75] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=8.0
+[t=2731.80] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=8.0
+[t=2731.95] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by Book405 (hp=100 sh=45) | dmg=8.0
+[t=2732.40] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by geetdresserr (hp=16 sh=0) | dmg=15.0
+[t=2733.15] [HP_JUMP] Book405 | hp:65->100 (+35) | sh:0->125 | dtKill=0.45 dtAst=999.00 dtCombat=0.45 | stim=0
+[t=2733.15] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by pastag (hp=100 sh=57) | dmg=3.0
+[t=2733.15] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by BROMMZER (hp=97 sh=0) | dmg=19.0
+[t=2734.35] [HP_JUMP] BROMMZER | hp:61->100 (+39) | sh:0->125 | dtKill=0.35 dtAst=172.90 dtCombat=0.35 | stim=0
+[t=2738.40] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by raadiann (hp=100 sh=68) | dmg=1.0
+[t=2738.45] [SHIELD_CRACK] victim=raadiann (hp=100 sh=0) cracked by 535424vv (hp=99 sh=0) | dmg=8.0
+[t=2740.35] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=106) | dmg=1.0
+[t=2740.75] [HP_JUMP] raadiann | hp:73->100 (+27) | sh:0->125 | dtKill=0.35 dtAst=999.00 dtCombat=0.35 | stim=0
+[t=2742.75] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=73) | dmg=5.0
+[t=2742.90] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by BROMMZER (hp=82 sh=0) | dmg=3.0
+[t=2744.75] [HP_JUMP] BROMMZER | hp:18->100 (+82) | sh:0->125 | dtKill=0.20 dtAst=183.30 dtCombat=0.20 | stim=0
+[t=2745.65] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=8.0
+[t=2750.65] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 535424vv (hp=100 sh=125) | dmg=5.0
+[t=2753.95] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by raadiann (hp=100 sh=125) | dmg=3.0
+[t=2756.50] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=83) | dmg=9.0
+[t=2759.25] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by Book405 (hp=60 sh=0) | dmg=8.0
+[t=2760.75] [SHIELD_CRACK] victim=raadiann (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=91) | dmg=1.0
+[t=2761.45] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=30) | dmg=8.0
+[t=2761.50] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by CodeZade (hp=35 sh=0) | dmg=8.0
+[t=2761.75] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=16.0
+[t=2762.95] [HP_JUMP] Book405 | hp:60->100 (+40) | sh:0->125 | dtKill=0.30 dtAst=999.00 dtCombat=0.30 | stim=0
+[t=2768.15] [HP_JUMP] LonelyStoneyyy | hp:35->100 (+65) | sh:0->125 | dtKill=0.20 dtAst=1401.15 dtCombat=0.07 | stim=0
+[t=2769.65] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by Book405 (hp=100 sh=125) | dmg=7.0
+[t=2772.45] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by Neviour (hp=100 sh=30) | dmg=8.0
+[t=2772.85] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by Remington993 (hp=35 sh=0) | dmg=8.0
+[t=2779.35] [HP_JUMP] Neviour | hp:52->100 (+48) | sh:0->125 | dtKill=0.40 dtAst=999.00 dtCombat=0.09 | stim=0
+[t=2779.95] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by Book405 (hp=100 sh=125) | dmg=7.0
+[t=2782.15] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 535424vv (hp=100 sh=30) | dmg=8.0
+[t=2782.20] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by BROMMZER (hp=26 sh=0) | dmg=3.0
+[t=2786.80] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=7.0
+[t=2788.40] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by Book405 (hp=100 sh=45) | dmg=1.0
+[t=2788.95] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by pastag (hp=57 sh=0) | dmg=4.0
+[t=2790.55] [HP_JUMP] pastag | hp:25->100 (+75) | sh:0->125 | dtKill=0.30 dtAst=313.25 dtCombat=0.30 | stim=0
+[t=2791.25] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by Remington993 (hp=100 sh=92) | dmg=7.0
+[t=2793.30] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=125) | dmg=25.0
+[t=2793.55] [HP_JUMP] BROMMZER | hp:26->100 (+74) | sh:0->125 | dtKill=0.35 dtAst=232.10 dtCombat=0.35 | stim=0
+[t=2797.90] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=19) | dmg=16.0
+[t=2799.85] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by Remington993 (hp=100 sh=125) | dmg=1.0
+[t=2801.00] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=69 sh=0) | dmg=3.0
+[t=2802.35] [HP_JUMP] 400DpiUserWeirdo | hp:69->100 (+31) | sh:0->125 | dtKill=0.15 dtAst=257.85 dtCombat=0.15 | stim=0
+[t=2802.50] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by pastag (hp=100 sh=30) | dmg=5.0
+[t=2804.55] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=69) | dmg=3.0
+[t=2808.25] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=11) | dmg=1.0
+[t=2808.25] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by Book405 (hp=100 sh=95) | dmg=7.0
+[t=2808.50] [SHIELD_CRACK] victim=Remington993 (hp=100 sh=0) cracked by 535424vv (hp=100 sh=125) | dmg=33.0
+[t=2808.90] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by pastag (hp=27 sh=0) | dmg=15.0
+[t=2809.05] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by BROMMZER (hp=78 sh=0) | dmg=8.0
+[t=2809.75] [HP_JUMP] Book405 | hp:55->100 (+45) | sh:0->125 | dtKill=0.45 dtAst=999.00 dtCombat=0.45 | stim=0
+[t=2811.35] [HP_JUMP] BROMMZER | hp:3->100 (+97) | sh:0->125 | dtKill=0.35 dtAst=249.90 dtCombat=0.05 | stim=0
+[t=2815.45] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=85) | dmg=1.0
+[t=2816.85] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by pastag (hp=100 sh=41) | dmg=1.0
+[t=2817.55] [STIM_ON] Neviour | hp=100 sh=23
+[t=2817.75] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by Book405 (hp=15 sh=0) | dmg=11.0
+[t=2818.00] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=70) | dmg=7.0
+[t=2818.35] [HP_JUMP] pastag | hp:60->100 (+40) | sh:0->125 | dtKill=0.40 dtAst=341.05 dtCombat=0.40 | stim=0
+[t=2822.40] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=10.0
+[t=2823.55] [STIM_OFF] Neviour | hp=24 sh=0
+[t=2823.75] [HP_JUMP] Neviour | hp:24->100 (+76) | sh:0->0 | dtKill=15.70 dtAst=999.00 dtCombat=0.38 | stim=0
+[t=2824.55] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by pastag (hp=100 sh=76) | dmg=1.0
+[t=2825.10] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by Book405 (hp=92 sh=0) | dmg=1.0
+[t=2825.30] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=49) | dmg=8.0
+[t=2825.70] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=21) | dmg=7.0
+[t=2827.15] [HP_JUMP] Book405 | hp:4->100 (+96) | sh:0->125 | dtKill=0.35 dtAst=999.00 dtCombat=0.35 | stim=0
+[t=2830.95] [STIM_ON] Neviour | hp=100 sh=125
+[t=2836.40] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by Neviour (hp=100 sh=125) | dmg=2.0
+[t=2836.95] [STIM_OFF] Neviour | hp=100 sh=125
+[t=2844.80] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by Book405 (hp=100 sh=106) | dmg=8.0
+[t=2849.45] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=96) | dmg=7.0
+[t=2850.50] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by BROMMZER (hp=60 sh=0) | dmg=9.0
+[t=2851.35] [HP_JUMP] 400DpiUserWeirdo | hp:58->100 (+42) | sh:0->125 | dtKill=0.35 dtAst=306.85 dtCombat=0.11 | stim=0
+[t=2852.95] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=8.0
+[t=2858.00] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by Remington993 (hp=100 sh=125) | dmg=7.0
+[t=2861.00] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by Book405 (hp=100 sh=36) | dmg=7.0
+[t=2863.35] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by pastag (hp=100 sh=2) | dmg=2.0
+[t=2863.70] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by Neviour (hp=98 sh=0) | dmg=14.0
+[t=2864.55] [STIM_ON] qeqqeqeqeqe | hp=100 sh=125
+[t=2865.55] [HP_JUMP] pastag | hp:60->100 (+40) | sh:0->125 | dtKill=0.25 dtAst=388.25 dtCombat=0.25 | stim=0
+[t=2869.05] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by pastag (hp=100 sh=29) | dmg=7.0
+[t=2869.55] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=29 sh=0) | dmg=13.0
+[t=2869.95] [HP_JUMP] pastag | hp:67->100 (+33) | sh:0->125 | dtKill=0.35 dtAst=392.65 dtCombat=0.35 | stim=0
+[t=2870.35] [STIM_OFF] qeqqeqeqeqe | hp=100 sh=69
+[t=2871.35] [STIM_ON] Neviour | hp=100 sh=125
+[t=2873.40] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=45) | dmg=12.0
+[t=2874.85] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by Book405 (hp=100 sh=115) | dmg=7.0
+[t=2877.35] [STIM_OFF] Neviour | hp=100 sh=70
+[t=2881.35] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=37) | dmg=2.0
+[t=2884.30] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=19) | dmg=18.0
+[t=2885.50] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=8) | dmg=8.0
+[t=2886.65] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by Book405 (hp=38 sh=0) | dmg=1.0
+[t=2888.55] [HP_JUMP] 400DpiUserWeirdo | hp:69->100 (+31) | sh:0->125 | dtKill=0.30 dtAst=344.05 dtCombat=0.30 | stim=0
+[t=2889.65] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by CodeZade (hp=100 sh=50) | dmg=11.0
+[t=2890.75] [STIM_ON] qeqqeqeqeqe | hp=13 sh=0
+[t=2890.95] [HP_JUMP] qeqqeqeqeqe | hp:13->100 (+87) | sh:0->0 | dtKill=999.00 dtAst=999.00 dtCombat=1.30 | stim=1
+[t=2892.15] [HP_JUMP] 535424vv | hp:16->100 (+84) | sh:0->125 | dtKill=18.70 dtAst=999.00 dtCombat=3.88 | stim=0
+[t=2893.75] [STIM_ON] Neviour | hp=100 sh=80
+[t=2895.00] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=49.0
+[t=2895.75] [HP_JUMP] pastag | hp:73->100 (+27) | sh:0->3 | dtKill=26.15 dtAst=418.45 dtCombat=0.20 | stim=0
+[t=2895.70] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=123) | dmg=47.0
+[t=2896.75] [STIM_OFF] qeqqeqeqeqe | hp=100 sh=125
+[t=2896.60] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=31.0
+[t=2897.50] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by pastag (hp=100 sh=125) | dmg=1.0
+[t=2897.50] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by Book405 (hp=100 sh=125) | dmg=5.0
+[t=2897.95] [HP_JUMP] BROMMZER | hp:64->100 (+36) | sh:0->0 | dtKill=15.10 dtAst=336.50 dtCombat=0.45 | stim=0
+[t=2898.75] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2898.95] [HP_JUMP] BROMMZER | hp:23->100 (+77) | sh:0->0 | dtKill=16.10 dtAst=337.50 dtCombat=0.25 | stim=0
+[t=2899.55] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2899.75] [STIM_OFF] Neviour | hp=100 sh=71
+[t=2902.55] [STIM_ON] Neviour | hp=100 sh=102
+[t=2902.60] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=5.0
+[t=2903.90] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by pastag (hp=100 sh=92) | dmg=5.0
+[t=2904.30] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=17.0
+[t=2904.95] [HP_JUMP] BROMMZER | hp:62->100 (+38) | sh:0->0 | dtKill=22.10 dtAst=343.50 dtCombat=0.20 | stim=0
+[t=2905.55] [HP_JUMP] BROMMZER | hp:33->51 (+18) | sh:0->0 | dtKill=22.70 dtAst=344.10 dtCombat=0.20 | stim=0
+[t=2905.55] [STIM_OFF] Neviour | hp=100 sh=125
+[t=2905.75] [HP_JUMP] BROMMZER | hp:51->85 (+34) | sh:0->0 | dtKill=22.90 dtAst=344.30 dtCombat=0.20 | stim=0
+[t=2905.95] [HP_JUMP] BROMMZER | hp:85->100 (+15) | sh:0->0 | dtKill=23.10 dtAst=344.50 dtCombat=0.40 | stim=0
+[t=2905.95] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=50) | dmg=25.0
+[t=2906.95] [HP_JUMP] pastag | hp:75->100 (+25) | sh:0->0 | dtKill=37.35 dtAst=429.65 dtCombat=0.30 | stim=0
+[t=2907.35] [STIM_ON] Neviour | hp=100 sh=125
+[t=2908.45] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=125) | dmg=13.0
+[t=2908.95] [HP_JUMP] BROMMZER | hp:70->100 (+30) | sh:0->0 | dtKill=26.10 dtAst=347.50 dtCombat=0.20 | stim=0
+[t=2909.95] [HP_JUMP] BROMMZER | hp:57->100 (+43) | sh:0->0 | dtKill=27.10 dtAst=348.50 dtCombat=0.30 | stim=0
+[t=2910.80] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by Book405 (hp=100 sh=125) | dmg=7.0
+[t=2911.15] [STIM_ON] BROMMZER | hp=100 sh=125
+[t=2911.55] [STIM_OFF] BROMMZER | hp=100 sh=125
+[t=2911.95] [HP_JUMP] qeqqeqeqeqe | hp:93->100 (+7) | sh:0->0 | dtKill=999.00 dtAst=999.00 dtCombat=0.86 | stim=0
+[t=2913.35] [STIM_OFF] Neviour | hp=100 sh=107
+[t=2913.50] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by 535424vv (hp=100 sh=125) | dmg=7.0
+[t=2913.95] [HP_JUMP] CodeZade | hp:93->100 (+7) | sh:0->0 | dtKill=57.10 dtAst=999.00 dtCombat=0.45 | stim=0
+[t=2914.50] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=14.0
+[t=2915.25] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=118) | dmg=7.0
+[t=2915.75] [HP_JUMP] geetdresserr | hp:71->100 (+29) | sh:0->3 | dtKill=11.40 dtAst=380.70 dtCombat=0.35 | stim=0
+[t=2916.25] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=96) | dmg=16.0
+[t=2916.95] [STIM_ON] qeqqeqeqeqe | hp=100 sh=89
+[t=2916.95] [HP_JUMP] geetdresserr | hp:27->100 (+73) | sh:0->0 | dtKill=12.60 dtAst=381.90 dtCombat=0.70 | stim=0
+[t=2917.55] [STIM_ON] Neviour | hp=100 sh=18
+[t=2919.95] [HP_JUMP] CodeZade | hp:78->100 (+22) | sh:0->0 | dtKill=63.10 dtAst=999.00 dtCombat=0.25 | stim=0
+[t=2920.35] [HP_JUMP] CodeZade | hp:83->100 (+17) | sh:0->54 | dtKill=63.50 dtAst=999.00 dtCombat=0.20 | stim=0
+[t=2920.80] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=110) | dmg=2.0
+[t=2921.95] [HP_JUMP] CodeZade | hp:79->100 (+21) | sh:0->0 | dtKill=65.10 dtAst=999.00 dtCombat=0.08 | stim=0
+[t=2921.85] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=11.0
+[t=2922.95] [STIM_OFF] qeqqeqeqeqe | hp=100 sh=6
+[t=2922.95] [HP_JUMP] geetdresserr | hp:32->100 (+68) | sh:0->0 | dtKill=18.60 dtAst=387.90 dtCombat=0.64 | stim=0
+[t=2922.70] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by Book405 (hp=100 sh=125) | dmg=7.0
+[t=2923.55] [STIM_OFF] Neviour | hp=100 sh=65
+[t=2923.50] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=93) | dmg=5.0
+[t=2923.95] [HP_JUMP] qeqqeqeqeqe | hp:28->100 (+72) | sh:0->0 | dtKill=999.00 dtAst=999.00 dtCombat=0.04 | stim=0
+[t=2923.95] [HP_JUMP] CodeZade | hp:74->100 (+26) | sh:0->0 | dtKill=67.10 dtAst=999.00 dtCombat=0.45 | stim=0
+[t=2924.95] [HP_JUMP] CodeZade | hp:79->100 (+21) | sh:0->0 | dtKill=68.10 dtAst=999.00 dtCombat=0.04 | stim=0
+[t=2925.10] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by qeqqeqeqeqe (hp=100 sh=105) | dmg=1.0
+[t=2925.95] [HP_JUMP] Book405 | hp:57->100 (+43) | sh:0->0 | dtKill=27.85 dtAst=999.00 dtCombat=0.32 | stim=0
+[t=2925.95] [HP_JUMP] CodeZade | hp:86->100 (+14) | sh:0->0 | dtKill=69.10 dtAst=999.00 dtCombat=1.05 | stim=0
+[t=2926.95] [HP_JUMP] Book405 | hp:79->100 (+21) | sh:0->0 | dtKill=28.85 dtAst=999.00 dtCombat=0.30 | stim=0
+[t=2927.95] [HP_JUMP] Book405 | hp:79->100 (+21) | sh:0->0 | dtKill=29.85 dtAst=999.00 dtCombat=0.10 | stim=0
+[t=2928.35] [STIM_ON] Neviour | hp=100 sh=125
+[t=2928.50] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=7.0
+[t=2928.95] [HP_JUMP] geetdresserr | hp:93->100 (+7) | sh:0->0 | dtKill=24.60 dtAst=393.90 dtCombat=0.45 | stim=0
+[t=2928.95] [HP_JUMP] Book405 | hp:61->100 (+39) | sh:0->0 | dtKill=30.85 dtAst=999.00 dtCombat=0.85 | stim=0
+[t=2929.95] [HP_JUMP] geetdresserr | hp:43->100 (+57) | sh:0->0 | dtKill=25.60 dtAst=394.90 dtCombat=0.60 | stim=0
+[t=2931.60] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by Book405 (hp=100 sh=88) | dmg=36.0
+[t=2933.80] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=7.0
+[t=2934.10] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by qeqqeqeqeqe (hp=100 sh=21) | dmg=1.0
+[t=2934.10] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=7.0
+[t=2934.35] [STIM_OFF] Neviour | hp=100 sh=38
+[t=2934.20] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by CodeZade (hp=100 sh=16) | dmg=11.0
+[t=2934.95] [HP_JUMP] qeqqeqeqeqe | hp:82->100 (+18) | sh:0->0 | dtKill=999.00 dtAst=999.00 dtCombat=0.10 | stim=0
+[t=2934.95] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=23.0
+[t=2935.05] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by CodeZade (hp=100 sh=56) | dmg=13.0
+[t=2935.55] [HP_JUMP] qeqqeqeqeqe | hp:72->79 (+7) | sh:0->0 | dtKill=999.00 dtAst=999.00 dtCombat=0.15 | stim=0
+[t=2935.95] [HP_JUMP] LonelyStoneyyy | hp:77->100 (+23) | sh:0->0 | dtKill=59.82 dtAst=31.60 dtCombat=1.00 | stim=0
+[t=2935.95] [HP_JUMP] qeqqeqeqeqe | hp:51->100 (+49) | sh:0->0 | dtKill=999.00 dtAst=0.30 dtCombat=0.10 | stim=0
+[t=2936.35] [STIM_ON] Book405 | hp=100 sh=125
+[t=2936.30] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by CodeZade (hp=100 sh=103) | dmg=2.0
+[t=2936.95] [HP_JUMP] qeqqeqeqeqe | hp:98->100 (+2) | sh:0->0 | dtKill=999.00 dtAst=1.30 dtCombat=0.10 | stim=0
+[t=2936.95] [STIM_OFF] Book405 | hp=100 sh=125
+[t=2937.00] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by CodeZade (hp=100 sh=105) | dmg=2.0
+[t=2937.95] [HP_JUMP] qeqqeqeqeqe | hp:98->100 (+2) | sh:0->19 | dtKill=999.00 dtAst=2.30 dtCombat=0.10 | stim=0
+[t=2938.10] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by CodeZade (hp=100 sh=125) | dmg=1.0
+[t=2938.40] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=125) | dmg=8.0
+[t=2938.95] [HP_JUMP] qeqqeqeqeqe | hp:73->100 (+27) | sh:0->0 | dtKill=999.00 dtAst=3.30 dtCombat=0.75 | stim=0
+[t=2938.95] [HP_JUMP] geetdresserr | hp:54->100 (+46) | sh:0->0 | dtKill=34.60 dtAst=403.90 dtCombat=0.28 | stim=0
+[t=2939.25] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=4.0
+[t=2939.95] [HP_JUMP] qeqqeqeqeqe | hp:87->100 (+13) | sh:0->0 | dtKill=999.00 dtAst=4.30 dtCombat=1.10 | stim=0
+[t=2939.95] [HP_JUMP] geetdresserr | hp:87->100 (+13) | sh:0->0 | dtKill=35.60 dtAst=404.90 dtCombat=0.95 | stim=0
+[t=2939.95] [HP_JUMP] Neviour | hp:5->100 (+95) | sh:0->0 | dtKill=101.45 dtAst=999.00 dtCombat=0.40 | stim=0
+[t=2940.35] [STIM_ON] Neviour | hp=86 sh=0
+[t=2940.95] [HP_JUMP] Neviour | hp:23->100 (+77) | sh:0->0 | dtKill=102.45 dtAst=999.00 dtCombat=0.35 | stim=1
+[t=2941.15] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2941.75] [STIM_ON] qeqqeqeqeqe | hp=100 sh=125
+[t=2941.95] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2944.55] [SHIELD_CRACK] victim=pastag (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=66) | dmg=8.0
+[t=2945.35] [STIM_ON] pastag | hp=100 sh=125
+[t=2945.55] [STIM_OFF] pastag | hp=100 sh=125
+[t=2946.35] [STIM_OFF] Neviour | hp=87 sh=0
+[t=2946.75] [STIM_OFF] qeqqeqeqeqe | hp=100 sh=125
+[t=2946.95] [HP_JUMP] Neviour | hp:87->100 (+13) | sh:0->0 | dtKill=108.45 dtAst=999.00 dtCombat=0.68 | stim=0
+[t=2948.95] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by Book405 (hp=100 sh=125) | dmg=8.0
+[t=2949.95] [HP_JUMP] LonelyStoneyyy | hp:16->100 (+84) | sh:0->0 | dtKill=73.82 dtAst=5.30 dtCombat=0.12 | stim=0
+[t=2950.75] [HP_JUMP] LonelyStoneyyy | hp:5->18 (+13) | sh:0->0 | dtKill=74.62 dtAst=6.10 dtCombat=0.02 | stim=0
+[t=2950.65] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by LonelyStoneyyy (hp=34 sh=0) | dmg=12.0
+[t=2950.95] [HP_JUMP] LonelyStoneyyy | hp:18->100 (+82) | sh:0->0 | dtKill=74.82 dtAst=6.30 dtCombat=0.17 | stim=0
+[t=2952.15] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=2952.55] [STIM_ON] Neviour | hp=100 sh=0
+[t=2952.75] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=2953.20] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by Book405 (hp=100 sh=125) | dmg=5.0
+[t=2954.95] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=81) | dmg=1.0
+[t=2956.75] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=2956.95] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=2958.55] [STIM_OFF] Neviour | hp=100 sh=0
+[t=2960.95] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=35) | dmg=3.0
+[t=2960.90] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by Book405 (hp=81 sh=0) | dmg=3.0
+[t=2961.75] [STIM_ON] CodeZade | hp=100 sh=125
+[t=2961.95] [STIM_OFF] CodeZade | hp=100 sh=125
+[t=2963.35] [HP_JUMP] Book405 | hp:17->100 (+83) | sh:0->125 | dtKill=0.45 dtAst=999.00 dtCombat=0.07 | stim=0
+[t=2963.55] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2964.95] [STIM_ON] Neviour | hp=100 sh=0
+[t=2964.95] [HP_JUMP] Neviour | hp:90->100 (+10) | sh:0->0 | dtKill=126.45 dtAst=999.00 dtCombat=1.37 | stim=1
+[t=2968.55] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2968.45] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by Book405 (hp=100 sh=125) | dmg=8.0
+[t=2969.75] [STIM_ON] qeqqeqeqeqe | hp=100 sh=0
+[t=2969.75] [HP_JUMP] qeqqeqeqeqe | hp:29->100 (+71) | sh:0->0 | dtKill=999.00 dtAst=34.10 dtCombat=0.50 | stim=1
+[t=2970.95] [STIM_OFF] Neviour | hp=100 sh=0
+[t=2972.35] [STIM_OFF] qeqqeqeqeqe | hp=100 sh=125
+[t=2972.30] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=125) | dmg=13.0
+[t=2974.75] [STIM_ON] Neviour | hp=100 sh=0
+[t=2974.95] [STIM_ON] 535424vv | hp=100 sh=125
+[t=2975.15] [STIM_OFF] 535424vv | hp=100 sh=125
+[t=2976.60] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by Book405 (hp=100 sh=53) | dmg=1.0
+[t=2977.20] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by geetdresserr (hp=61 sh=0) | dmg=4.0
+[t=2978.35] [STIM_OFF] Neviour | hp=100 sh=125
+[t=2979.35] [HP_JUMP] geetdresserr | hp:23->100 (+77) | sh:0->125 | dtKill=0.35 dtAst=27.75 dtCombat=0.35 | stim=0
+[t=2979.55] [STIM_ON] Neviour | hp=100 sh=125
+[t=2979.75] [STIM_ON] Book405 | hp=100 sh=125
+[t=2980.35] [STIM_OFF] Book405 | hp=100 sh=125
+[t=2981.15] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=83) | dmg=7.0
+[t=2981.55] [SHIELD_CRACK] victim=CodeZade (hp=60 sh=0) cracked by geetdresserr (hp=100 sh=30) | dmg=1.0
+[t=2982.55] [STIM_ON] CodeZade | hp=100 sh=125
+[t=2982.75] [STIM_OFF] CodeZade | hp=100 sh=125
+[t=2983.95] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=2984.15] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=2985.75] [STIM_OFF] Neviour | hp=100 sh=125
+[t=2986.55] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=1.0
+[t=2988.20] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by LonelyStoneyyy (hp=29 sh=0) | dmg=15.0
+[t=2989.35] [HP_JUMP] BROMMZER | hp:25->100 (+75) | sh:0->125 | dtKill=0.25 dtAst=427.90 dtCombat=0.09 | stim=0
+[t=2989.75] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=2989.65] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by CodeZade (hp=100 sh=41) | dmg=11.0
+[t=2989.95] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=2990.20] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by 535424vv (hp=65 sh=0) | dmg=1.0
+[t=2990.60] [SHIELD_CRACK] victim=qeqqeqeqeqe (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=8.0
+[t=2991.35] [STIM_ON] Neviour | hp=100 sh=92
+[t=2992.55] [HP_JUMP] CodeZade | hp:15->100 (+85) | sh:0->125 | dtKill=0.30 dtAst=999.00 dtCombat=0.30 | stim=0
+[t=2992.60] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=5.0
+[t=2992.95] [STIM_ON] 535424vv | hp=100 sh=125
+[t=2993.15] [STIM_OFF] 535424vv | hp=100 sh=125
+[t=2994.75] [STIM_OFF] Neviour | hp=100 sh=125
+[t=2995.55] [STIM_ON] Neviour | hp=100 sh=125
+[t=2998.10] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=93) | dmg=4.0
+[t=2999.75] [STIM_ON] Book405 | hp=100 sh=125
+[t=3000.55] [STIM_OFF] Book405 | hp=100 sh=125
+[t=3000.95] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=6) | dmg=5.0
+[t=3001.55] [STIM_OFF] Neviour | hp=100 sh=125
+[t=3001.85] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by CodeZade (hp=95 sh=0) | dmg=13.0
+[t=3003.75] [STIM_ON] Neviour | hp=100 sh=125
+[t=3006.55] [HP_JUMP] CodeZade | hp:57->100 (+43) | sh:0->125 | dtKill=14.30 dtAst=0.15 dtCombat=3.50 | stim=0
+[t=3006.95] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=3007.35] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=3009.75] [STIM_OFF] Neviour | hp=100 sh=125
+[t=3011.90] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=1.0
+[t=3012.75] [STIM_ON] Neviour | hp=100 sh=106
+[t=3012.75] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=78 sh=0) | dmg=10.0
+[t=3012.90] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by Book405 (hp=74 sh=0) | dmg=13.0
+[t=3013.95] [HP_JUMP] 400DpiUserWeirdo | hp:78->100 (+22) | sh:0->125 | dtKill=0.25 dtAst=103.45 dtCombat=0.06 | stim=0
+[t=3013.95] [HP_JUMP] LonelyStoneyyy | hp:11->100 (+89) | sh:0->125 | dtKill=30.55 dtAst=0.25 dtCombat=0.09 | stim=0
+[t=3014.35] [STIM_ON] Book405 | hp=100 sh=125
+[t=3014.55] [STIM_OFF] Book405 | hp=100 sh=125
+[t=3016.10] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=5.0
+[t=3017.15] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=3017.75] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=3017.80] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=20) | dmg=25.0
+[t=3018.20] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by BROMMZER (hp=75 sh=0) | dmg=14.0
+[t=3018.75] [STIM_OFF] Neviour | hp=100 sh=106
+[t=3019.75] [HP_JUMP] BROMMZER | hp:25->100 (+75) | sh:0->125 | dtKill=20.50 dtAst=0.35 dtCombat=0.12 | stim=0
+[t=3020.15] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=3020.35] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=3021.35] [STIM_ON] Neviour | hp=100 sh=48
+[t=3021.55] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by Book405 (hp=100 sh=125) | dmg=10.0
+[t=3023.15] [STIM_ON] CodeZade | hp=100 sh=125
+[t=3025.65] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=40) | dmg=4.0
+[t=3027.35] [STIM_ON] 535424vv | hp=100 sh=125
+[t=3027.35] [STIM_OFF] Neviour | hp=100 sh=77
+[t=3027.95] [STIM_OFF] 535424vv | hp=100 sh=125
+[t=3027.95] [STIM_OFF] CodeZade | hp=100 sh=125
+[t=3027.85] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=61) | dmg=12.0
+[t=3028.05] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by Neviour (hp=100 sh=77) | dmg=8.0
+[t=3030.10] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by Book405 (hp=73 sh=0) | dmg=11.0
+[t=3031.15] [STIM_ON] Neviour | hp=100 sh=0
+[t=3031.15] [HP_JUMP] Neviour | hp:45->100 (+55) | sh:0->0 | dtKill=192.65 dtAst=8.70 dtCombat=0.08 | stim=1
+[t=3031.55] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=71) | dmg=3.0
+[t=3031.95] [HP_JUMP] geetdresserr | hp:88->100 (+12) | sh:0->76 | dtKill=12.55 dtAst=0.35 dtCombat=0.30 | stim=0
+[t=3032.15] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=3032.35] [STIM_ON] Book405 | hp=100 sh=125
+[t=3032.75] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=3032.95] [STIM_OFF] Book405 | hp=100 sh=125
+[t=3034.35] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=70) | dmg=5.0
+[t=3036.15] [SHIELD_CRACK] victim=535424vv (hp=100 sh=0) cracked by Book405 (hp=100 sh=80) | dmg=5.0
+[t=3037.15] [STIM_OFF] Neviour | hp=100 sh=0
+[t=3037.15] [HP_JUMP] Neviour | hp:75->100 (+25) | sh:0->0 | dtKill=5.60 dtAst=14.70 dtCombat=0.22 | stim=0
+[t=3037.30] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by 535424vv (hp=16 sh=0) | dmg=16.0
+[t=3037.50] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by CodeZade (hp=100 sh=13) | dmg=24.0
+[t=3037.95] [HP_JUMP] Book405 | hp:65->100 (+35) | sh:0->125 | dtKill=0.40 dtAst=44.10 dtCombat=0.40 | stim=0
+[t=3038.15] [STIM_ON] 535424vv | hp=100 sh=125
+[t=3038.55] [STIM_OFF] 535424vv | hp=100 sh=125
+[t=3039.40] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=49) | dmg=75.0
+[t=3040.55] [HP_JUMP] BROMMZER | hp:36->100 (+64) | sh:0->125 | dtKill=0.25 dtAst=21.15 dtCombat=0.08 | stim=0
+[t=3040.95] [STIM_ON] CodeZade | hp=100 sh=125
+[t=3041.15] [STIM_OFF] CodeZade | hp=100 sh=125
+[t=3042.60] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=70) | dmg=1.0
+[t=3044.85] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by LonelyStoneyyy (hp=54 sh=0) | dmg=30.0
+[t=3045.55] [HP_JUMP] 400DpiUserWeirdo | hp:20->100 (+80) | sh:0->125 | dtKill=0.25 dtAst=26.15 dtCombat=0.25 | stim=0
+[t=3045.55] [STIM_ON] Neviour | hp=100 sh=0
+[t=3045.95] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=3046.55] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=3051.75] [STIM_OFF] Neviour | hp=100 sh=0
+[t=3051.75] [HP_JUMP] Neviour | hp:85->100 (+15) | sh:0->0 | dtKill=20.20 dtAst=29.30 dtCombat=0.26 | stim=0
+[t=3053.95] [STIM_ON] Neviour | hp=100 sh=0
+[t=3055.35] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=97) | dmg=51.0
+[t=3055.95] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by Book405 (hp=100 sh=30) | dmg=4.0
+[t=3056.25] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by CodeZade (hp=54 sh=0) | dmg=20.0
+[t=3057.75] [HP_JUMP] CodeZade | hp:40->100 (+60) | sh:0->125 | dtKill=0.35 dtAst=51.35 dtCombat=0.35 | stim=0
+[t=3058.15] [STIM_ON] Book405 | hp=100 sh=125
+[t=3058.35] [STIM_ON] BROMMZER | hp=100 sh=125
+[t=3058.55] [STIM_OFF] BROMMZER | hp=100 sh=125
+[t=3058.75] [STIM_OFF] Book405 | hp=100 sh=125
+[t=3059.95] [STIM_OFF] Neviour | hp=100 sh=0
+[t=3060.65] [SHIELD_CRACK] victim=LonelyStoneyyy (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=100 sh=49) | dmg=7.0
+[t=3061.00] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by LonelyStoneyyy (hp=64 sh=0) | dmg=8.0
+[t=3062.15] [HP_JUMP] 400DpiUserWeirdo | hp:54->100 (+46) | sh:0->125 | dtKill=0.25 dtAst=42.75 dtCombat=0.06 | stim=0
+[t=3062.55] [STIM_ON] LonelyStoneyyy | hp=100 sh=125
+[t=3062.95] [STIM_OFF] LonelyStoneyyy | hp=100 sh=125
+[t=3062.95] [STIM_ON] Neviour | hp=100 sh=0
+[t=3069.35] [STIM_OFF] Neviour | hp=100 sh=125
+[t=3069.95] [STIM_ON] Neviour | hp=100 sh=125
+[t=3070.65] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by Book405 (hp=100 sh=57) | dmg=4.0
+[t=3071.20] [SHIELD_CRACK] victim=Book405 (hp=100 sh=0) cracked by 400DpiUserWeirdo (hp=79 sh=0) | dmg=11.0
+[t=3073.35] [HP_JUMP] Book405 | hp:36->100 (+64) | sh:0->125 | dtKill=0.35 dtAst=79.50 dtCombat=0.08 | stim=0
+[t=3073.75] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=3074.75] [STIM_ON] monggwi | hp=100 sh=125
+[t=3075.55] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=3076.15] [STIM_OFF] Neviour | hp=100 sh=125
+[t=3076.55] [STIM_ON] qeqqeqeqeqe | hp=100 sh=125
+[t=3077.15] [STIM_OFF] monggwi | hp=100 sh=125
+[t=3077.35] [STIM_OFF] qeqqeqeqeqe | hp=100 sh=125
+[t=3077.70] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=125) | dmg=42.0
+[t=3079.70] [SHIELD_CRACK] victim=Neviour (hp=100 sh=0) cracked by Book405 (hp=100 sh=111) | dmg=7.0
+[t=3081.15] [STIM_ON] CodeZade | hp=100 sh=125
+[t=3081.35] [STIM_OFF] CodeZade | hp=100 sh=125
+[t=3084.75] [SHIELD_CRACK] victim=BROMMZER (hp=100 sh=0) cracked by geetdresserr (hp=100 sh=9) | dmg=51.0
+[t=3084.95] [SHIELD_CRACK] victim=geetdresserr (hp=100 sh=0) cracked by BROMMZER (hp=49 sh=0) | dmg=7.0
+[t=3088.15] [STIM_ON] Neviour | hp=100 sh=0
+[t=3088.15] [HP_JUMP] Neviour | hp:93->100 (+7) | sh:0->0 | dtKill=56.60 dtAst=65.70 dtCombat=6.81 | stim=1
+[t=3088.35] [SHIELD_CRACK] victim=400DpiUserWeirdo (hp=100 sh=0) cracked by LonelyStoneyyy (hp=100 sh=79) | dmg=2.0
+[t=3089.75] [STIM_ON] 400DpiUserWeirdo | hp=100 sh=125
+[t=3090.35] [STIM_OFF] 400DpiUserWeirdo | hp=100 sh=125
+[t=3090.30] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by monggwi (hp=100 sh=125) | dmg=7.0
+[t=3091.95] [HP_JUMP] BROMMZER | hp:49->100 (+51) | sh:0->125 | dtKill=11.45 dtAst=0.50 dtCombat=4.00 | stim=0
+[t=3092.15] [STIM_ON] geetdresserr | hp=100 sh=125
+[t=3093.15] [STIM_OFF] geetdresserr | hp=100 sh=125
+[t=3094.15] [STIM_OFF] Neviour | hp=100 sh=0
+[t=3096.00] [SHIELD_CRACK] victim=monggwi (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=125) | dmg=10.0
+[t=3097.15] [STIM_ON] Neviour | hp=100 sh=125
+[t=3097.35] [HP_JUMP] CodeZade | hp:38->100 (+62) | sh:0->125 | dtKill=0.35 dtAst=90.95 dtCombat=0.06 | stim=0
+[t=3097.55] [STIM_OFF] Neviour | hp=100 sh=125
+[t=3097.75] [STIM_ON] monggwi | hp=100 sh=125
+[t=3098.15] [STIM_OFF] monggwi | hp=100 sh=125
+[t=3099.00] [SHIELD_CRACK] victim=CodeZade (hp=100 sh=0) cracked by BROMMZER (hp=100 sh=106) | dmg=1.0
+[t=3099.95] [HP_JUMP] CodeZade | hp:85->100 (+15) | sh:0->125 | dtKill=2.95 dtAst=93.55 dtCombat=0.28 | stim=0
+
+=== [SUMMARY: USER VISUAL VERDICTS] ===
+
+=== [SUMMARY: WEAPON ATTACK VS HIT TELEMETRY] ===
+  mp_weapon_energy_ar        | atkCalls=2500 ammoSum=2500 hits=671 (26.8%/atk, 26.8%/ammo) | HS=70 (10.4%) | movHits=594 | dmg=11345
+  mp_weapon_shotgun          | atkCalls=1849 ammoSum=1849 hits=4360 (235.8%/atk, 235.8%/ammo) | HS=392 (9.0%) | movHits=3874 | dmg=30520
+  mp_weapon_r97              | atkCalls=4710 ammoSum=4710 hits=1214 (25.8%/atk, 25.8%/ammo) | HS=113 (9.3%) | movHits=1087 | dmg=15470
+  mp_weapon_energy_shotgun   | atkCalls=727 ammoSum=727 hits=2082 (286.4%/atk, 286.4%/ammo) | HS=207 (9.9%) | movHits=1830 | dmg=22902
+  mp_weapon_mastiff          | atkCalls=1023 ammoSum=1023 hits=1665 (162.8%/atk, 162.8%/ammo) | HS=134 (8.0%) | movHits=1543 | dmg=31635
+  mp_weapon_volt_smg         | atkCalls=4401 ammoSum=4401 hits=1263 (28.7%/atk, 28.7%/ammo) | HS=119 (9.4%) | movHits=1117 | dmg=20003
+  mp_weapon_alternator_smg   | atkCalls=3211 ammoSum=3211 hits=812 (25.3%/atk, 25.3%/ammo) | HS=65 (8.0%) | movHits=719 | dmg=15209
+  mp_weapon_pdw              | atkCalls=4233 ammoSum=4233 hits=1239 (29.3%/atk, 29.3%/ammo) | HS=114 (9.2%) | movHits=1160 | dmg=19671
+  mp_weapon_lmg              | atkCalls=3114 ammoSum=3114 hits=787 (25.3%/atk, 25.3%/ammo) | HS=86 (10.9%) | movHits=710 | dmg=16528
+  mp_weapon_vinson           | atkCalls=4877 ammoSum=4877 hits=1157 (23.7%/atk, 23.7%/ammo) | HS=112 (9.7%) | movHits=1078 | dmg=22787
+  mp_weapon_rspn101          | atkCalls=2449 ammoSum=2449 hits=773 (31.6%/atk, 31.6%/ammo) | HS=85 (11.0%) | movHits=729 | dmg=11484
+  mp_weapon_wingman          | atkCalls=729 ammoSum=729 hits=246 (33.7%/atk, 33.7%/ammo) | HS=19 (7.7%) | movHits=231 | dmg=13362
+  mp_weapon_doubletake       | atkCalls=90 ammoSum=90 hits=100 (111.1%/atk, 111.1%/ammo) | HS=11 (11.0%) | movHits=98 | dmg=2297
+  mp_weapon_sentinel         | atkCalls=63 ammoSum=63 hits=27 (42.9%/atk, 42.9%/ammo) | HS=0 (0.0%) | movHits=23 | dmg=2349
+  mp_ability_heal            | atkCalls=82 ammoSum=16400 hits=0 (0.0%/atk, 0.0%/ammo) | HS=0 (0.0%) | movHits=0 | dmg=0
+  unknown                    | atkCalls=0 ammoSum=0 hits=30 (0.0%/atk, 0.0%/ammo) | HS=0 (0.0%) | movHits=22 | dmg=17327
+  mp_weapon_autopistol       | atkCalls=97 ammoSum=97 hits=8 (8.2%/atk, 8.2%/ammo) | HS=0 (0.0%) | movHits=8 | dmg=109
+  mp_weapon_hemlok           | atkCalls=6 ammoSum=6 hits=0 (0.0%/atk, 0.0%/ammo) | HS=0 (0.0%) | movHits=0 | dmg=0
+  mp_weapon_sniper           | atkCalls=6 ammoSum=6 hits=3 (50.0%/atk, 50.0%/ammo) | HS=1 (33.3%) | movHits=2 | dmg=510
+  mp_weapon_dmr              | atkCalls=2 ammoSum=2 hits=0 (0.0%/atk, 0.0%/ammo) | HS=0 (0.0%) | movHits=0 | dmg=0
+  mp_weapon_lightninggun     | atkCalls=48 ammoSum=48 hits=10 (20.8%/atk, 20.8%/ammo) | HS=0 (0.0%) | movHits=10 | dmg=100
+  mp_weapon_defender         | atkCalls=5 ammoSum=5 hits=2 (40.0%/atk, 40.0%/ammo) | HS=0 (0.0%) | movHits=2 | dmg=150
+  mp_weapon_lstar            | atkCalls=155 ammoSum=155 hits=32 (20.6%/atk, 20.6%/ammo) | HS=3 (9.4%) | movHits=20 | dmg=611
+
+=== [SUMMARY: INPUT AXIS TELEMETRY (IBMM)] ===
+  LonelyStoneyyy     | frac=166 exact1=6454 exact05=74 zero=8523 | maxConsecDig=315 | sampleFrac='F=0.2500,R=1.0000'
+  1003045951986      | frac=11576 exact1=11 exact05=0 zero=2995 | maxConsecDig=1 | sampleFrac='F=0.9825,R=0.1859'
+  1025372715746      | frac=0 exact1=0 exact05=0 zero=1692 | maxConsecDig=0 | sampleFrac=''
+  400DpiUserWeirdo   | frac=6848 exact1=4427 exact05=31 zero=3984 | maxConsecDig=1066 | sampleFrac='F=-0.9609,R=-0.0565'
+  1000693895539      | frac=89 exact1=6886 exact05=45 zero=1855 | maxConsecDig=400 | sampleFrac='F=0.2500,R=-1.0000'
+  1000668749429      | frac=18 exact1=5245 exact05=35 zero=585 | maxConsecDig=599 | sampleFrac='F=0.2500,R=-1.0000'
+  1015032924775      | frac=40 exact1=1931 exact05=38 zero=358 | maxConsecDig=289 | sampleFrac='F=-0.7500,R=1.0000'
+  geetdresserr       | frac=10444 exact1=58 exact05=0 zero=3920 | maxConsecDig=2 | sampleFrac='F=0.9004,R=0.4350'
+  1020821947912      | frac=208 exact1=6183 exact05=262 zero=3604 | maxConsecDig=679 | sampleFrac='F=0.2500,R=0.0000'
+  1018671618248      | frac=9 exact1=1544 exact05=19 zero=219 | maxConsecDig=443 | sampleFrac='F=0.2500,R=0.0000'
+  1026271392058      | frac=0 exact1=220 exact05=3 zero=88 | maxConsecDig=223 | sampleFrac=''
+  1006466442799      | frac=0 exact1=3458 exact05=32 zero=426 | maxConsecDig=3490 | sampleFrac=''
+  qeqqeqeqeqe        | frac=0 exact1=441 exact05=6 zero=3760 | maxConsecDig=447 | sampleFrac=''
+  BROMMZER           | frac=2659 exact1=104 exact05=0 zero=262 | maxConsecDig=2 | sampleFrac='F=0.9514,R=0.3080'
+  1008471892398      | frac=1 exact1=1235 exact05=5 zero=1029 | maxConsecDig=691 | sampleFrac='F=0.2500,R=0.0000'
+  1013291720701      | frac=0 exact1=594 exact05=7 zero=257 | maxConsecDig=601 | sampleFrac=''
+  Book405            | frac=1932 exact1=0 exact05=0 zero=235 | maxConsecDig=0 | sampleFrac='F=0.9995,R=-0.0317'
+  Neviour            | frac=49 exact1=1674 exact05=85 zero=367 | maxConsecDig=311 | sampleFrac='F=0.2500,R=1.0000'
+  CodeZade           | frac=0 exact1=1708 exact05=29 zero=368 | maxConsecDig=1737 | sampleFrac=''
+  monggwi            | frac=1 exact1=96 exact05=1 zero=29 | maxConsecDig=55 | sampleFrac='F=0.2500,R=-1.0000'
