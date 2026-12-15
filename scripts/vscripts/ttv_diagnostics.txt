@@ -1,4 +1,4 @@
-TTV v6 | mp_rr_desertlands_holiday | fs_realistic_ttv | 1229.1 с
+TTV v6 | mp_rr_desertlands_holiday | fs_realistic_ttv | 1359.1 с
 Игроков 1 | NPC 0 | лимит 159 | боевых реалмов 1
 P21 вкл  P23 вкл  P41 вкл  P42 вкл  
 ZIP | очередь 0 | дуэлей 0 | включений камеры 4 | сразу в статике 4 | ошибок камеры 0
