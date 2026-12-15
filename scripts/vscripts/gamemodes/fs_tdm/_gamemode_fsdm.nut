@@ -4504,6 +4504,7 @@ struct
 	int zipRuns = 0
 	float zipWindowA = 0.0
 	float zipWindowB = 0.0
+	bool autoZipEnabled = false // Paused until post-duel invulnerability is fixed.
 	bool autoZipPending = false
 	int firstLongEventChoice = 0
 	float conTakeoverStartTime = 0.0
@@ -21178,10 +21179,10 @@ void function FS_TickAutoRoundEvents( float now )
                 bool gapCon1 = ( s_custom.lastLongEventEndTime <= 0.0 ) || ( ( now - s_custom.lastLongEventEndTime ) >= ( s_custom.lastLongEventDuration + durCon1 ) )
                 bool gapCon2 = ( ( s_custom.lastLongEventEndTime <= 0.0 ) || ( ( now - s_custom.lastLongEventEndTime ) >= ( s_custom.lastLongEventDuration + durCon2 ) ) ) && ( s_custom.con1EndTime > 0.0 && ( now - s_custom.con1EndTime ) >= max( 900.0, s_custom.con1Duration + durCon2 ) )
 
-                bool canZip = FS_PatchOn( 23 ) && s_custom.zipRuns < 2 && zipEligibleN >= 8 && gapZip
+                bool canZip = s_custom.autoZipEnabled && FS_PatchOn( 23 ) && s_custom.zipRuns < 2 && zipEligibleN >= 8 && gapZip
                 bool canCon1 = s_custom.autoConstructionEnabled && !s_custom.con1DoneThisRound && zipEligibleN >= minConPlayers && s_custom.activeArena == "ttv" && gapCon1
                 bool canCon2 = s_custom.autoConstructionEnabled && s_custom.con1DoneThisRound && !s_custom.con2DoneThisRound && zipEligibleN >= 30 && s_custom.activeArena == "ttv" && gapCon2
-                if( FS_PatchOn( 23 ) && s_custom.zipRuns < 2 && zipEligibleN >= 8 )
+                if( s_custom.autoZipEnabled && FS_PatchOn( 23 ) && s_custom.zipRuns < 2 && zipEligibleN >= 8 )
                 {
                     if( roundElapsed + durCon1 + 185.0 >= due ) canCon1 = false
                     if( roundElapsed + durCon2 + 185.0 >= due ) canCon2 = false
