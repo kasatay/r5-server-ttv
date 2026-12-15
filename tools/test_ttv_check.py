@@ -26,8 +26,12 @@ class SiegeScripts(unittest.TestCase):
     def test_front_and_routes(self):
         path = Path(__file__).resolve().parents[1] / "scripts/vscripts/gamemodes/fs_tdm/_fs_siege.nut"
         script = path.read_text(encoding="utf-8")
-        spawn = script.split("bool function SiegeSpawn(")[1].split("bool function SiegeSideRoute(")[0]
-        self.assertIn("slot.entry = SiegeNearest( pos, true, false )", spawn)
+        spawn = script.split("bool function SiegeSpawn(")[1].split("bool function SiegeFlank(")[0]
+        self.assertIn("slot.entry = SiegeNearest( slot.spawnPos, true, false )", script)
+        self.assertNotIn("SiegeSideRoute", script)
+        self.assertIn("if( band == 0 ) depth += 420.0", spawn)
+        self.assertIn("siege.experiment && slot.trial < 0", script)
+        self.assertIn("sp.GetCurrentSequenceName()", script)
         self.assertNotIn("NPC_DISABLE_SENSING", script)
         self.assertNotIn("SiegeWaypoint(", spawn)
         self.assertIn("siege.climbed[slot.band]++", script)
@@ -120,3 +124,14 @@ class SoloDiagnostics(unittest.TestCase):
         self.assertIn('digit != s_custom.siegeDigit', self.routine("FS_TickSiege"))
         self.assertIn('eMsgUI.QUICK', self.routine("FS_TickSiege"))
         self.assertNotIn('flowstate_DMStartTime', self.routine("FS_StartSiege"))
+
+    def test_wave_advances_while_frozen(self):
+        start = self.routine("FS_StartSiege")
+        self.assertIn("FS_SiegeStart( Time(),", start)
+        self.assertIn("s_custom.siegeStart = Time() + 5.0", start)
+        self.assertIn("s_custom.siegeStart + 30.0", start)
+        tick = self.routine("FS_TickSiege")
+        frozen, active = tick.split("if( !s_custom.siegeReleased )")
+        self.assertIn("FS_SiegeStep(", frozen.split("if( now < s_custom.siegeStart )")[1])
+        self.assertIn("FS_SiegeStep(", active)
+        self.assertIn("!s_custom.siegeReleased || Time() < s_custom.siegeStart", self.routine("FS_Custom_OnPlayerDamaged"))

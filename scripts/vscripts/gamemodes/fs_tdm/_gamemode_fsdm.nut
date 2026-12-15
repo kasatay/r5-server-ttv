@@ -8663,7 +8663,7 @@ void function FS_Custom_OnPlayerDamaged( entity victim, var damageInfo )
 	}
 	if( s_custom.endRoundSpidersActive )
 	{
-		if( Time() < s_custom.siegeStart || DamageInfo_GetDamageSourceIdentifier( damageInfo ) == eDamageSourceId.deathField ||
+		if( !s_custom.siegeReleased || Time() < s_custom.siegeStart || DamageInfo_GetDamageSourceIdentifier( damageInfo ) == eDamageSourceId.deathField ||
 			( vIsPlayer && ( !FS_GetState( victim ).siegeMember || FS_GetState( victim ).siegeOut || ( IsValid( attacker ) && attacker.IsPlayer() ) ) ) )
 			DamageInfo_SetDamage( damageInfo, 0 )
 		return
@@ -21490,7 +21490,7 @@ void function FS_StartSiege()
 	s_custom.siegeStart = Time() + 5.0
 	g_fCurrentRoundEndTime = s_custom.siegeStart + 30.0
 	SetGlobalNetTime( "flowstate_DMRoundEndTime", g_fCurrentRoundEndTime )
-	FS_SiegeStart( s_custom.siegeStart, s_custom.siegeForce || s_custom.monitorEnabled )
+	FS_SiegeStart( Time(), s_custom.siegeForce || s_custom.monitorEnabled, s_custom.siegeForce )
 	s_custom.siegeStaging = false
 }
 
@@ -21572,12 +21572,13 @@ void function FS_TickSiege( float now )
 	if( now < s_custom.siegeStart )
 	{
 		FS_SiegeSurvey()
+		FS_SiegeStep( alive, FS_GetDynamicAICap(), now )
 		int digit = int( ceil( s_custom.siegeStart - now ) )
 		if( digit != s_custom.siegeDigit )
 		{
 			s_custom.siegeDigit = digit
 			foreach( entity defender in alive )
-				FS_EventHUD( defender, eMsgUI.QUICK, format( "SIEGE IN %d", digit ), "Get ready", 1.0, "HUD_match_start_timer_tick_1P" )
+				FS_EventHUD( defender, eMsgUI.QUICK, format( "HOLD FOR %d", digit ), "Swarm incoming", 1.0, "HUD_match_start_timer_tick_1P" )
 		}
 		return
 	}
