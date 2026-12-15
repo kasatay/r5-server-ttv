@@ -21476,11 +21476,11 @@ void function FS_StartSiege()
 		WpnAutoReloadOnKill( p )
 		int row = index / cols
 		float x = 9625.0 + ( ( index % cols ) - ( cols - 1 ) * 0.5 ) * 74.0 + ( row % 2 ) * 31.0
-		float y = 5920.0 - row * 60.0
+		float y = 5965.0 - row * 60.0
 		FS_RoofSpotResult spot = FS_TryDropHullSpot( <x,y,-3694>, -3694.0, -3740.0, -3620.0, 19.0, 80.0, roster )
 		if( !spot.isSafe ) spot = FS_FindSafeRoofCircleSpot( <9625,5790,-3694>, 150.0, index * 2.4, 19.0, 80.0, roster )
 		if( !spot.isSafe ) throw "No safe roof position"
-		FS_Zip1v1_SnapPosAndCamera( p, spot.pos, <10,90,0> )
+		FS_Zip1v1_SnapPosAndCamera( p, spot.pos, <22,90,0> )
 		p.DeployWeapon()
 		p.FreezeControlsOnServer()
 		p.Server_TurnOffhandWeaponsDisabledOn()
@@ -21577,7 +21577,7 @@ void function FS_TickSiege( float now )
 		{
 			s_custom.siegeDigit = digit
 			foreach( entity defender in alive )
-				FS_EventHUD( defender, eMsgUI.QUICK, format( "%d", digit ), "", 0.95, "HUD_match_start_timer_tick_1P" )
+				FS_EventHUD( defender, eMsgUI.QUICK, format( "SIEGE IN %d", digit ), "Get ready", 1.0, "HUD_match_start_timer_tick_1P" )
 		}
 		return
 	}
@@ -21588,7 +21588,7 @@ void function FS_TickSiege( float now )
 		{
 			p.UnfreezeControlsOnServer()
 			p.Server_TurnOffhandWeaponsDisabledOff()
-			FS_EventHUD( p, eMsgUI.WAVE, "SURVIVE UNTIL THE END", "Kill the queen for 5 seconds without reloading.", 3.5 )
+			FS_EventHUD( p, eMsgUI.SWEEP, "SURVIVE FOR 30 SECONDS", "Queen kill: 5s without reloading", 2.5 )
 		}
 	}
 	FS_SiegeStep( alive, FS_GetDynamicAICap(), now )

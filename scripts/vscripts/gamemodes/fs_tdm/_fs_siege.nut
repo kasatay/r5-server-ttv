@@ -25,7 +25,6 @@ struct SiegeSlot
 	float retargetAt
 	entity target
 	int entry = -1
-	float born = 0.0
 	vector gate
 	float nextRecovery = 0.0
 	int detours = 0
@@ -37,9 +36,8 @@ struct SiegeSlot
 	bool chasingLow = false
 	bool atWall = false
 	bool onRoof = false
-	bool released = false
-	bool guided = false
-	bool frontLeg = false
+	int band = 0
+	bool sampled = false
 }
 
 struct
@@ -61,9 +59,12 @@ struct
 	float rightEdge = -99999.0
 	int peakNPCs = 0
 	int initialLimit = 0
-	int gates = 0
-	int frontGoals = 0
-	int earlyHunts = 0
+	array<int> attempts = [0,0,0]
+	array<int> created = [0,0,0]
+	array<int> visible = [0,0,0]
+	array<int> tested = [0,0,0]
+	array<int> climbed = [0,0,0]
+	array<float> firstRoof = [-1.0,-1.0,-1.0]
 	int sideRoutes = 0
 	int detours = 0
 	int noRoute = 0
@@ -104,16 +105,18 @@ string function FS_SiegeStatus()
 
 void function SiegeReport()
 {
-	string text = format( "TTV Siege v5 | лимит %d | дистанция %d | попытки %d | создано %d | пик %d\n", siege.cap, siege.approach, siege.probes, siege.spawned, siege.peak )
+	string text = format( "TTV Siege v6 | лимит %d | дистанция %d | попытки %d | создано %d | пик %d\n", siege.cap, siege.approach, siege.probes, siege.spawned, siege.peak )
 	text += format( "точек у стен %d | с учётом объектов %d | проверок %d\n", siege.entries.len(), siege.propEntries, siege.surveyIndex )
 	text += format( "первая стена %.2f с | крыша %.2f с | ошибок управления %d\n", siege.arrivalTime, siege.roofTime, siege.errors )
 	text += format( "начальный лимит NPC %d | пик всех NPC %d | макс. интервал %.3f с\n", siege.initialLimit, siege.peakNPCs, siege.maxGap )
-	text += format( "промежуточных целей %d | досрочных погонь %d | боковых маршрутов %d | обходов %d | промахов навигации %d\n", siege.gates, siege.earlyHunts, siege.sideRoutes, siege.detours, siege.noRoute )
+	text += format( "боковых маршрутов %d | обходов %d | промахов навигации %d\n", siege.sideRoutes, siege.detours, siege.noRoute )
 	text += format( "Перехваты %d | с крыши %d | целей у края %d | замечены ниже %d | самый быстрый спуск %.2f с\n", siege.redirects, siege.roofStarts, siege.lips, siege.descended, siege.fastest )
 	text += format( "Размах спавна X %.0f | отброшено точек %d\n", max( 0.0, siege.rightEdge - siege.leftEdge ), siege.probes - siege.spawned )
-	text += format( "Целей у фасада %d\n", siege.frontGoals )
+	array<string> labels = [ "Ближняя", "Средняя", "Дальняя" ]
+	foreach( int b, string label in labels )
+		text += format( "%s | попыток %d | создано %d | открытый луч на 5 с %d/%d | на крыше %d | первый выход от старта %.2f с\n", label, siege.attempts[b], siege.created[b], siege.visible[b], siege.tested[b], siege.climbed[b], siege.firstRoof[b] )
 	text += "время | живы | в пути | у стены | бывали на крыше | ширина X | стоят 2 с | всего NPC\n" + siege.samples
-	text += "точка | стена XYZ | крыша XYZ | назначено | подходы к стене | выходы на крышу\n"
+	text += "точка | стена XYZ | крыша XYZ | ближайшая к спавну | подходы к стене | выходы на крышу\n"
 	foreach( int i, SiegeEntry lane in siege.entries )
 		text += format( "%d | %.0f %.0f %.0f | %.0f %.0f %.0f | %d | %d | %d\n", i, lane.foot.x, lane.foot.y, lane.foot.z, lane.roof.x, lane.roof.y, lane.roof.z, lane.assigned, lane.arrivals, lane.climbs )
 	DevTextBufferClear()
@@ -150,9 +153,12 @@ void function FS_SiegeStart( float startAt, bool capture )
 	siege.rightEdge = -99999.0
 	siege.peakNPCs = 0
 	siege.initialLimit = 0
-	siege.gates = 0
-	siege.frontGoals = 0
-	siege.earlyHunts = 0
+	siege.attempts = [0,0,0]
+	siege.created = [0,0,0]
+	siege.visible = [0,0,0]
+	siege.tested = [0,0,0]
+	siege.climbed = [0,0,0]
+	siege.firstRoof = [-1.0,-1.0,-1.0]
 	siege.sideRoutes = 0
 	siege.detours = 0
 	siege.noRoute = 0
@@ -246,7 +252,7 @@ void function SiegeTraceEntry()
 	}
 }
 
-// Use proximity in world space. Only the initial choice includes a small load penalty.
+// Use proximity in world space. The initial lane is a reference for the report.
 // Actual arrivals are classified independently of the lane the NPC was assigned.
 int function SiegeNearest( vector pos, bool assign, bool roof )
 {
@@ -256,11 +262,7 @@ int function SiegeNearest( vector pos, bool assign, bool roof )
 	{
 		vector endpoint = roof ? entry.roof : entry.foot
 		float cost = Distance2D( pos, endpoint )
-		if( assign )
-		{
-			cost += fabs( pos.x - endpoint.x ) * 0.45 + entry.assigned * 32.0
-			if( DotProduct( pos - endpoint, entry.outward ) < 0.0 ) cost += 900.0
-		}
+		if( assign && DotProduct( pos - endpoint, entry.outward ) < 0.0 ) cost += 900.0
 		if( cost >= best ) continue
 		result = i
 		best = cost
@@ -305,13 +307,26 @@ bool function SiegeTryWaypoint( SiegeSlot slot, vector wanted, vector bounds )
 // +Y points from the elevator shaft toward the holiday tree.
 bool function SiegeSpawn( float now, array<entity> alive )
 {
-	int index = siege.probes++ % 296
-	int col = ( index * 13 ) % 37
-	int row = index / 37
-	float x = 9760.0 + ( col - 18 ) * 140.0 + ( row % 2 ) * 48.0 + RandomFloatRange( -15.0, 15.0 )
-	float y = 6020.0 + siege.approach + row * 116.0 + RandomFloatRange( -18.0, 18.0 )
+	// Fill the visible field first. Reserve the final quarter for the
+	// courtyard inside the fence. Never force a spawn on a blocked cell.
+	int probe = siege.probes++
+	int band = probe % 3 == 0 ? 2 : 1
+	if( now - siege.started >= 4.0 && siege.created[0] < ( siege.initialLimit + 3 ) / 4 && probe % 5 != 0 )
+		band = 0
+	if( now - siege.started >= 8.0 ) band = probe % 2
+	int index = siege.attempts[band]
+	siege.attempts[band]++
+	int columns = band == 0 ? 17 : 29
+	int col = ( index * 11 ) % columns
+	int row = ( index / columns ) % 5
+	float spacing = band == 0 ? 87.0 : 110.0
+	float center = band == 0 ? 9580.0 : 9660.0
+	float depth = band == 0 ? 300.0 : ( band == 1 ? min( 1170.0, siege.approach * 0.6 ) : float( siege.approach ) )
+	float x = center + ( col - columns / 2 ) * spacing + ( row % 2 ) * 32.0 + RandomFloatRange( -7.0, 7.0 )
+	float y = 6020.0 + depth + row * 84.0 + RandomFloatRange( -7.0, 7.0 )
 	TraceResults ground = TraceLine( <x,y,-3740>, <x,y,-5500>, [], TRACE_MASK_SOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE )
 	if( ground.startSolid || ground.fraction >= 1.0 || ground.surfaceNormal.z < 0.65 ) return false
+	if( ground.endPos.z < -4470.0 || ground.endPos.z > -4140.0 ) return false
 	vector pos = ground.endPos + <0,0,12>
 	foreach( entity player in alive )
 		if( Distance( pos, player.GetOrigin() ) < 340.0 ) return false
@@ -348,52 +363,16 @@ bool function SiegeSpawn( float now, array<entity> alive )
 	slot.lastMove = now
 	slot.retargetAt = 0.0
 	slot.target = null
-	slot.born = now
 	siege.leftEdge = min( siege.leftEdge, pos.x )
 	siege.rightEdge = max( siege.rightEdge, pos.x )
 	slot.entry = SiegeNearest( pos, true, false )
-	if( slot.entry >= 0 )
-	{
-		siege.entries[slot.entry].assigned++
-		try
-		{
-			// A single open-ground gate spreads the wave without repeatedly
-			// restarting the route. Release before the wall, even on a failed path.
-			vector foot = siege.entries[slot.entry].foot
-			float gateX = pos.x * 0.44 + foot.x * 0.56
-			float gateY = 6920.0 + ( serial % 4 ) * 72.0
-			if( pos.y > gateY + 240.0 )
-			{
-				vector probe = <gateX,gateY,-3740>
-				TraceResults floorHit = TraceLine( probe, probe - <0,0,1650>, [], TRACE_MASK_SOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE )
-				if( !floorHit.startSolid && floorHit.fraction < 1.0 && SiegeWaypoint( slot, floorHit.endPos, <155,155,96> ) )
-				{
-					sp.EnableNPCFlag( NPC_DISABLE_SENSING )
-					slot.guided = true
-					siege.gates++
-				}
-			}
-		}
-		catch( initRouteErr )
-		{
-			siege.warned = true
-			siege.errors++
-		}
-	}
+	if( slot.entry >= 0 ) siege.entries[slot.entry].assigned++
+	slot.band = band
+	siege.created[band]++
 	siege.slots.append( slot )
 	siege.spawned++
 	try { sp.SetLookDistOverride( 8500.0 ) } catch( lookDistErr ) {}
 	return true
-}
-
-void function SiegeRelease( SiegeSlot slot )
-{
-	if( slot.guided )
-	{
-		slot.npc.DisableNPCFlag( NPC_DISABLE_SENSING )
-		slot.guided = false
-	}
-	slot.released = true
 }
 
 // In the first live run all roof arrivals were on the sides. Prefer the
@@ -448,6 +427,15 @@ void function SiegeSteer( SiegeSlot slot, array<entity> defenders, array<entity>
 	entity sp = slot.npc
 	if( !IsValid( sp ) || !IsAlive( sp ) ) return
 	vector pos = sp.GetOrigin()
+	// One geometry sample per NPC, spread across the steering batches.
+	if( siege.capture && !slot.sampled && now >= siege.started + 4.5 && now < siege.started + 6.5 && defenders.len() > 0 )
+	{
+		slot.sampled = true
+		entity observer = defenders[0]
+		TraceResults viewRay = TraceLine( observer.EyePosition(), pos + <0,0,18>, [observer, sp], TRACE_MASK_SHOT, TRACE_COLLISION_GROUP_NONE )
+		siege.tested[slot.band]++
+		if( !viewRay.startSolid && viewRay.fraction >= 1.0 ) siege.visible[slot.band]++
+	}
 	// Observe the height change independently of any order or enemy switch.
 	if( slot.dropStart >= 0.0 && pos.z < -3910.0 )
 	{
@@ -491,42 +479,11 @@ void function SiegeSteer( SiegeSlot slot, array<entity> defenders, array<entity>
 			{
 				slot.onRoof = true
 				roofLane.climbs++
+				siege.climbed[slot.band]++
+				if( siege.firstRoof[slot.band] < 0.0 ) siege.firstRoof[slot.band] = now - siege.started
 				if( siege.roofTime < 0.0 ) siege.roofTime = now - siege.started
 			}
 		}
-	}
-	bool startingHunt = !slot.released
-	if( startingHunt )
-	{
-		// Keep the assigned front lane until close to the facade. Release if
-		// the route stalls, the player drops, or the ground projection fails.
-		if( slot.guided && !intercept && !slot.atWall && !slot.onRoof && !hunting && !stalled && now - slot.born < 14.0 )
-		{
-			if( Distance2D( pos, slot.gate ) > 160.0 ) return
-			if( !slot.frontLeg && slot.entry >= 0 && slot.serial % 5 != 0 )
-			{
-				SiegeEntry laneGoal = siege.entries[slot.entry]
-				vector approachPoint = laneGoal.foot + laneGoal.outward * 56.0
-				if( laneGoal.outward.y > 0.5 && SiegeWaypoint( slot, approachPoint, <112,112,110> ) )
-				{
-					slot.frontLeg = true
-					siege.frontGoals++
-					return
-				}
-			}
-		}
-		bool hadGate = slot.guided
-		SiegeRelease( slot )
-		if( hadGate )
-		{
-			// Retire the ground goal even if the native path never reached it.
-			sp.AssaultPoint( pos )
-			sp.AssaultSetFightRadius( 8500 )
-			if( stalled || now - slot.born >= 14.0 ) siege.earlyHunts++
-		}
-		slot.lastMove = now
-		slot.lastPos = pos
-		stalled = false
 	}
 	bool hasTarget = IsValid( slot.target ) && pool.contains( slot.target )
 	if( slot.chasingLow != intercept ) slot.flankUntil = 0.0
@@ -712,10 +669,6 @@ void function FS_SiegeStep( array<entity> alive, int safeCap, float now )
 		catch( err )
 		{
 			siege.errors++
-			if( IsValid( slot.npc ) && !slot.released )
-			{
-				try { SiegeRelease( slot ) } catch( releaseErr ) {}
-			}
 			siege.warned = true
 		}
 	}
