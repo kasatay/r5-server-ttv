@@ -2581,6 +2581,7 @@ void function SimpleChampionUI()
 	}
 	else { while( Time() <= g_fCurrentRoundEndTime ) wait 1 }
 	
+	if( s_custom.zip1v1Active ) FS_EndZip1v1Event( false )
 	FS_FinishSiege()
 	FS_ClearSwarm()
 	FS_LabCloseAll()
@@ -4175,7 +4176,8 @@ struct FS_PlayerState
 	bool zip1v1InQueue = false
 	string zip1v1LastOppUID = ""
 	float zip1v1QueueSince = 0.0
-    float zip1v1LastWaitMsg = 0.0
+	int zipViewSession = 0
+	bool zipViewActive = false
     float zip1v1RespawnUntil = 0.0
     // [PATCH P23 END]
     // [PATCH P36-P44 BEGIN]
@@ -4513,6 +4515,8 @@ struct
 	table<int, float> zip1v1BoutStart = {}
 	table<int, bool> zip1v1BoutWhOff = {}
 	array<LocPair> zip1v1FloorSpawns = []
+	vector zipViewOrigin
+	vector zipViewAngles
     vector ogSkyboxCamOrigin = <0,0,0>
     bool hasOgSkyboxCamOrigin = false
     // [PATCH P21-P24 END]
@@ -5198,7 +5202,8 @@ void function FS_ReadNoticePage( entity player, FS_PlayerState st )
 {
 	if( st.noticePages.len() == 0 )
 	{
-		LocalEventMsg( player, "#FS_NULL", "No more pages.", 2.0 )
+		if( st.zip1v1InQueue ) Message( player, "TTV", "No more pages.", 2.0 )
+		else LocalEventMsg( player, "#FS_NULL", "No more pages.", 2.0 )
 		return
 	}
 	string page = st.noticePages[0]
@@ -5266,7 +5271,7 @@ void function FS_TickNotices( array<entity> players, float now )
 		string uid = p.GetPlatformUID()
 		if( !( uid in s_custom.playersByUID ) ) continue
 		FS_PlayerState st = s_custom.playersByUID[uid]
-		if( st.notices.len() == 0 || now < st.nextNotice ) continue
+		if( st.zip1v1InQueue || st.notices.len() == 0 || now < st.nextNotice ) continue
 		st.lastNotice = st.notices[0]
 		st.notices.remove( 0 )
 		st.nextNotice = now + 3.2
@@ -6929,7 +6934,7 @@ void function FS_RefreshPlayerHighlight( entity p )
 {
 	if( !IsValid( p ) || !IsAlive( p ) ) return
 	FS_PlayerState st = FS_GetState( p )
-	if( st.adminObs || st.adminInvis || st.idleHidden ) { FS_ClearAdminHighlight( p ); return }
+	if( st.adminObs || st.adminInvis || st.idleHidden || st.zip1v1InQueue ) { FS_ClearAdminHighlight( p ); return }
 
 	if( st.adminWhSonarHandle != -1 )
 	{
@@ -16078,28 +16083,102 @@ bool function FS_ZipAnalogAxis( float value )
 	return fabs( scaled - floor( scaled + 0.5 ) ) > 0.008
 }
 
-void function FS_ZipShade( entity p, bool waiting )
+// Pick one stable overhead view for the event. Favor a clear view of the
+// elevator floors through the facade. The open ground is on the +Y side.
+void function FS_ZipPickOverview()
 {
-	if( !IsValid( p ) ) return
-	if( waiting )
+	array<vector> views = [
+		<10380,6510,-3270>, <8850,6500,-3300>, <9600,6830,-3230>,
+		<10650,5650,-3410>, <8600,5480,-3400>, <10160,4800,-3250>
+	]
+	vector roof = <9625,5700,-3640>
+	vector focus = <9660,5530,-3890>
+	vector best = views[0]
+	float bestScore = -1.0
+	foreach( vector eye in views )
 	{
-		FS_SetRealmForPlayer( p, 21 )
-		Remote_CallFunction_ByRef( p, "ForceScoreboardLoseFocus" )
+		TraceResults clear = TraceHull( eye, eye + <0,0,4>, <-12,-12,-12>, <12,12,12>, [], TRACE_MASK_SOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE )
+		if( clear.startSolid || clear.fraction < 1.0 ) continue
+		TraceResults skyline = TraceLine( eye, roof, [], TRACE_MASK_SOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE )
+		float score = 2.0 * skyline.fraction
+		foreach( LocPair floorSpot in s_custom.zip1v1FloorSpawns )
+		{
+			TraceResults sight = TraceLine( eye, floorSpot.origin + <0,0,56>, [], TRACE_MASK_SOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE )
+			score += ( sight.fraction >= 0.99 ? 2.0 : sight.fraction )
+		}
+		if( score <= bestScore ) continue
+		bestScore = score
+		best = eye
+	}
+	s_custom.zipViewOrigin = best
+	s_custom.zipViewAngles = VectorToAngles( focus - best )
+	printt( "[ZIP] Queue overview", best, s_custom.zipViewAngles )
+}
+
+// The locked observer view belongs to the queue, not the /spec session.
+// Remove it before the bout checks IsObserver or it may despawn a live winner.
+void function FS_ZipCloseView( entity p, FS_PlayerState st )
+{
+	if( !st.zip1v1InQueue && !st.zipViewActive ) return
+	st.zipViewSession++
+	if( st.zipViewActive )
+	{
+		st.zipViewActive = false
+		if( p.IsObserver() )
+		{
+			try { p.SetObserverTarget( null ) } catch( targetErr ) {}
+			try { p.StopObserverMode() } catch( stopErr ) { printt( "[ZIP] Camera exit", stopErr ) }
+		}
+		ScreenFade( p, 44, 46, 50, 76, 0.16, 0, FFADE_IN | FFADE_PURGE )
+		LocalEventMsg( p, "#FS_NULL", "", 0.01 )
+	}
+	if( !st.adminWatchAll && p.IsInRealm( 21 ) )
+		FS_SetRealmForPlayer( p, st.mode == MODE_REST ? REALM_REST : st.combatRealm )
+	if( IsAlive( p ) )
+	{
+		if( !st.adminObs && !st.adminNoclip ) p.SetPhysics( MOVETYPE_WALK )
+		if( !st.adminInvis && !st.idleHidden ) p.MakeVisible()
+		if( !st.adminObs && !st.idleHidden && !p.IsPhaseShifted() ) { try { p.Solid() } catch( solidErr ) {} }
+		p.UnfreezeControlsOnServer()
+	}
+	st.nextNotice = max( st.nextNotice, Time() + 2.6 )
+}
+
+void function FS_ZipShowView( entity p, int session, string result )
+{
+	p.EndSignal( "OnDestroy" )
+	// Leave the death callback first. Immediate matches skip the camera entirely.
+	WaitFrame()
+	if( !IsValid( p ) || !s_custom.zip1v1Active ) return
+	FS_PlayerState st = FS_GetState( p )
+	if( !st.zip1v1InQueue || st.zipViewSession != session || !FS_Zip1v1_IsEligible( p ) ) return
+	float remaining = s_custom.zip1v1EndTime - Time()
+	if( remaining <= 0.0 ) return
+	st.zipViewActive = true
+	try
+	{
 		if( IsAlive( p ) )
 		{
-			if( p.IsZiplining() || p.IsMountingZipline() ) p.Zipline_Stop()
-			try { p.GrappleDetach() } catch( err ) {}
-			p.SetVelocity( <0,0,0> )
-			p.FreezeControlsOnServer()
+			p.Signal( "FS_CancelFairSpawn" )
+			FS_TTV_SetFairSpawnActive( p, false, 0.0 )
+			FS_ClearAdminHighlight( p )
+			p.MakeInvisible()
+			p.NotSolid()
 		}
-		ScreenFade( p, 36, 38, 42, 255, 0.12, 0, FFADE_OUT | FFADE_STAYOUT | FFADE_PURGE )
+		PutPlayerInObserverModeWithOriginAngles( p, OBS_MODE_STATIC_LOCKED, s_custom.zipViewOrigin, s_custom.zipViewAngles )
+		p.SetPhysics( MOVETYPE_OBSERVER )
+		FS_ClearRealmsAndAddPlayerToAllRealms( p )
 	}
-	else
+	catch( viewErr )
 	{
-		if( IsAlive( p ) ) p.UnfreezeControlsOnServer()
-		ScreenFade( p, 36, 38, 42, 255, 0.12, 0, FFADE_IN | FFADE_PURGE )
+		printt( "[ZIP] Overview unavailable", viewErr )
+		FS_SetRealmForPlayer( p, 21 )
 	}
+	// The stock client replaces the top RUI on every send. Publish once.
+	ScreenFade( p, 44, 46, 50, 76, 0.32, 0, FFADE_OUT | FFADE_STAYOUT | FFADE_PURGE )
+	LocalEventMsg( p, "#FS_NULL", result + "ZIP 1v1  |  In queue  |  Next duel starts automatically", remaining + 1.0 )
 }
+
 bool function FS_Zip1v1_IsEligible( entity p )
 {
 	if( !IsValid( p ) || !p.IsPlayer() ) return false
@@ -16135,7 +16214,7 @@ void function FS_Zip1v1_FreeRealm( int r )
 	if( r in s_custom.zip1v1BoutWhOff ) delete s_custom.zip1v1BoutWhOff[ r ]
 }
 
-void function FS_Zip1v1_EnqueuePlayer( entity p, float now )
+void function FS_Zip1v1_EnqueuePlayer( entity p, float now, string result = "" )
 {
 	if( !FS_Zip1v1_IsEligible( p ) ) return
 	string uid = p.GetPlatformUID()
@@ -16145,9 +16224,17 @@ void function FS_Zip1v1_EnqueuePlayer( entity p, float now )
 	{
 		st.zip1v1InQueue = true
 		st.zip1v1QueueSince = now
-		st.zip1v1LastWaitMsg = 0.0
 		if( FS_IsPlayerSpectating( p ) ) FS_ExitSpectateSafe( p, false )
-		FS_ZipShade( p, true )
+		FS_SetRealmForPlayer( p, 21 )
+		if( IsAlive( p ) )
+		{
+			if( p.IsZiplining() || p.IsMountingZipline() ) p.Zipline_Stop()
+			try { p.GrappleDetach() } catch( detachErr ) {}
+			p.SetVelocity( <0,0,0> )
+			p.FreezeControlsOnServer()
+		}
+		st.zipViewSession++
+		thread FS_ZipShowView( p, st.zipViewSession, result )
 	}
 	if( !s_custom.zip1v1Queue.contains( uid ) ) s_custom.zip1v1Queue.append( uid )
 }
@@ -16267,9 +16354,9 @@ void function FS_Zip1v1_StartBout( entity pA, entity pB, int r )
     {
         FS_ClearIdleHiddenOnCmd( p )
         FS_PlayerState st = FS_GetState( p )
+        FS_ZipCloseView( p, st )
         st.zip1v1InQueue = false
         st.zip1v1QueueSince = 0.0
-        st.zip1v1LastWaitMsg = 0.0
         st.zip1v1RespawnUntil = 0.0
         st.zip1v1Realm = r
         st.zip1v1BoutPrimIdx = sharedPrimIdx
@@ -16304,7 +16391,6 @@ void function FS_Zip1v1_StartBout( entity pA, entity pB, int r )
         FS_SetRealmForPlayer( p, r )
         SetTeam( p, st.soloTeam )
         FS_ForceCombatReadyFor1v1( p )
-        FS_ZipShade( p, false )
         PlayerRestoreHP( p, 100, 125 )
         WpnAutoReloadOnKill( p )
         if( p.GetModelScale() != 1.0 && s_custom.modScaleMode == 0 && !s_custom.modVampDyn ) p.SetModelScale( 1.0 )
@@ -16349,8 +16435,8 @@ void function FS_Zip1v1_StartBout( entity pA, entity pB, int r )
     foreach( entity viewer in [ pLow, pHigh ] )
     {
         entity other = viewer == pLow ? pHigh : pLow
-        LocalEventMsg( viewer, "#FS_NULL", "ZIP  |  vs " + other.GetPlayerName(), 2.5 )
-        LocalMsg( viewer, "#FS_NULL", "#FS_NULL", eMsgUI.IBMM, 2.5, tag, format( "Floor %d", ( viewer == pLow ? lowIdx : highIdx ) + 1 ) )
+        int floorNumber = ( viewer == pLow ? lowIdx : highIdx ) + 1
+        LocalEventMsg( viewer, "#FS_NULL", format( "ZIP 1v1  |  vs %s  |  %s  |  Floor %d", other.GetPlayerName(), tag, floorNumber ), 2.5 )
     }
     float started = s_custom.zip1v1BoutStart[ r ]
 
@@ -16411,7 +16497,7 @@ void function FS_Zip1v1_MatchmakeQueue( float now )
 		entity p = GetPlayerEntityByUID( u )
 		if( !FS_Zip1v1_IsEligible( p ) || FS_GetState( p ).zip1v1Realm != -1 )
 		{
-			if( IsValid( p ) && FS_GetState( p ).zip1v1InQueue ) FS_ZipShade( p, false )
+			if( IsValid( p ) && FS_GetState( p ).zip1v1InQueue ) FS_ZipCloseView( p, FS_GetState( p ) )
 			if( IsValid( p ) && ( u in s_custom.playersByUID ) ) s_custom.playersByUID[ u ].zip1v1InQueue = false
 			s_custom.zip1v1Queue.remove( i )
 		}
@@ -16435,11 +16521,6 @@ void function FS_Zip1v1_MatchmakeQueue( float now )
 		FS_PlayerState st = FS_GetState( p )
 		if( now < st.zip1v1RespawnUntil ) continue
 		ready.append( p )
-		if( now - st.zip1v1LastWaitMsg >= 2.0 )
-		{
-			st.zip1v1LastWaitMsg = now
-			LocalEventMsg( p, "#FS_NULL", now - st.zip1v1QueueSince < 5.0 ? "ZIP  |  Matching input..." : "ZIP  |  Open queue", 2.0 )
-		}
 	}
 	while( ready.len() >= 2 )
 	{
@@ -16506,6 +16587,7 @@ void function FS_ZipReturn( entity p )
 	FS_PlayerState st = FS_GetState( p )
 	s_custom.zip1v1Queue.fastremovebyvalue( p.GetPlatformUID() )
 	int returnRealm = FS_ZipReturnRealm()
+	FS_ZipCloseView( p, st )
 	st.zipReturned = true
 	st.zip1v1Realm = -1
 	st.zip1v1InQueue = false
@@ -16513,7 +16595,6 @@ void function FS_ZipReturn( entity p )
 	st.zip1v1RespawnUntil = 0.0
 	st.zip1v1BoutPrimIdx = -1
 	st.zip1v1BoutSecIdx = -1
-	FS_ZipShade( p, false )
 	if( st.mode != MODE_DM || st.adminObs || st.idleHidden || st.labRealm != 0 ) return
 	if( FS_IsPlayerSpectating( p ) ) FS_ExitSpectateSafe( p, false )
 	st.combatRealm = returnRealm
@@ -16542,7 +16623,7 @@ void function FS_Zip1v1_Tick( float now )
         FS_DiagLog( 42, "WARN_END_ZIP1V1", "5s end warning sent for 1v1zip" )
         foreach( entity wp in GetPlayerArray() )
         {
-            if( !IsValid( wp ) ) continue
+            if( !IsValid( wp ) || FS_GetState( wp ).zip1v1InQueue ) continue
             LocalEventMsg( wp, "#FS_NULL", "ZIP  |  Queue closes in 5s. Finish your duel!", 4.5 )
         }
     }
@@ -16645,9 +16726,9 @@ void function FS_Zip1v1_OnPlayerDied( entity victim, entity attacker )
 			WpnAutoReloadOnKill( p )
 		}
 		st.zip1v1RespawnUntil = now + 0.8
-		FS_Zip1v1_EnqueuePlayer( p, now )
+		string result = format( "%s %.1fs  |  ", p == victim ? "Defeat" : "Victory", duration )
+		FS_Zip1v1_EnqueuePlayer( p, now, result )
 		FS_RefreshPlayerHighlight( p )
-		LocalMsg( p, "#FS_NULL", "#FS_NULL", eMsgUI.IBMM, 1.8, p == victim ? "Defeat" : "Victory", format( "%.1fs", duration ) )
 	}
 }
 void function FS_Zip1v1_HandlePlayerLeave( entity player, bool fromDisconnect )
@@ -16658,7 +16739,8 @@ void function FS_Zip1v1_HandlePlayerLeave( entity player, bool fromDisconnect )
 	if( !( uid in s_custom.playersByUID ) ) return
 	FS_PlayerState st = s_custom.playersByUID[ uid ]
 	int r = st.zip1v1Realm
-	if( st.zip1v1InQueue && !fromDisconnect ) FS_ZipShade( player, false )
+	if( !fromDisconnect ) FS_ZipCloseView( player, st )
+	else { st.zipViewSession++; st.zipViewActive = false }
 	st.zip1v1Realm = -1
 	st.zip1v1InQueue = false
 	st.zip1v1QueueSince = 0.0
@@ -16691,6 +16773,7 @@ void function FS_StartZip1v1Event( float duration )
     if( s_custom.zip1v1Active ) FS_EndZip1v1Event( false )
     if( s_custom.activeArena != "ttv" ) FS_SwitchArena( null, "ttv" )
     FS_InitZip1v1FloorSpawns()
+    FS_ZipPickOverview()
 
     float now = Time()
     s_custom.pendingLongEvent = ""
@@ -16718,15 +16801,8 @@ void function FS_StartZip1v1Event( float duration )
         {
             FS_Zip1v1_EnqueuePlayer( p, now )
         }
-        if( FS_PatchOn( 42 ) )
-        {
-            if( FS_Zip1v1_IsEligible( p ) || FS_IsOwner( p ) )
-                LocalEventMsg( p, "#FS_NULL", format( "ZIP  |  %ds", int( duration ) ), 2.0 )
-        }
-        else
-        {
+        else if( !FS_PatchOn( 42 ) || FS_IsOwner( p ) )
             LocalEventMsg( p, "#FS_NULL", format( "ZIP  |  %ds", int( duration ) ), 2.0 )
-        }
     }
     // The background tick owns matching, including the first batch.
 }
@@ -17003,7 +17079,8 @@ void function FS_BroadcastGlobalChat( entity player, string rawOrig, bool fromEn
 	st.lastMoveTime = Time(); st.afkWarned = false
 
 	string tag = ""
-	if( FS_IsPlayerSpectating( player ) ) tag = "[SPEC] "
+	if( st.zip1v1InQueue ) tag = "[ZIP] "
+	else if( FS_IsPlayerSpectating( player ) ) tag = "[SPEC] "
 	else if( st.mode == MODE_TDM ) tag = "[2v2] "
 	else if( st.mode == MODE_DUEL ) tag = "[DUEL] "
 	else if( st.mode == MODE_REST ) tag = "[REST] "
@@ -17014,7 +17091,8 @@ void function FS_BroadcastGlobalChat( entity player, string rawOrig, bool fromEn
 	else if( st.mode == MODE_TDM ) modeLbl = "2v2"
 	else if( st.mode == MODE_DUEL ) modeLbl = "DUEL"
 	else if( st.mode == MODE_SHADOWBAN ) modeLbl = "SBAN"
-	if( FS_IsPlayerSpectating( player ) ) modeLbl = "SPEC"
+	if( st.zip1v1InQueue ) modeLbl = "ZIP"
+	else if( FS_IsPlayerSpectating( player ) ) modeLbl = "SPEC"
 	FS_AppendChatLog( player, st.combatRealm, modeLbl, rawOrig )
 	if( s_custom.monitorEnabled ) FS_MonitorRecord( "CHAT", player, FS_MonitorClean( player.GetPlayerName() ) + "|" + FS_MonitorClean( rawOrig ) )
 
@@ -17274,6 +17352,11 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		if( IsAlive( player ) ) player.Die( player, player, { damageSourceId = eDamageSourceId.damagedef_suicide } )
 		return
 	}
+	if( st.zip1v1InQueue && ( cmd == "active" || cmd == "fight" || cmd == "unrest" || cmd == "back" || cmd == "dm" ) )
+	{
+		Message( player, "ZIP 1v1", "Your duel starts automatically. Use /rest to leave the queue.", 3.0 )
+		return
+	}
 	if( cmd == "active" )
 	{
 		if( st.adminObs || st.mode == MODE_TDM || st.mode == MODE_DUEL ) { Message( player, "/active", "Only available in Solo DM / Rest!", 3 ); return }
@@ -17312,6 +17395,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 	}
 	if( cmd == "rest" || cmd == "chill" || cmd == "peace" || cmd == "afk" )
 	{
+		if( st.zip1v1InQueue || st.zip1v1Realm != -1 ) FS_Zip1v1_HandlePlayerLeave( player, false )
 		bool wasIdleRest = st.idleHidden
 		if( wasIdleRest ) FS_ClearIdleHiddenOnCmd( player )
 		bool wasSpecRest = FS_IsPlayerSpectating( player )
@@ -17342,7 +17426,6 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		}
 		if( st.mode == MODE_TDM ) FS_TDM_HandlePlayerLeave( player, false )
 		if( st.mode == MODE_DUEL ) FS_Duel_HandlePlayerLeave( player, false )
-		if( s_custom.zip1v1Active ) FS_Zip1v1_HandlePlayerLeave( player, false )
 		player.Signal( "FS_CancelFairSpawn" ); FS_TTV_SetFairSpawnActive( player, false, 0.0 )
 		FS_ClearAkimboForPlayer( player )
 		st.wantsTDM = false; st.mode = MODE_REST; st.lastMoveTime = Time(); st.afkWarned = false
@@ -17877,6 +17960,7 @@ void function FS_GiveAdminEmptyHands( entity p )
 
 void function FS_TTV_EnterAdminObs( entity player, bool noclip, bool watchAll, bool startInvis = true )
 {
+	if( FS_GetState( player ).zip1v1InQueue ) FS_Zip1v1_HandlePlayerLeave( player, false )
 	FS_ClearIdleHiddenOnCmd( player )
 	FS_DetachObserversOfTarget( player, true )
 	FS_PlayerState st = FS_GetState( player )
@@ -18107,6 +18191,7 @@ bool function ClientCommand_UnGod( entity player, array<string> args )
 bool function ClientCommand_AdminPlay( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) ) return false
+	if( FS_GetState( player ).zip1v1InQueue ) FS_Zip1v1_HandlePlayerLeave( player, false )
 	FS_ClearIdleHiddenOnCmd( player )
 	FS_PlayerState st = FS_GetState( player )
 	s_custom.builderFineTune = false

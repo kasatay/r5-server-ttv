@@ -13,17 +13,23 @@ Keep scripts in UTF-8 without BOM. To roll back, restore the matching scripts an
 
 ## Offline playtest log
 
-For the update from `de1ca14`, only `scripts/vscripts/gamemodes/fs_tdm/_fs_siege.nut` changes on the server. Restart the server after updating. Open [tools/ttv_checklist.html](tools/ttv_checklist.html) from your local checkout in a browser. The checklist covers 26 solo tests, 22 two-player tests and five larger-session tests. Notes and marks stay in local browser storage where supported. Export a TXT copy before closing. No web server or additional game files are required.
+For an update from `de1ca14` or `5a9dc8e`, update both `_fs_siege.nut` and `_gamemode_fsdm.nut` under `scripts/vscripts/gamemodes/fs_tdm/`. From `0a28eec`, only `_gamemode_fsdm.nut` changes on the server. Restart the server after updating. Open [tools/ttv_checklist.html](tools/ttv_checklist.html) from your local checkout in a browser. The checklist covers 26 solo tests, 22 two-player tests and five larger-session tests. Notes and marks stay in local browser storage where supported. Export a TXT copy before closing. No web server or additional game files are required.
 
 ## Test order
 
 1. Check startup for script errors. Test a normal DM death, a shield break with and without stim, kill and assist healing, a saved loadout, a personal duel and a 2v2 countdown. Wait through two quick deaths to check for stale respawns.
-2. Run `fun_1v1zip 120 now` from the owner console. Try both inputs, an odd player count and a disconnect. Expect one gray wait screen and a direct return to a bout. Check the first-person view on both clients. At 120s the queue closes. Finish one fight normally and stall another past 30s of total bout age. Verify personal loadouts and realm assignment. Running the command without arguments stops an active ZIP.
+2. Run `fun_1v1zip 120 now` from the owner console. Try both inputs, an odd player count and a disconnect. Expect a fixed overhead TTV view across realms with a 30% gray tint. One top banner explains automatic matching and includes the last result and duration. It should stay visible without blinking and disappear when a bout starts. Check the first-person view on both clients. At 120s the queue closes. Finish one fight normally and stall another past 30s of total bout age. Verify personal loadouts and realm assignment. Running the command without arguments stops an active ZIP.
 3. Run `/show ttv`, then `/invite <unique nickname prefix>` as owner. The guest must be alive and available in DM or REST. Move the group with `/show con`. Use `/room <message>` for group discussion. Regular chat still follows game chat rules. Guests leave with `/back`. The host's `/back` closes the room. Test both low and high graphics settings with a separate DM client observing the same building.
 4. Check the holiday corner before saving. The old built-in display is disabled. A loader filter skips the small 0.2369-scale duplicate, spinning tree, skirt, wreath, coins, glasses and wine inside 105 units of the display. The larger static tree, star and Nessies stay. Back up your live scene before using `!ssave` because saving replaces the selected scene with the currently loaded objects.
 5. For a first siege, use `/siege 48 2450` in owner chat and have at least one regular player present. `/siege` toggles a forced finale for this round. **`/siege endround` shortens the current round to about 35 seconds and forces the finale.** Use this last command only when everyone is ready to end the round. The existing `swarm_clear` owner console command stops a running siege and ends the round.
 6. Have players in REST, a duel and spectator mode. Verify the roof lineup, five-count, PvP suppression, spider damage, grappling, switching spectator targets and one `/aid` per eliminated player. Late arrivals watch only. Verify early defeat with the owner in admin mode, then a survivor win in another round. Compare the DM scoreboard before and after the siege.
 7. Save the first script error with file and line, any `[SIEGE]`, `[ZIP]` or `[BG THREAD ERR]` entries and a short recording from the roof. Check client frame time, server frame time and disconnects before raising the cap.
+
+## Checking the ZIP queue view
+
+- Start `fun_1v1zip 20 now` solo. The console logs the selected camera position as `[ZIP] Queue overview`. Verify chat, the top banner and the return to first person. Test `/rest` and manual cancellation in separate runs.
+- With two players, trade wins and check both perspectives. A quick pairing may last less than a second in the queue. The camera must never delay matchmaking. Verify the next duel shows only its own realm and both players are visible, solid and able to move.
+- With three players one can watch a live duel. With five, check visibility across two concurrent bouts. Check disconnect, automatic event end and a transition to Siege. Save a screenshot of the view if the roof obscures all action.
 
 ## Checking the countdown, chat and routes
 

@@ -38,8 +38,8 @@ const groups=[
 'Run `fun_jumppad 3 20`. Check six seconds of staging, launch, normal return and no chat spam. Repeat and interrupt with `fun_stop`. Check speed, gravity and controls.'
 ]],
 ['Solo','ZIP, preview and persistence',[
-'Run `fun_1v1zip 20 now` while alone in DM. Expect a gray waiting screen, then open queue after five seconds. Check automatic return, controls, camera and loadout.',
-'Run `fun_1v1zip 30`, then `fun_1v1zip` before the five-second warning expires. Repeat after the queue opens. Neither cancellation should leave a gray screen.',
+'Run `fun_1v1zip 20 now` while alone in DM. Expect an overhead TTV view through a light gray tint and one continuous queue banner at the top. Check chat, automatic return, controls, camera and loadout.',
+'Run `fun_1v1zip 30`, then `fun_1v1zip` before the five-second warning expires. Repeat after the queue opens. Also try `/rest` while waiting. The tint, overhead view and banner should clear on every exit.',
 'Use `/show ttv`, wait 25 seconds, then `/show con` for another 25 seconds. Check all three palettes, surfaces and sightlines. Repeat with low graphics settings. Exit with `/back`.',
 'Check the holiday corner after restart. Keep the static tree, top ornament and Nessies. Look for an extra spinning tree, skirt, wreaths, coins, cups or bottles.',
 'Optional on a disposable copy only. Back up _studio_scenes.nut first. Save a test prop with `/ssave qatemp noauto`, delete the prop, save again, then `/sload qatemp`. Restart and reload the test scene. Check for duplicates and verify the original autoload choice.',
@@ -71,7 +71,7 @@ const groups=[
 ['Duo','ZIP fights',[
 'Choose different personal loadouts. Move normally for several seconds to sample input. Run `fun_1v1zip 120 now`. Check separate floors, first-person view, matching gear, full HP and brief opponent highlight.',
 'Use matching inputs, then mixed inputs if available. Reverse who joins first. Only two recognized matching inputs can skip the five-second wait. Mixed or unknown inputs wait five seconds each.',
-'Trade wins. Look for the same gray wait screen on both sides, a result and duration without damage stats, and working controls in the next fight. Check for duplicate respawns.',
+'Trade wins. Both players get the same overhead view and tint. The top banner shows Victory or Defeat and duration until matched. Check the first-person view, visibility, controls and normal damage at the next start. Check for duplicate respawns.',
 'Start a fresh bout shortly before the queue closes. Finish it after closure. Expect both players to return to DM with personal gear and no extra pairing.',
 'Run `fun_1v1zip 15 now`. Keep a bout alive beyond queue closure. Expect a return around 30 seconds from bout start. Check both players can move and take damage.',
 'Disconnect during a bout. Check that the opponent can requeue and leave cleanly. Reconnect and verify there is no duplicate opponent or stale realm.'
@@ -88,7 +88,7 @@ const groups=[
 ]],
 ['Group','Additional coverage',[
 '3 players. Damage A first. A damages B, then C eliminates B within five seconds. Check A gets one assist heal and C gets kill healing in normal DM.',
-'3 players. Test odd ZIP queue rotation, switching spectator targets during Siege and showroom chat isolation from an outsider.',
+'3 players. Watch a duel from the queue, then rotate. With 5 or more, check two simultaneous realms from the same view. Waiting players must stay invisible and non-solid. Also test switching Siege spectator targets and showroom chat isolation.',
 '4 players. Verify actual 2v2 start, countdown, damage, no mid-match healing, leaver and end cleanup. Compare same-input priority against mixed pairs.',
 '8 eligible players. Test four simultaneous ZIP bouts where realms permit. Observe automatic event windows across multiple rounds and check realm isolation.',
 'Run a representative public-size test after the small tests. Review NPC budget, input delay, server and client frame times, disconnections and cleanup over repeated rounds.'
