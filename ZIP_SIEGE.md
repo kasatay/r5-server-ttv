@@ -1,13 +1,15 @@
 # ZIP and Rooftop Siege — server test build
 
-Use a private session for the first boot. This branch changes server scripts only. Keep the live generated scene file and local server configuration. Copy these four files together into the same paths under the server platform directory, then restart the dedicated server.
+Use a private session for the first boot. This branch changes server scripts only. Keep the live generated scene file and local server configuration. For a first install, copy the six files below to their matching paths under the server platform directory and restart the dedicated server. When upgrading from `a8fced0`, only the two files labeled unchanged can be skipped.
 
-- `scripts/vscripts/scripts.rson`
+- `scripts/vscripts/scripts.rson` (unchanged)
 - `scripts/vscripts/gamemodes/fs_tdm/_gamemode_fsdm.nut`
 - `scripts/vscripts/gamemodes/fs_tdm/_fs_siege.nut`
-- `scripts/vscripts/gamemodes/fs_tdm/_fs_showroom.nut`
+- `scripts/vscripts/gamemodes/fs_tdm/_fs_showroom.nut` (unchanged)
+- `scripts/vscripts/mp/pintelemetry.gnut`
+- `scripts/vscripts/mp/tracker/utility.nut`
 
-Keep scripts in UTF-8 without BOM. To roll back, restore the previous main script and manifest together and restart. The two new modules are unused with the old manifest. The monitor is optional.
+Keep scripts in UTF-8 without BOM. To roll back, restore the matching scripts and manifest together and restart. The tracker scripts depend on the HUD function in the main script. The monitor is optional.
 
 ## Test order
 
@@ -19,13 +21,21 @@ Keep scripts in UTF-8 without BOM. To roll back, restore the previous main scrip
 6. Have players in REST, a duel and spectator mode. Verify the roof lineup, five-count, PvP suppression, spider damage, grappling, switching spectator targets and one `/aid` per eliminated player. Late arrivals watch only. Verify early defeat with the owner in admin mode, then a survivor win in another round. Compare the DM scoreboard before and after the siege.
 7. Save the first script error with file and line, any `[SIEGE]`, `[ZIP]` or `[BG THREAD ERR]` entries and a short recording from the roof. Check client frame time, server frame time and disconnects before raising the cap.
 
+## Checking the countdown, chat and routes
+
+- The stock TTV client displays its own five-second start timer. Check for one frame with changing digits, then one survival warning. Confirm that text chat and `/room` still work. Check `/help` and `/top` in the HUD. Use `/more` to read additional pages outside Siege.
+- To capture one route report, run `/siege 48 2450`, then `/siege endround` in an active private round with over 36 seconds left and P21 enabled. An owner playing normally counts as a participant. Admin observers do not count. The second command cuts the round short. No Python process or `/monitor` is needed.
+- After a forced Siege or a Siege started with the monitor on, check the modification time of `scripts/vscripts/siege_report.txt`. Each capture replaces the previous report. This file contains aggregate NPC counts, geometry and timings only. Keep the separate raw monitor feeds and logs private.
+- During the freeze the server checks up to 25 wall entries, retrying missing ones with solid props included. Zero entries means native navigation took over. The report compares original assignments with first observed wall and roof positions, grouped by the nearest entry. Samples count currently live spiders by the furthest stage seen. A time of -1 indicates no observation. A vault attempt records an impulse, which can still be blocked by engine collision.
+- Compare a short roof recording with the report. Broad assignments followed by concentrated arrivals suggest an approach problem. Broad wall arrivals followed by concentrated roof arrivals suggest a climb problem. The measurements sample positions in batches and can miss brief crossings.
+
 ## Tuning
 
 - Automatic ZIP draws a start target in each of 13–32% and 58–79% of a round. At least eight eligible players, an available arena, cooldowns and sufficient remaining time are required. Manual runs do not consume automatic slots. A mixed pair requires five seconds of waiting by **both** players. Input type is an estimate based on both axes. Post-bout stats show duration only.
 - ZIP KING counts DM kills within 0.95s of dismount while airborne or 0.42s after a quick landing. Riding kills do not count.
 - Siege uses P21, a 50% roll, 5s staging and 30s survival. The red grade uses the outside-ring LUT. Client settings control the final appearance and warning text color.
 - `/siege <cap> <distance>` changes the next wave settings until a server restart. Defaults are 144 and 2450 map units. Effective total NPC budget is the lower of the chosen cap and the existing dynamic limit. The setting is clamped to 1–160 and distance to 800–3500. Up to five spawns and twelve steering updates run per eligible step. The server counts other NPCs. Never use 180 as a target. NPC navigation, arrival time and stability need live validation.
-- Watch `[SIEGE] First arrival` for the first crossing of the facade plane. For example, with 2450 units and 6s measured, try 3200 units and measure again. Increase the budget gradually. Guards and queens have larger models and more HP. A queen kill grants five seconds without reloading. The highest spider count among survivors wins. The first survivor in server order wins a tie.
+- Watch `[SIEGE] First arrival` for the first observed arrival near a wall entry. For example, with 2450 units and 6s measured, try 3200 units and measure again. Increase the budget gradually. Guards and queens have larger models and more HP. A queen kill grants five seconds without reloading. The highest spider count among survivors wins. The first survivor in server order wins a tie.
 - Showrooms 56 and 57 have independent, non-solid preview panels. The three palettes cycle every eight seconds. They demonstrate surface glow, not dynamic room illumination. The preview does not edit Studio saves.
 
 ## Optional local monitor

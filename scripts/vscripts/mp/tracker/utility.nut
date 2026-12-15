@@ -3167,14 +3167,23 @@ bool function SendResponse( entity player, string msg, bool bAdmin = false )
 	if( !IsValid( player ) )
 		return false
 		
-	player.SendServerTextMessage( SYSTEM_RESPONSE, msg, bAdmin )
+	if( GetCurrentPlaylistName() == "fs_realistic_ttv" )
+		FS_TTV_Notice( player, msg, bAdmin )
+	else
+		player.SendServerTextMessage( SYSTEM_RESPONSE, msg, bAdmin )
 	
 	return true
 }
 
 void function BroadcastResponse( string msg, bool bAdmin = false )
 {
-	BroadcastServerTextMessage( SYSTEM_RESPONSE, msg, bAdmin )
+	if( GetCurrentPlaylistName() == "fs_realistic_ttv" )
+	{
+		foreach( entity recipient in GetPlayerArray() )
+			FS_TTV_Notice( recipient, msg, bAdmin )
+	}
+	else
+		BroadcastServerTextMessage( SYSTEM_RESPONSE, msg, bAdmin )
 }
 
 bool function SendPM( entity fromPlayer, entity toPlayer, string msg )

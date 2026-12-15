@@ -3,6 +3,7 @@
 //		callback systems and allowing logic to be defined outside of this file
 
 global function FS_SiegeKill
+global function FS_TTV_Notice
 global function _CustomTDM_Init
 global function _RegisterLocation
 global function CharSelect
@@ -2613,7 +2614,6 @@ void function SimpleChampionUI()
 			wait 0.25
 		}
 		waitthread SendScoreboardToClient()
-		FS_BroadcastGlobalLeaderboard()
 		int bestDetach = 0
 		string zipKing = ""
 		foreach( entity kp in GetPlayerArray() )
@@ -2624,11 +2624,11 @@ void function SimpleChampionUI()
 		}
 		if( bestDetach > 0 )
 			foreach( entity kp in GetPlayerArray() )
-				if( IsValid( kp ) ) FS_ChatPrint( kp, format( "[ZIP KING] %s | %d kills right after a zipline dismount", zipKing, bestDetach ) )
+				if( IsValid( kp ) ) LocalMsg( kp, "#FS_NULL", "#FS_NULL", eMsgUI.IBMM, 6.0, "ZIP KING", format( "%s  |  %d", zipKing, bestDetach ) )
 	}
 	if( s_custom.siegeResult != "" )
 		foreach( entity recipient in GetPlayerArray() )
-			if( IsValid( recipient ) ) FS_ChatPrint( recipient, s_custom.siegeResult )
+			if( IsValid( recipient ) ) LocalEventMsg( recipient, "#FS_NULL", s_custom.siegeResult, 6.0 )
 	wait 1; PIN_RoundEnd( file.currentRound ); WaitEndFrame()
 
 	if( SCOREBOARD_ENABLE )
@@ -2995,7 +2995,7 @@ bool function ClientCommand_FlowstateKick( entity player, array<string> args )
 	if( args.len() == 0 )
 	{
 		Message( player, "KICK USAGE", "akick / skick <nick|uid> [reason] (or /kick in chat)", 4 )
-		FS_ChatPrint( player, "[KICK] Usage: akick <nick|uid> [reason] | Chat: /kick <nick|uid> [reason]", true )
+		FS_TTV_Notice( player, "[KICK] Usage: akick <nick|uid> [reason] | Chat: /kick <nick|uid> [reason]", true )
 		return true
 	}
 	string q = strip( args[0] )
@@ -3020,7 +3020,7 @@ bool function ClientCommand_FlowstateKick( entity player, array<string> args )
 	if( !IsValid( target ) )
 	{
 		Message( player, "KICK", "Player not found: " + q, 3 )
-		FS_ChatPrint( player, "[KICK] Player not found: " + q, true )
+		FS_TTV_Notice( player, "[KICK] Player not found: " + q, true )
 		return true
 	}
 	if( FS_IsOwner( target ) || target == player )
@@ -3049,7 +3049,7 @@ bool function ClientCommand_FlowstateKick( entity player, array<string> args )
 	KickPlayerById( tUid, reason )
 	UpdatePlayerCounts()
 	Message( player, "KICKED", tName + " (" + tUid + ")", 4 )
-	FS_ChatPrint( player, "[KICK] Kicked " + tName + " (UID: " + tUid + ") | Reason: " + reason, true )
+	FS_TTV_Notice( player, "[KICK] Kicked " + tName + " (UID: " + tUid + ") | Reason: " + reason, true )
 	return true
 }
 
@@ -3243,7 +3243,7 @@ void function FS_SpectateAttachThread( entity player, entity target, int mySessi
 		thread CheckForObservedTarget( player, mySession )
 		Message( player, "SPECTATING: " + useT.GetPlayerName(), "LMB: Next  |  RMB: Prev  |  SPACE: Exit Spectate", showChatHint ? 6.0 : 4.0 )
 		if( showChatHint )
-			FS_ChatPrint( player, "Spectating " + useT.GetPlayerName() + " | Controls: LMB = Next, RMB = Prev, SPACE = Exit", false )
+			FS_TTV_Notice( player, "Spectating " + useT.GetPlayerName() + " | Controls: LMB = Next, RMB = Prev, SPACE = Exit", false )
 	} catch( eSp2 ) {
 		printt( "[SPEC ERROR] " + eSp2 )
 		FS_ExitSpectateSafe( player, true )
@@ -3525,7 +3525,7 @@ bool function ClientCommand_ShowLatency(entity player, array<string> args)
     try {
 		string lb = LatencyBoard()
 		Message(player, "Latency board", lb, 6.0)
-		FS_ChatPrint( player, "[PING BOARD]\n" + lb )
+		FS_TTV_Notice( player, "[PING BOARD]\n" + lb )
 	} catch(e) {}
     return true
 }
@@ -4162,6 +4162,10 @@ struct FS_PlayerState
 	bool zipReturned = false
 	float detachedAt = -10.0
 	int detachKills = 0
+	array<string> notices = []
+	array<string> noticePages = []
+	float nextNotice = 0.0
+	string lastNotice = ""
 	int labRealm = 0
 	int zip1v1Realm = -1
 	bool wasInSpectate = false
@@ -4480,7 +4484,7 @@ struct
 	int monitorSeq = 0
 	int monitorRound = 0
 	float siegeStart = 0.0
-	int siegeCount = 0
+	bool siegeReleased = false
 	bool siegeForce = false
 	bool siegeStaging = false
 	string siegeResult = ""
@@ -4759,7 +4763,7 @@ void function FS_DiagLog( int patchId, string tag, string msg, bool forceOwnerCh
     if( forceOwnerChat || s_custom.diagChatToOwner )
     {
         entity owner = GetPlayerEntityByUID( OWNER_UID )
-        if( IsValid( owner ) ) FS_ChatPrint( owner, line, true )
+        if( IsValid( owner ) ) FS_TTV_Notice( owner, line, true )
     }
 }
 
@@ -4827,16 +4831,16 @@ bool function ClientCommand_FSPatch( entity player, array<string> args )
             msg += format( "#%02d [%s] %s\n", i, FS_PatchOn( i ) ? "ON " : "OFF", pName )
         }
         printt( msg )
-        FS_ChatPrint( player, msg, true )
+        FS_TTV_Notice( player, msg, true )
         return true
     }
     string a0 = args[0].tolower()
     if( a0 == "diag" )
     {
         s_custom.diagChatToOwner = !s_custom.diagChatToOwner
-        string dSt = s_custom.diagChatToOwner ? "ON (Console + Admin Chat)" : "CONSOLE ONLY"
+        string dSt = s_custom.diagChatToOwner ? "ON (Console + Admin HUD)" : "CONSOLE ONLY"
         Message( player, "DIAG LOGS", dSt, 3.0 )
-        FS_ChatPrint( player, "[DIAG] Diagnostic logs mode: " + dSt, true )
+        FS_TTV_Notice( player, "[DIAG] Diagnostic logs mode: " + dSt, true )
         return true
     }
     if( a0 == "on" || a0 == "all_on" )
@@ -4844,7 +4848,7 @@ bool function ClientCommand_FSPatch( entity player, array<string> args )
         for( int i = 1; i <= 44; i++ ) s_custom.patchEnabled[i] <- true
         s_custom.tallSafeCache.clear()
         Message( player, "ALL PATCHES ON", "P01..P44 enabled", 3 )
-        FS_ChatPrint( player, "[PATCH] All patches P01..P44 ENABLED.", true )
+        FS_TTV_Notice( player, "[PATCH] All patches P01..P44 ENABLED.", true )
         return true
     }
     if( a0 == "off" || a0 == "all_off" )
@@ -4852,7 +4856,7 @@ bool function ClientCommand_FSPatch( entity player, array<string> args )
         for( int i = 1; i <= 44; i++ ) s_custom.patchEnabled[i] <- false
         s_custom.tallSafeCache.clear()
         Message( player, "ALL PATCHES OFF", "Reverted to legacy behavior", 3 )
-        FS_ChatPrint( player, "[PATCH] All patches P01..P44 DISABLED.", true )
+        FS_TTV_Notice( player, "[PATCH] All patches P01..P44 DISABLED.", true )
         return true
     }
     try
@@ -4864,7 +4868,7 @@ bool function ClientCommand_FSPatch( entity player, array<string> args )
             if( pid == 1 ) s_custom.tallSafeCache.clear()
             string st = FS_PatchOn( pid ) ? "ENABLED" : "DISABLED"
             Message( player, format( "PATCH #%02d %s", pid, st ), FS_GetPatchName( pid ), 3.5 )
-            FS_ChatPrint( player, format( "[PATCH] #%02d %s -> %s", pid, FS_GetPatchName( pid ), st ), true )
+            FS_TTV_Notice( player, format( "[PATCH] #%02d %s -> %s", pid, FS_GetPatchName( pid ), st ), true )
         }
     } catch( eP ) {}
     return true
@@ -5157,7 +5161,7 @@ bool function FS_IsOwner( entity player ) { return ( IsValid( player ) && player
 bool function FS_IsSessionBanned( entity player ) { return ( !FS_IsOwner( player ) && ( player.GetPlatformUID() in s_custom.bannedUIDs ) ) }
 bool function FS_IsPlayerPunished( entity player ) { if( !IsValid( player ) ) return false; string u = player.GetPlatformUID(); return ( u in s_custom.jailedUIDs || u in s_custom.disarmedUIDs ) }
 
-void function FS_SendChatChunked( entity player, string line, bool bAdmin, string senderPrefix = "TTV DM" )
+void function FS_RelayPlayerChat( entity player, string line, bool bAdmin, string senderPrefix )
 {
 	const int MAX_CHUNK = 140
 	string rem = strip( line )
@@ -5189,24 +5193,88 @@ void function FS_SendChatChunked( entity player, string line, bool bAdmin, strin
 	}
 }
 
-void function FS_ChatPrint( entity player, string text, bool bAdmin = false )
+// Player chat has its own transport. System notices never use the chat relay.
+void function FS_ReadNoticePage( entity player, FS_PlayerState st )
 {
-	if( !IsValid( player ) || !player.IsPlayer() ) return
-	foreach( string line in split( text, "\n" ) )
+	if( st.noticePages.len() == 0 )
 	{
-		string trimmed = strip( line )
-		if( trimmed == "" ) continue
-		FS_SendChatChunked( player, trimmed, bAdmin, "TTV DM" )
+		LocalEventMsg( player, "#FS_NULL", "No more pages.", 2.0 )
+		return
 	}
+	string page = st.noticePages[0]
+	st.noticePages.remove( 0 )
+	string title = st.noticePages.len() > 0 ? format( "TTV  |  /more for next page (%d left)", st.noticePages.len() ) : "TTV"
+	Message( player, title, page, 8.0 )
 }
 
+void function FS_TTV_Notice( entity player, string text, bool bAdmin = false )
+{
+	if( !IsValid( player ) || !player.IsPlayer() || !player.p.isConnected ) return
+	string clean = strip( text )
+	if( clean == "" ) return
+	string uid = player.GetPlatformUID()
+	if( !( uid in s_custom.playersByUID ) )
+	{
+		LocalEventMsg( player, "#FS_NULL", clean.slice( 0, minint( clean.len(), 80 ) ), 3.5 )
+		return
+	}
+	FS_PlayerState st = s_custom.playersByUID[uid]
+	if( clean.len() > 96 || split( clean, "\n" ).len() > 2 )
+	{
+		// Detailed command output is paged on demand, never streamed into combat.
+		st.noticePages.clear()
+		array<string> rows = []
+		foreach( string raw in split( clean, "\n" ) )
+		{
+			string rest = strip( raw )
+			while( rest.len() > 0 )
+			{
+				int cut = minint( 74, rest.len() )
+				if( rest.len() > cut )
+				{
+					for( int n = cut; n >= 36; n-- )
+						if( rest.slice( n, n + 1 ) == " " ) { cut = n; break }
+				}
+				// Avoid splitting a multibyte player name or punctuation across pages.
+				while( cut > 0 && cut < rest.len() && ( rest[cut] & 192 ) == 128 ) cut--
+				if( cut == 0 ) cut = minint( 74, rest.len() )
+				rows.append( rest.slice( 0, cut ) )
+				rest = cut == rest.len() ? "" : strip( rest.slice( cut ) )
+				if( rows.len() == 4 ) { st.noticePages.append( rows.join( "\n" ) ); rows.clear() }
+			}
+		}
+		if( rows.len() > 0 ) st.noticePages.append( rows.join( "\n" ) )
+		FS_ReadNoticePage( player, st )
+		return
+	}
+	if( st.notices.contains( clean ) || ( clean == st.lastNotice && Time() < st.nextNotice ) ) return
+	if( st.notices.len() >= 3 ) st.notices.remove( 0 )
+	if( bAdmin ) st.notices.insert( 0, clean )
+	else st.notices.append( clean )
+}
+
+void function FS_TickNotices( array<entity> players, float now )
+{
+	foreach( entity p in players )
+	{
+		if( !IsValid( p ) || !p.p.isConnected ) continue
+		string uid = p.GetPlatformUID()
+		if( !( uid in s_custom.playersByUID ) ) continue
+		FS_PlayerState st = s_custom.playersByUID[uid]
+		if( st.notices.len() == 0 || now < st.nextNotice ) continue
+		st.lastNotice = st.notices[0]
+		st.notices.remove( 0 )
+		st.nextNotice = now + 3.2
+		LocalEventMsg( p, "#FS_NULL", st.lastNotice, 3.0 )
+	}
+}
 void function FS_SendPostMotdChatNow( entity player )
 {
 	if( !IsValid( player ) || !player.IsPlayer() ) return
 	FS_PlayerState st = FS_GetState( player )
 	if( !st.pendingMotdChat ) return
 	st.pendingMotdChat = false
-	FS_ChatPrint( player, "Weapons: ESC -> WEAPONS MENU\nModes, commands & skins: ESC -> SERVER MOTD" )
+	FS_TTV_Notice( player, "Weapons: ESC -> WEAPONS MENU\nModes, commands & skins: ESC -> SERVER MOTD" )
 }
 
 void function FS_QueuePostMotdChat( entity player )
@@ -6597,26 +6665,6 @@ string function FS_GetGlobalLeaderboardText()
 	return txt
 }
 
-// [PATCH P09 BEGIN]
-void function FS_BroadcastGlobalLeaderboard()
-{
-	string txt = FS_GetGlobalLeaderboardText()
-	if( FS_PatchOn( 9 ) )
-	{
-		int sent = 0
-		foreach( string line in split( txt, "\n" ) )
-		{
-			string trimmed = strip( line )
-			if( trimmed != "" ) FS_SendChatChunked( null, trimmed, false, "TTV DM" )
-			sent++
-			if( sent % 3 == 0 ) WaitFrame()
-		}
-		return
-	}
-	foreach( entity p in GetPlayerArray() )
-		if( IsValid( p ) ) FS_ChatPrint( p, txt )
-}
-// [PATCH P09 END]
 
 // ============================================================================
 // FAIR-SPAWN, ANTI-CAMPER (20s / 5s WARN), 2-MIN AFK, JUMPPAD WALLHACK & BOOST
@@ -6732,12 +6780,10 @@ void function FS_EnterIdleHiddenInPlace( entity player, vector stayPos, vector s
     {
         FS_DiagLog( 43, "IDLE_HIDE_ENTER", format( "%s entered idleHidden after %.1fs without movement input", player.GetPlayerName(), Time() - st.lastActiveInputTime ) )
         Message( player, "IDLE HIDDEN (IN PLACE)", "Press any movement key / stick to respawn!", 5 )
-        FS_ChatPrint( player, "[IDLE] Killed while AFK (5s without movement). Hidden in place & removed from realms - move to spawn!" )
     }
     else
     {
         Message( player, "IDLE HIDDEN (IN PLACE)", "Move or turn camera to respawn visibly!", 5 )
-        FS_ChatPrint( player, "[IDLE] Killed while AFK (10s). Hidden in place & removed from realms - move or turn mouse to spawn!" )
     }
     thread FS_IdleHiddenWakeWatch( player, stayPos, stayAng )
 }
@@ -7180,7 +7226,7 @@ void function FS_EnforceCombatCollisionAndDamage( entity p, FS_PlayerState st, f
 		string logLine = format( "[WATCHDOG HEALED] %s (%s): %s", p.GetPlayerName(), st.uid, healed.join( ", " ) )
 		printt( logLine )
 		entity owner = GetPlayerEntityByUID( OWNER_UID )
-		if( IsValid( owner ) ) FS_ChatPrint( owner, logLine, true )
+		if( IsValid( owner ) ) FS_TTV_Notice( owner, logLine, true )
 	}
 }
 
@@ -7208,12 +7254,12 @@ bool function ClientCommand_AdminCollision( entity player, array<string> args )
 	if( s_custom.adminNoCollision )
 	{
 		Message( player, "COLLISION: OFF", "Player bodyblock disabled (bullets/damage ON)", 4 )
-		FS_ChatPrint( player, "[ADMIN] Player collision OFF (no bodyblock). Console: col 1", true )
+		FS_TTV_Notice( player, "[ADMIN] Player collision OFF (no bodyblock). Console: col 1", true )
 	}
 	else
 	{
 		Message( player, "COLLISION: ON", "Player bodyblock restored", 4 )
-		FS_ChatPrint( player, "[ADMIN] Player collision ON (normal bodyblock). Console: col 0", true )
+		FS_TTV_Notice( player, "[ADMIN] Player collision ON (normal bodyblock). Console: col 0", true )
 	}
 	return true
 }
@@ -7244,8 +7290,7 @@ bool function ClientCommand_CheckCollision( entity player, array<string> args )
 		printt( "[CHKCOL] " + ln )
 		report += ln + "\n"
 	}
-	Message( player, "CHKCOL", "Printed player collision/damage flags to ~ & chat", 4 )
-	FS_ChatPrint( player, report, true )
+	FS_TTV_Notice( player, report, true )
 	return true
 }
 
@@ -7274,6 +7319,7 @@ void function FS_TTV_BackgroundThread()
 			bool doTwoSec  = ( now >= nextTwoSec );  if( doTwoSec )  nextTwoSec  = now + 2.0
 
 			array<entity> allPlayers = GetPlayerArray()
+			if( doHalfSec && file.tdmState == eTDMState.IN_PROGRESS ) FS_TickNotices( allPlayers, now )
 			if( s_custom.monitorEnabled && now >= s_custom.monitorNext )
 			{
 				s_custom.monitorNext = now + 3.0
@@ -7551,7 +7597,6 @@ void function FS_TTV_BackgroundThread()
 							{
 								st.afkWarned = true
 								Message( p, "AFK WARNING (30s)", "Move or turn camera within 30s or you will be kicked (5-min AFK)!", 6 )
-								FS_ChatPrint( p, "AFK WARNING: Move within 30s or you will be kicked (5m AFK)!" )
 							}
 							if( idleHidDur >= 300.0 )
 							{
@@ -7627,7 +7672,6 @@ void function FS_TTV_BackgroundThread()
 						{
 							st.afkWarned = true
 							Message( p, "AFK WARNING (30s)", "Move or turn camera within 30s or you will be kicked (5-min AFK)!", 6 )
-							FS_ChatPrint( p, "AFK WARNING: Move within 30s or you will be kicked (5m AFK)!" )
 						}
 						if( idleAFK >= 300.0 )
 						{
@@ -8203,7 +8247,6 @@ void function FS_TTV_OnPlayerKilled( entity victim, entity attacker, var damageI
 			{
 				string acMsg = format( "%s: %d kills (%d%% HS, %d kills/15s)", attacker.GetPlayerName(), aSt.sessionKills, int( float(aSt.hsCount)/float(aSt.sessionKills)*100 ), aSt.recentFastKills )
 				Message( owner, "[AC ALERT]", acMsg, 8 )
-				FS_ChatPrint( owner, "[AC ALERT] " + acMsg, true )
 			}
 		}
 
@@ -8951,7 +8994,7 @@ void function FS_TestDecor_ReportEntry( entity player, FS_TestGridEntry e, strin
 	string info = format( "#%d | %s (%s)", e.id, e.path, e.dimsStr )
 	printt( "[DECOR-GRID " + via + "] " + info )
 	Message( player, format( "DECOR #%d", e.id ), e.path + "\n" + e.dimsStr, 5 )
-	FS_ChatPrint( player, format( "[DECOR #%d] %s | %s", e.id, e.path, e.dimsStr ), true )
+	FS_TTV_Notice( player, format( "[DECOR #%d] %s | %s", e.id, e.path, e.dimsStr ), true )
 }
 
 void function FS_TestDecor_ProximityCheck( entity owner )
@@ -9091,7 +9134,7 @@ bool function ClientCommand_TestDecorGrid( entity player, array<string> args )
 
 	string msg = format( "Page %d/4 | IDs #%d..#%d (%d props)\nUse d_spawn #<ID> to spawn & edit live!", page, startIdx + 1, endIdx, spawnedCount )
 	Message( player, "TEST DECOR GRID", msg, 7 )
-	FS_ChatPrint( player, "[TEST DECOR GRID]\n" + msg, true )
+	FS_TTV_Notice( player, "[TEST DECOR GRID]\n" + msg, true )
 	return true
 }
 
@@ -9196,7 +9239,7 @@ void function FS_HandleDLightAir( entity player, array<string> args )
 	s_custom.savedDynamicLights.append( dl )
 	FS_BroadcastDynamicLight( dl )
 	Message( player, format( "AIR DLIGHT #%d", dl.id ), format( "Col=%d Rad=%.0f Exp=%.2f", airCol, airBr, airEx ), 3 )
-	FS_ChatPrint( player, format( "[AIR DLIGHT #%d] Col=%d (%s) Rad=%.0f Exp=%.2f", dl.id, airCol, FS_DLightColorIdToRGB( airCol ), airBr, airEx ), true )
+	FS_TTV_Notice( player, format( "[AIR DLIGHT #%d] Col=%d (%s) Rad=%.0f Exp=%.2f", dl.id, airCol, FS_DLightColorIdToRGB( airCol ), airBr, airEx ), true )
 }
 
 bool function ClientCommand_DLightAir( entity player, array<string> args )
@@ -9912,7 +9955,7 @@ void function FS_ApplyGroupColor( entity player, string grp, int rCol, int gCol,
 	array<FS_StudioProp> props = FS_GetGroupProps( grp )
 	if( props.len() == 0 )
 	{
-		if( IsValid( player ) ) FS_ChatPrint( player, "[GROUP] No props in group: " + grp, true )
+		if( IsValid( player ) ) FS_TTV_Notice( player, "[GROUP] No props in group: " + grp, true )
 		return
 	}
 	FS_PushGroupUndo( props, false, "" )
@@ -9930,7 +9973,7 @@ void function FS_ApplyGroupColor( entity player, string grp, int rCol, int gCol,
 	{
 		s_custom.nextBuilderHudMsg = 0.0
 		FS_BuilderHUD( player, format( "GROUP [%s] RGB (%d)", grp, props.len() ), cStr )
-		FS_ChatPrint( player, format( "[GROUP %s] Colored %d props -> %s", grp, props.len(), cStr ), true )
+		FS_TTV_Notice( player, format( "[GROUP %s] Colored %d props -> %s", grp, props.len(), cStr ), true )
 	}
 }
 
@@ -9939,7 +9982,7 @@ void function FS_ApplyGroupGlow( entity player, string grp, bool enableGlow, flo
 	array<FS_StudioProp> props = FS_GetGroupProps( grp )
 	if( props.len() == 0 )
 	{
-		if( IsValid( player ) ) FS_ChatPrint( player, "[GROUP] No props in group: " + grp, true )
+		if( IsValid( player ) ) FS_TTV_Notice( player, "[GROUP] No props in group: " + grp, true )
 		return
 	}
 	FS_PushGroupUndo( props, false, "" )
@@ -9957,7 +10000,7 @@ void function FS_ApplyGroupGlow( entity player, string grp, bool enableGlow, flo
 		s_custom.nextBuilderHudMsg = 0.0
 		string desc = enableGlow ? format( "ON %.0f%% (%d props)", glowMul * 100.0, props.len() ) : format( "OFF (%d props)", props.len() )
 		FS_BuilderHUD( player, format( "GROUP [%s] GLOW", grp ), desc )
-		FS_ChatPrint( player, format( "[GROUP %s] Glow %s", grp, desc ), true )
+		FS_TTV_Notice( player, format( "[GROUP %s] Glow %s", grp, desc ), true )
 	}
 }
 
@@ -9966,7 +10009,7 @@ void function FS_ApplyGroupShift( entity player, string grp, vector delta, bool 
 	array<FS_StudioProp> props = FS_GetGroupProps( grp )
 	if( props.len() == 0 )
 	{
-		if( IsValid( player ) ) FS_ChatPrint( player, "[GROUP] No props in group: " + grp, true )
+		if( IsValid( player ) ) FS_TTV_Notice( player, "[GROUP] No props in group: " + grp, true )
 		return
 	}
 	FS_PushGroupUndo( props, coalesceWheel, "shift|" + grp )
@@ -9998,7 +10041,7 @@ void function FS_ApplyGroupScale( entity player, string grp, float factor, bool 
 	array<FS_StudioProp> props = FS_GetGroupProps( grp )
 	if( props.len() == 0 )
 	{
-		if( IsValid( player ) ) FS_ChatPrint( player, "[GROUP] No props in group: " + grp, true )
+		if( IsValid( player ) ) FS_TTV_Notice( player, "[GROUP] No props in group: " + grp, true )
 		return
 	}
 	FS_PushGroupUndo( props, coalesceWheel, "scale|" + grp )
@@ -10329,7 +10372,7 @@ void function FS_TwoPtTogglePatternProp( entity player )
 	s_custom.builderTwoPtPatternIds.append( sp.id )
 	s_custom.nextBuilderHudMsg = 0.0
 	FS_BuilderHUD( player, format( "PATTERN +%d (#%d)", s_custom.builderTwoPtPatternIds.len(), sp.id ), "Next links alternate! LSHIFT+8=Reset | C=ColorCycle" )
-	FS_ChatPrint( player, format( "[2-PT PATTERN] Added #%d (%s) -> %d props in alternating sequence", sp.id, sp.modelPath, s_custom.builderTwoPtPatternIds.len() ), true )
+	FS_TTV_Notice( player, format( "[2-PT PATTERN] Added #%d (%s) -> %d props in alternating sequence", sp.id, sp.modelPath, s_custom.builderTwoPtPatternIds.len() ), true )
 }
 
 void function FS_TwoPtClearPattern( entity player )
@@ -10683,7 +10726,7 @@ void function FS_WallTilerHandleClick( entity player )
 
 		s_custom.nextBuilderHudMsg = 0.0
 		FS_BuilderHUD( player, format( "WALL TILED %dx%d -> GROUP [%s] SELECTED", cols, rows, grpName ), format( "Spawned %d | Wheel/FineTune/LALT+X/rgb affect whole group | LALT+8=Next Wall", spawnedCnt ) )
-		FS_ChatPrint( player, format( "[WALL TILER] %dx%d tiles (%s @ %.2fx) in group '%s' (ALL tools now control this group! LALT+X=Flip tiles, LALT+8=New wall)", cols, rows, tileModel, tileScale, grpName ), true )
+		FS_TTV_Notice( player, format( "[WALL TILER] %dx%d tiles (%s @ %.2fx) in group '%s' (ALL tools now control this group! LALT+X=Flip tiles, LALT+8=New wall)", cols, rows, tileModel, tileScale, grpName ), true )
 	}
 }
 
@@ -10748,7 +10791,7 @@ bool function ClientCommand_WallTestShowcase( entity player, array<string> args 
 	}
 	FS_WriteStudioExportFile()
 	Message( player, "WALL SHOWCASE", format( "Spawned %d/15 panels (group: wall_test). Check ~ console for IDs!", okCnt ), 5 )
-	FS_ChatPrint( player, format( "[WALL TEST] Spawned %d panels in group 'wall_test'. Use /bgroup_del wall_test or Ctrl+Z to remove!", okCnt ), true )
+	FS_TTV_Notice( player, format( "[WALL TEST] Spawned %d panels in group 'wall_test'. Use /bgroup_del wall_test or Ctrl+Z to remove!", okCnt ), true )
 	return true
 }
 
@@ -11027,7 +11070,7 @@ bool function ClientCommand_StudioSaveScene( entity player, array<string> args )
 	if( args.len() == 0 )
 	{
 		Message( player, "STUDIO SAVE", "Usage: studio_save <name> [noauto] (or /ssave <name>)", 4 )
-		FS_ChatPrint( player, "[SCENE] Usage: studio_save <name> [noauto] | /ssave <name>", true )
+		FS_TTV_Notice( player, "[SCENE] Usage: studio_save <name> [noauto] | /ssave <name>", true )
 		return true
 	}
 	string name = FS_SanitizeName( args[0], "scene" )
@@ -11039,7 +11082,7 @@ bool function ClientCommand_StudioSaveScene( entity player, array<string> args )
 	FS_WritePersistedScenesFile()
 	FS_WriteStudioExportFile()
 	Message( player, format( "SCENE SAVED: %s", name ), format( "%d items | Autoload: %s", recs.len(), ( s_custom.studioAutoloadScene != "" ) ? s_custom.studioAutoloadScene : "OFF" ), 5 )
-	FS_ChatPrint( player, format( "[SCENE] Saved '%s' (%d items: props+dlights+wsprites) -> _studio_scenes.nut | Autoload=%s", name, recs.len(), ( s_custom.studioAutoloadScene != "" ) ? s_custom.studioAutoloadScene : "OFF" ), true )
+	FS_TTV_Notice( player, format( "[SCENE] Saved '%s' (%d items: props+dlights+wsprites) -> _studio_scenes.nut | Autoload=%s", name, recs.len(), ( s_custom.studioAutoloadScene != "" ) ? s_custom.studioAutoloadScene : "OFF" ), true )
 	return true
 }
 
@@ -11055,7 +11098,7 @@ bool function ClientCommand_StudioLoadScene( entity player, array<string> args )
 	if( name == "" || !( name in s_custom.savedScenes ) )
 	{
 		Message( player, "SCENE NOT FOUND", name, 3 )
-		FS_ChatPrint( player, "[SCENE] Not found: " + name + " (run studio_scenes to list)", true )
+		FS_TTV_Notice( player, "[SCENE] Not found: " + name + " (run studio_scenes to list)", true )
 		return true
 	}
 	bool keepExisting = ( args.len() >= 2 && args[1].tolower() == "keep" )
@@ -11069,7 +11112,7 @@ bool function ClientCommand_StudioLoadScene( entity player, array<string> args )
 	int cnt = FS_SpawnStudioSceneFromRecords( s_custom.savedScenes[ name ], player, false )
 	FS_WriteStudioExportFile()
 	Message( player, format( "SCENE LOADED: %s", name ), format( "Spawned %d items!", cnt ), 4 )
-	FS_ChatPrint( player, format( "[SCENE] Loaded '%s' (%d items)", name, cnt ), true )
+	FS_TTV_Notice( player, format( "[SCENE] Loaded '%s' (%d items)", name, cnt ), true )
 	return true
 }
 
@@ -11080,7 +11123,7 @@ bool function ClientCommand_StudioAutoloadScene( entity player, array<string> ar
 	{
 		string cur = ( s_custom.studioAutoloadScene == "" ) ? "OFF" : s_custom.studioAutoloadScene
 		Message( player, "STUDIO AUTOLOAD", "Current: " + cur + " | Use: studio_autoload <name|off>", 4 )
-		FS_ChatPrint( player, "[SCENE] Current autoload: " + cur, true )
+		FS_TTV_Notice( player, "[SCENE] Current autoload: " + cur, true )
 		return true
 	}
 	string arg0 = FS_SanitizeName( args[0], "" )
@@ -11089,7 +11132,7 @@ bool function ClientCommand_StudioAutoloadScene( entity player, array<string> ar
 		s_custom.studioAutoloadScene = ""
 		FS_WritePersistedScenesFile()
 		Message( player, "AUTOLOAD OFF", "No scene will auto-load on round start", 4 )
-		FS_ChatPrint( player, "[SCENE] Autoload disabled.", true )
+		FS_TTV_Notice( player, "[SCENE] Autoload disabled.", true )
 		return true
 	}
 	if( !( arg0 in s_custom.savedScenes ) )
@@ -11100,7 +11143,7 @@ bool function ClientCommand_StudioAutoloadScene( entity player, array<string> ar
 	s_custom.studioAutoloadScene = arg0
 	FS_WritePersistedScenesFile()
 	Message( player, "AUTOLOAD SET", arg0 + " (loads every round & server start)", 4 )
-	FS_ChatPrint( player, "[SCENE] Autoload set to '" + arg0 + "'", true )
+	FS_TTV_Notice( player, "[SCENE] Autoload set to '" + arg0 + "'", true )
 	return true
 }
 
@@ -11110,14 +11153,14 @@ bool function ClientCommand_StudioScenesList( entity player, array<string> args 
 	if( s_custom.savedScenes.len() == 0 )
 	{
 		Message( player, "SCENES", "No saved scenes yet (use studio_save <name>)", 3 )
-		FS_ChatPrint( player, "[SCENES] Empty. Use studio_save <name>", true )
+		FS_TTV_Notice( player, "[SCENES] Empty. Use studio_save <name>", true )
 		return true
 	}
 	string msg = "Autoload=" + ( ( s_custom.studioAutoloadScene == "" ) ? "OFF" : s_custom.studioAutoloadScene )
 	foreach( string nm, array<string> recs in s_custom.savedScenes )
 		msg += format( " | %s(%d)%s", nm, recs.len(), ( nm == s_custom.studioAutoloadScene ) ? "*" : "" )
 	Message( player, "SAVED SCENES", msg, 5 )
-	FS_ChatPrint( player, "[SCENES] " + msg, true )
+	FS_TTV_Notice( player, "[SCENES] " + msg, true )
 	return true
 }
 
@@ -11125,19 +11168,19 @@ bool function ClientCommand_StudioDelScene( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) || args.len() == 0 ) return false
 	string nm = FS_SanitizeName( args[0], "" )
-	if( !( nm in s_custom.savedScenes ) ) { FS_ChatPrint( player, "[SCENE] Not found: " + nm, true ); return true }
+	if( !( nm in s_custom.savedScenes ) ) { FS_TTV_Notice( player, "[SCENE] Not found: " + nm, true ); return true }
 	delete s_custom.savedScenes[ nm ]
 	if( s_custom.studioAutoloadScene == nm ) s_custom.studioAutoloadScene = ""
 	FS_WritePersistedScenesFile()
 	Message( player, "SCENE DELETED", nm, 3 )
-	FS_ChatPrint( player, "[SCENE] Deleted '" + nm + "'", true )
+	FS_TTV_Notice( player, "[SCENE] Deleted '" + nm + "'", true )
 	return true
 }
 
 bool function ClientCommand_BuilderGroupRGB( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) ) return false
-	if( args.len() < 3 ) { FS_ChatPrint( player, "Usage: /bgroup_rgb [group] <R> <G> <B>", true ); return true }
+	if( args.len() < 3 ) { FS_TTV_Notice( player, "Usage: /bgroup_rgb [group] <R> <G> <B>", true ); return true }
 	string grp = FS_ResolveTargetGroup( args, 0 )
 	int idx = 0
 	if( args.len() >= 4 ) { grp = FS_SanitizeName( args[0], grp ); idx = 1 }
@@ -11146,7 +11189,7 @@ bool function ClientCommand_BuilderGroupRGB( entity player, array<string> args )
 		int gCol = clamp( args[ idx + 1 ].tointeger(), 0, 255 ).tointeger()
 		int bCol = clamp( args[ idx + 2 ].tointeger(), 0, 255 ).tointeger()
 		FS_ApplyGroupColor( player, grp, rCol, gCol, bCol )
-	} catch( eGr ) { FS_ChatPrint( player, "Usage: /bgroup_rgb [group] <R> <G> <B>", true ) }
+	} catch( eGr ) { FS_TTV_Notice( player, "Usage: /bgroup_rgb [group] <R> <G> <B>", true ) }
 	return true
 }
 
@@ -11195,28 +11238,28 @@ bool function ClientCommand_BuilderGroupGlow( entity player, array<string> args 
 		float mul2 = clamp( ( hasPct || mv2 > 4.0 ) ? ( mv2 / 100.0 ) : mv2, 0.0, 4.0 )
 		if( mul2 <= 0.004 ) FS_ApplyGroupGlow( player, grp, false, 0.0, false, <1,1,1> )
 		else FS_ApplyGroupGlow( player, grp, true, mul2, false, <1,1,1> )
-	} catch( eGg2 ) { FS_ChatPrint( player, "Usage: /bgroup_glow [group] <off | % | R G B [%]>", true ) }
+	} catch( eGg2 ) { FS_TTV_Notice( player, "Usage: /bgroup_glow [group] <off | % | R G B [%]>", true ) }
 	return true
 }
 
 bool function ClientCommand_BuilderGroupShift( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) ) return false
-	if( args.len() < 3 ) { FS_ChatPrint( player, "Usage: /bgroup_shift [group] <dx> <dy> <dz>", true ); return true }
+	if( args.len() < 3 ) { FS_TTV_Notice( player, "Usage: /bgroup_shift [group] <dx> <dy> <dz>", true ); return true }
 	string grp = FS_ResolveTargetGroup( args, 0 )
 	int idx = 0
 	if( args.len() >= 4 ) { grp = FS_SanitizeName( args[0], grp ); idx = 1 }
 	try {
 		vector d = < args[ idx ].tofloat(), args[ idx + 1 ].tofloat(), args[ idx + 2 ].tofloat() >
 		FS_ApplyGroupShift( player, grp, d, false )
-	} catch( eGs ) { FS_ChatPrint( player, "Usage: /bgroup_shift [group] <dx> <dy> <dz>", true ) }
+	} catch( eGs ) { FS_TTV_Notice( player, "Usage: /bgroup_shift [group] <dx> <dy> <dz>", true ) }
 	return true
 }
 
 bool function ClientCommand_BuilderGroupScale( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) ) return false
-	if( args.len() == 0 ) { FS_ChatPrint( player, "Usage: /bgroup_scale [group] <factor> [local]", true ); return true }
+	if( args.len() == 0 ) { FS_TTV_Notice( player, "Usage: /bgroup_scale [group] <factor> [local]", true ); return true }
 	string grp = FS_ResolveTargetGroup( args, 0 )
 	int idx = 0
 	if( !FS_TryParseFloat( args[0] ) )
@@ -11224,12 +11267,12 @@ bool function ClientCommand_BuilderGroupScale( entity player, array<string> args
 		grp = FS_SanitizeName( args[0], grp )
 		idx = 1
 	}
-	if( idx >= args.len() ) { FS_ChatPrint( player, "Usage: /bgroup_scale [group] <factor>", true ); return true }
+	if( idx >= args.len() ) { FS_TTV_Notice( player, "Usage: /bgroup_scale [group] <factor>", true ); return true }
 	bool localOnly = ( args.len() > idx + 1 && args[ idx + 1 ].tolower() == "local" )
 	try {
 		float f = args[ idx ].tofloat()
 		FS_ApplyGroupScale( player, grp, f, localOnly, false )
-	} catch( eGsc ) { FS_ChatPrint( player, "Usage: /bgroup_scale [group] <factor>", true ) }
+	} catch( eGsc ) { FS_TTV_Notice( player, "Usage: /bgroup_scale [group] <factor>", true ) }
 	return true
 }
 
@@ -11245,7 +11288,7 @@ bool function ClientCommand_BuilderGroupRot( entity player, array<string> args )
 		float pitch = ( args.len() > idx + 1 ) ? args[ idx + 1 ].tofloat() : 0.0
 		float roll = ( args.len() > idx + 2 ) ? args[ idx + 2 ].tofloat() : 0.0
 		FS_ApplyGroupRotate( player, grp, < pitch, yaw, roll >, false )
-	} catch( eGr2 ) { FS_ChatPrint( player, "Usage: /bgroup_rot [group] <yaw> [pitch] [roll]", true ) }
+	} catch( eGr2 ) { FS_TTV_Notice( player, "Usage: /bgroup_rot [group] <yaw> [pitch] [roll]", true ) }
 	return true
 }
 
@@ -11267,7 +11310,7 @@ bool function ClientCommand_BuilderGroupSelect( entity player, array<string> arg
 		return true
 	}
 	array<FS_StudioProp> props = FS_GetGroupProps( grp )
-	if( props.len() == 0 ) { FS_ChatPrint( player, "[GROUP] Empty/not found: " + grp, true ); return true }
+	if( props.len() == 0 ) { FS_TTV_Notice( player, "[GROUP] Empty/not found: " + grp, true ); return true }
 	FS_ClearBuilderPreviews()
 	s_custom.builderGroupSelectMode = true
 	s_custom.builderSelectedGroup = grp
@@ -12393,7 +12436,7 @@ bool function ClientCommand_StudioSpawn( entity player, array<string> args )
 		s_custom.studioProps.append( sp )
 		s_custom.selectedStudioId = sp.id
 		FS_BuilderHUD( player, format( "STUDIO #%d SPAWNED", sp.id ), format( "%s (scale %.2f)", modelPath, scale ) )
-		FS_ChatPrint( player, format( "[STUDIO #%d] Spawned %s", sp.id, modelPath ), true )
+		FS_TTV_Notice( player, format( "[STUDIO #%d] Spawned %s", sp.id, modelPath ), true )
 	} catch( e ) {
 		FS_BuilderHUD( player, "STUDIO ERROR", "Failed to spawn: " + modelPath )
 	}
@@ -13414,7 +13457,7 @@ bool function ClientCommand_StudioExport( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) ) return false
 	int cnt = FS_WriteStudioExportFile()
-	FS_ChatPrint( player, format( "[STUDIO] Saved %d props to scripts/vscripts/studio_export.txt", cnt ), true )
+	FS_TTV_Notice( player, format( "[STUDIO] Saved %d props to scripts/vscripts/studio_export.txt", cnt ), true )
 	Message( player, "STUDIO EXPORTED", format( "Saved %d props to studio_export.txt!", cnt ), 4 )
 	return true
 }
@@ -13812,7 +13855,7 @@ void function FS_BuilderLockCurrentProp( entity player )
 		FS_ApplyGlowOnly( s )
 	}
 	FS_WriteStudioExportFile()
-	FS_ChatPrint( player, format( "[LOCKED #%d grp:%s] %s (Scale %.2fx)", s.id, s.groupName, s.modelPath, s.scale ), true )
+	FS_TTV_Notice( player, format( "[LOCKED #%d grp:%s] %s (Scale %.2fx)", s.id, s.groupName, s.modelPath, s.scale ), true )
 	if( s_custom.builderFineTune )
 	{
 		s_custom.builderFineTune = false
@@ -14628,7 +14671,7 @@ void function FS_BuilderBookmarkCurrentProp( entity player )
 	string tag = updated ? "UPDATED" : "SAVED"
 	s_custom.nextBuilderHudMsg = 0.0
 	FS_BuilderHUD( player, format( "FAV #%d %s (%s)", foundIdx + 1, tag, catLabel ), s.modelPath )
-	FS_ChatPrint( player, format( "[FAV #%d %s] %s -> scripts/vscripts/builder_favorites.txt", foundIdx + 1, tag, s.modelPath ), true )
+	FS_TTV_Notice( player, format( "[FAV #%d %s] %s -> scripts/vscripts/builder_favorites.txt", foundIdx + 1, tag, s.modelPath ), true )
 }
 
 void function FS_BuilderSearchJumpCurrent( entity player )
@@ -14644,7 +14687,7 @@ void function FS_BuilderSearchJumpCurrent( entity player )
 	string catNm = s_custom.builderSearchCatNames[ idx ]
 	string mPath = s_custom.builderSearchModels[ idx ]
 	FS_BuilderHUD( player, format( "BFIND %d/%d [%s]", idx + 1, total, catNm ), mPath )
-	FS_ChatPrint( player, format( "[BFIND %d/%d] [%s] %s", idx + 1, total, catNm, mPath ), true )
+	FS_TTV_Notice( player, format( "[BFIND %d/%d] [%s] %s", idx + 1, total, catNm, mPath ), true )
 }
 
 void function FS_BuilderSearchRun( entity player, string rawQuery, bool stepOnly, int stepDir )
@@ -14657,7 +14700,7 @@ void function FS_BuilderSearchRun( entity player, string rawQuery, bool stepOnly
 		int total = s_custom.builderSearchModels.len()
 		if( total == 0 )
 		{
-			FS_ChatPrint( player, "[BFIND] Usage: /bfind <word> (ex: /bfind neon, /bfind tree) | /bnext | /bprev | /bfind #<num>", true )
+			FS_TTV_Notice( player, "[BFIND] Usage: /bfind <word> (ex: /bfind neon, /bfind tree) | /bnext | /bprev | /bfind #<num>", true )
 			return
 		}
 		int dir = stepOnly ? stepDir : ( ( q == "prev" || q == "p" ) ? -1 : 1 )
@@ -14725,18 +14768,18 @@ void function FS_BuilderSearchRun( entity player, string rawQuery, bool stepOnly
 	if( total == 0 )
 	{
 		FS_BuilderHUD( player, "BFIND: 0 MATCHES", q )
-		FS_ChatPrint( player, format( "[BFIND] Nothing found for \"%s\"", q ), true )
+		FS_TTV_Notice( player, format( "[BFIND] Nothing found for \"%s\"", q ), true )
 		return
 	}
 
 	FS_BuilderSearchJumpCurrent( player )
 	int showMax = minint( 6, total )
+	string results = ""
 	for( int i = 0; i < showMax; i++ )
-	{
-		FS_ChatPrint( player, format( "  #%d [%s] %s", i + 1, s_custom.builderSearchCatNames[ i ], s_custom.builderSearchModels[ i ] ), true )
-	}
+		results += format( "#%d [%s] %s\n", i + 1, s_custom.builderSearchCatNames[ i ], s_custom.builderSearchModels[ i ] )
 	if( total > showMax )
-		FS_ChatPrint( player, format( "[BFIND] +%d more. Use /bnext (/bn), /bprev (/bp) or /bfind #<num>", total - showMax ), true )
+		results += format( "[BFIND] +%d more. Use /bnext (/bn), /bprev (/bp) or /bfind #<num>", total - showMax )
+	FS_TTV_Notice( player, results, true )
 }
 
 bool function ClientCommand_BuilderFind( entity player, array<string> args )
@@ -14779,19 +14822,19 @@ bool function ClientCommand_AdminWH( entity player, array<string> args )
 	if( !FS_IsOwner( player ) ) return false
 	s_custom.adminGlobalWH = false
 	Message( player, "PRIVATE WH DISABLED", "Not supported cleanly on vanilla R5R client", 3 )
-	FS_ChatPrint( player, "[ADMIN] Private WH is disabled (vanilla R5R client has no clean ghost-free outline RPC).", true )
+	FS_TTV_Notice( player, "[ADMIN] Private WH is disabled (vanilla R5R client has no clean ghost-free outline RPC).", true )
 	return true
 }
 
 bool function ClientCommand_BuilderGroup( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) ) return false
-	if( args.len() == 0 ) { FS_ChatPrint( player, "[GROUP] Active = " + s_custom.builderActiveGroup, true ); return true }
+	if( args.len() == 0 ) { FS_TTV_Notice( player, "[GROUP] Active = " + s_custom.builderActiveGroup, true ); return true }
 	string g = FS_SanitizeName( args[0], "default" )
 	s_custom.builderActiveGroup = g
 	int cnt = FS_GetGroupProps( g ).len()
 	FS_BuilderHUD( player, "ACTIVE GROUP: " + g, format( "%d props in this group", cnt ) )
-	FS_ChatPrint( player, format( "[GROUP] Active group -> %s (%d props)", g, cnt ), true )
+	FS_TTV_Notice( player, format( "[GROUP] Active group -> %s (%d props)", g, cnt ), true )
 	return true
 }
 
@@ -14807,10 +14850,10 @@ bool function ClientCommand_BuilderGroupsList( entity player, array<string> args
 		if( !( g in counts ) ) { counts[ g ] <- 0; hidden[ g ] <- sp.isHidden }
 		counts[ g ] = counts[ g ] + 1
 	}
-	if( counts.len() == 0 ) { FS_ChatPrint( player, "[GROUPS] No locked props yet. Active = " + s_custom.builderActiveGroup, true ); return true }
+	if( counts.len() == 0 ) { FS_TTV_Notice( player, "[GROUPS] No locked props yet. Active = " + s_custom.builderActiveGroup, true ); return true }
 	string msg = "Active=" + s_custom.builderActiveGroup + ( s_custom.builderGroupSelectMode ? format( " | Selected=%s", s_custom.builderSelectedGroup ) : "" )
 	foreach( string g, int c in counts ) msg += format( " | %s:%d%s", g, c, hidden[g] ? "(HID)" : "" )
-	FS_ChatPrint( player, "[GROUPS] " + msg, true )
+	FS_TTV_Notice( player, "[GROUPS] " + msg, true )
 	return true
 }
 
@@ -14840,7 +14883,7 @@ bool function ClientCommand_BuilderGroupDel( entity player, array<string> args )
 	}
 	FS_WriteStudioExportFile()
 	FS_BuilderHUD( player, "GROUP DELETED: " + g, format( "Removed %d props (Ctrl+Z=Undo)", delCnt ) )
-	FS_ChatPrint( player, format( "[GROUP] Deleted %d props from %s (Ctrl+Z=Undo)", delCnt, g ), true )
+	FS_TTV_Notice( player, format( "[GROUP] Deleted %d props from %s (Ctrl+Z=Undo)", delCnt, g ), true )
 	return true
 }
 
@@ -14855,7 +14898,7 @@ bool function ClientCommand_BuilderGroupVis( entity player, array<string> args )
 		string gn = ( sp.groupName == "" ) ? "default" : sp.groupName
 		if( !FS_IsBuilderPreviewId( sp.id ) && gn == g ) { wantHide = !sp.isHidden; foundAny = true; break }
 	}
-	if( !foundAny ) { FS_ChatPrint( player, "[GROUP] Not found: " + g, true ); return true }
+	if( !foundAny ) { FS_TTV_Notice( player, "[GROUP] Not found: " + g, true ); return true }
 	int cnt = 0
 	foreach( FS_StudioProp sp in s_custom.studioProps )
 	{
@@ -14968,7 +15011,7 @@ bool function ClientCommand_FSKey( entity player, array<string> args )
 		string modeName = s_custom.builderPaletteMode ? "BUILDER MODE ON" : "ADMIN MODE ON"
 		string desc = s_custom.builderPaletteMode ? "Ctrl+Z=Undo | LALT+9=2PtFit | H=Flush | B=Height/Dist | LMB=FineTune" : "p=NC o=God -=Invis h=WH y=WatchAll u/F10=Play ]=SwarmClear 0=StopFun"
 		Message( player, modeName, desc, 4 )
-		FS_ChatPrint( player, "[" + modeName + "] " + desc, true )
+		FS_TTV_Notice( player, "[" + modeName + "] " + desc, true )
 		return true
 	}
 
@@ -15088,7 +15131,7 @@ bool function ClientCommand_FSKey( entity player, array<string> args )
 			else s_custom.builderBrowseStep = 1
 			s_custom.nextBuilderHudMsg = 0.0
 			FS_BuilderHUD( player, format( "ROW SHOWCASE: x%d", s_custom.builderBrowseStep ), "Showing " + s_custom.builderBrowseStep.tostring() + " props (1 -> 3 -> 5 -> 10)" )
-			FS_ChatPrint( player, format( "[BUILDER] Row showcase = x%d props", s_custom.builderBrowseStep ), true )
+			FS_TTV_Notice( player, format( "[BUILDER] Row showcase = x%d props", s_custom.builderBrowseStep ), true )
 			if( s_custom.builderPaletteMode ) FS_BuilderSpawnBrowserModel( player )
 			else Message( player, format( "ROW SHOWCASE: x%d", s_custom.builderBrowseStep ), "Press = then Arrows to spawn " + s_custom.builderBrowseStep.tostring() + " in a line", 2.5 )
 			break
@@ -15107,7 +15150,7 @@ bool function ClientCommand_FSKey( entity player, array<string> args )
 			s_custom.builderWheelMode = 8
 			s_custom.nextBuilderHudMsg = 0.0
 			FS_BuilderHUD( player, "WHEEL MODE 8 (B)", format( "HEIGHT=%.0fu | Shift+Wheel WALL=%.0fu", s_custom.builderHeightOffset, s_custom.builderWallPullback ) )
-			FS_ChatPrint( player, format( "[BUILDER] Mode 8 (B): Wheel=Height (%.0fu) | Shift+Wheel=WallDist (%.0fu)", s_custom.builderHeightOffset, s_custom.builderWallPullback ), true )
+			FS_TTV_Notice( player, format( "[BUILDER] Mode 8 (B): Wheel=Height (%.0fu) | Shift+Wheel=WallDist (%.0fu)", s_custom.builderHeightOffset, s_custom.builderWallPullback ), true )
 			break
 		case "solid":
 			if( s_custom.builderWallStep > 0 )
@@ -15977,7 +16020,6 @@ void function FS_Duel_HandlePlayerLeave( entity player, bool fromDisconnect )
 				try { EnablePlayerCollision( p ) } catch( eEp ) {}
 				FS_SetPlayerContentsPeaceful( p, false )
 				Message( p, "DUEL ENDED", scoreMsg, 6 )
-				FS_ChatPrint( p, "[1v1 DUEL ENDED] " + scoreMsg )
 				FS_RebalanceCombatRealms( false ); pst.combatRealm = ( s_custom.activeEvent == "jumppad" ) ? 1 : pst.desiredCombatRealm; FS_SetRealmForPlayer( p, pst.combatRealm ); FS_EnsureRealmDoors( pst.combatRealm )
 				if( IsAlive( p ) ) { FS_TTV_OnPostRespawn( p ); TpPlayerToSpawnPoint( p ); PlayerRestoreHP( p, 100, 125 ) }
 			}
@@ -16675,12 +16717,10 @@ void function FS_StartZip1v1Event( float duration )
         {
             if( FS_Zip1v1_IsEligible( p ) || FS_IsOwner( p ) )
                 LocalEventMsg( p, "#FS_NULL", format( "ZIP  |  %ds", int( duration ) ), 2.0 )
-            FS_ChatPrint( p, format( "[EVENT STARTED] 1v1 ZIP-FIGHT (%ds) — TTV Elevator Zipline 1v1s! Both players get identical meta weapons; your personal guns return after.", int( duration ) ) )
         }
         else
         {
             LocalEventMsg( p, "#FS_NULL", format( "ZIP  |  %ds", int( duration ) ), 2.0 )
-            FS_ChatPrint( p, format( "[EVENT] 1v1 ZIP-FIGHT started (%ds) — TTV Elevator Zipline 1v1s!", int( duration ) ) )
         }
     }
     // The background tick owns matching, including the first batch.
@@ -16716,7 +16756,6 @@ void function FS_EndZip1v1Event( bool notifyPlayers = true )
             if( FS_PatchOn( 42 ) )
             {
                 Message( p, "BACK TO TTV DEATHMATCH!", "1v1 Zip-Fight ended — your personal weapons & realms are restored!", 4.5 )
-                FS_ChatPrint( p, "[EVENT ENDED] 1v1 ZIP-FIGHT finished — returned to TTV Deathmatch with your personal loadout!" )
             }
             else
             {
@@ -16755,7 +16794,6 @@ bool function ClientCommand_Fun1v1Zip( entity player, array<string> args )
         {
             if( !IsValid( p ) ) continue
             Message( p, "1v1 ZIP-FIGHT IN 5s!", "Finish your fight — teleporting to 1v1 Zipline Arenas!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" )
-            FS_ChatPrint( p, "[EVENT IN 5s] 1v1 ZIP-FIGHT starting in 5 seconds! Prepare for 1v1 Zipline duels." )
         }
         return true
     }
@@ -16833,7 +16871,7 @@ void function FS_LabLeave( entity p )
 			FS_SetPlayerContentsPeaceful( p, false )
 		}
 	}
-	FS_ChatPrint( p, "[SHOW] Returned to your previous realm." )
+	FS_TTV_Notice( p, "[SHOW] Returned to your previous realm." )
 }
 
 void function FS_LabCloseAll()
@@ -16870,7 +16908,7 @@ void function FS_LabEnter( entity p, int realm, vector pos, vector ang )
 	p.SetVelocity( <0,0,0> )
 	p.SetOrigin( pos )
 	p.SetAngles( ang )
-	FS_ChatPrint( p, "[SHOW] Three color cycles, 8s each. /room <message> for the group. /back to leave." )
+	FS_TTV_Notice( p, "[SHOW] Three color cycles, 8s each. /room <message> for the group. /back to leave." )
 }
 
 void function FS_LabTick( float now )
@@ -16896,16 +16934,16 @@ bool function FS_LabCommand( entity player, array<string> parts )
 	{
 		if( parts.len() != 2 || ( parts[1] != "ttv" && parts[1] != "con" ) )
 		{
-			FS_ChatPrint( player, "Use /show ttv or /show con." )
+			FS_TTV_Notice( player, "Use /show ttv or /show con." )
 			return true
 		}
 		if( !FS_LabCanJoin( player ) || FS_HasAnyActiveFun() || s_custom.zip1v1Active || s_custom.pendingLongEvent != "" || file.tdmState != eTDMState.IN_PROGRESS )
 		{
-			FS_ChatPrint( player, "Start a preview from DM or admin mode between events." )
+			FS_TTV_Notice( player, "Start a preview from DM or admin mode between events." )
 			return true
 		}
 		int realm = parts[1] == "ttv" ? 56 : 57
-		if( !FS_ShowBuild( realm ) ) { FS_LabCloseAll(); FS_ChatPrint( player, "Preview failed. Check the server log." ); return true }
+		if( !FS_ShowBuild( realm ) ) { FS_LabCloseAll(); FS_TTV_Notice( player, "Preview failed. Check the server log." ); return true }
 		s_custom.labActive = realm
 		vector pos = realm == 56 ? <9762,5399,-4292> : <2252,5765,-3404>
 		vector ang = realm == 56 ? <-18,0,0> : <0,-145,0>
@@ -16925,12 +16963,12 @@ bool function FS_LabCommand( entity player, array<string> parts )
 		array<entity> matches = []
 		foreach( entity p in GetPlayerArray() )
 			if( IsValid( p ) && p != player && p.GetPlayerName().tolower().find( parts[1] ) == 0 ) matches.append( p )
-		if( matches.len() != 1 ) { FS_ChatPrint( player, "Use a unique player name prefix." ); return true }
-		if( !FS_LabCanJoin( matches[0] ) ) { FS_ChatPrint( player, "This player is busy." ); return true }
+		if( matches.len() != 1 ) { FS_TTV_Notice( player, "Use a unique player name prefix." ); return true }
+		if( !FS_LabCanJoin( matches[0] ) ) { FS_TTV_Notice( player, "This player is busy." ); return true }
 		FS_LabEnter( matches[0], st.labRealm, player.GetOrigin(), player.EyeAngles() )
 		return true
 	}
-	FS_ChatPrint( player, "[SHOW] Use /room <message> or /back." )
+	FS_TTV_Notice( player, "[SHOW] Use /room <message> or /back." )
 	return true
 }
 
@@ -16943,7 +16981,7 @@ bool function FS_LabChat( entity player, string raw )
 	s_custom.chatCmdRate[uid] <- Time()
 	foreach( entity p in GetPlayerArray() )
 		if( IsValid( p ) && FS_GetState( p ).labRealm == FS_GetState( player ).labRealm )
-			FS_SendChatChunked( p, raw.slice( 6 ), false, "[SHOW] " + player.GetPlayerName() )
+			FS_RelayPlayerChat( p, raw.slice( 6 ), false, "[SHOW] " + player.GetPlayerName() )
 	return true
 }
 void function FS_BroadcastGlobalChat( entity player, string rawOrig, bool fromEngineSay )
@@ -16981,7 +17019,7 @@ void function FS_BroadcastGlobalChat( entity player, string rawOrig, bool fromEn
 
 	if( !fromEngineSay )
 	{
-		FS_SendChatChunked( null, fullMsg, false, senderName )
+		FS_RelayPlayerChat( null, fullMsg, false, senderName )
 		return
 	}
 
@@ -16992,7 +17030,7 @@ void function FS_BroadcastGlobalChat( entity player, string rawOrig, bool fromEn
 		bool sameRealm = p.DoesShareRealms( player )
 		if( engineAlive && sameRealm && IsAlive( p ) ) continue
 		if( !engineAlive && sameRealm && !IsAlive( p ) ) continue
-		FS_SendChatChunked( p, fullMsg, false, senderName )
+		FS_RelayPlayerChat( p, fullMsg, false, senderName )
 	}
 }
 
@@ -17046,18 +17084,28 @@ void function FS_ProcessChatCommand( entity player, string raw )
 	if( s_custom.endRoundSpidersActive )
 	{
 		if( cmd == "aid" ) FS_SiegeAid( player )
-		else FS_ChatPrint( player, "[SIEGE] Commands are locked. Eliminated players can use /aid once." )
+		else FS_TTV_Notice( player, "[SIEGE] Commands are locked. Eliminated players can use /aid once." )
 		return
 	}
 	if( cmd == "siege" && FS_IsOwner( player ) )
 	{
 		if( parts.len() == 2 && parts[1] == "endround" && FS_PatchOn( 21 ) && file.tdmState == eTDMState.IN_PROGRESS && !s_custom.endRoundSpidersChecked && g_fCurrentRoundEndTime > Time() + 36.0 )
 		{
+			bool canPlay = false
+			foreach( entity participant in GetPlayerArray() )
+				if( FS_SiegeEligible( participant ) ) { canPlay = true; break }
+			if( !canPlay )
+			{
+				LocalEventMsg( player, "#FS_NULL", "Siege needs a player outside admin mode.", 3.5 )
+				return
+			}
 			s_custom.siegeForce = true
 			g_fCurrentRoundEndTime = Time() + 35.5
 			SetGlobalNetTime( "flowstate_DMRoundEndTime", g_fCurrentRoundEndTime )
-			FS_ChatPrint( player, "[SIEGE] Round shortened. Starting the finale." )
+			LocalEventMsg( player, "#FS_NULL", "Starting the finale.", 2.0 )
 		}
+		else if( parts.len() == 2 && parts[1] == "endround" )
+			LocalEventMsg( player, "#FS_NULL", "Needs P21 and an active round with more than 36 seconds left.", 4.0 )
 		else if( parts.len() == 3 )
 		{
 			try
@@ -17065,17 +17113,18 @@ void function FS_ProcessChatCommand( entity player, string raw )
 				int cap = maxint( 1, minint( 160, parts[1].tointeger() ) )
 				int depth = maxint( 800, minint( 3500, parts[2].tointeger() ) )
 				FS_SiegeConfigure( cap, depth )
-				FS_ChatPrint( player, format( "[SIEGE] NPC budget %d, approach distance %d.", cap, depth ) )
+				FS_TTV_Notice( player, format( "[SIEGE] NPC budget %d, approach distance %d.", cap, depth ) )
 			}
-			catch( err ) { FS_ChatPrint( player, "Usage: /siege 96 2450" ) }
+			catch( err ) { FS_TTV_Notice( player, "Usage: /siege 96 2450" ) }
 		}
 		else if( parts.len() == 1 && !s_custom.endRoundSpidersChecked && FS_PatchOn( 21 ) )
 		{
 			s_custom.siegeForce = !s_custom.siegeForce
-			FS_ChatPrint( player, s_custom.siegeForce ? "[SIEGE] Forced for this round's finale." : "[SIEGE] Back to 50%." )
+			FS_TTV_Notice( player, s_custom.siegeForce ? "[SIEGE] Forced for this round's finale." : "[SIEGE] Back to 50%." )
 		}
 		return
 	}
+	if( cmd == "more" ) { FS_ReadNoticePage( player, st ); return }
 	if( FS_LabCommand( player, parts ) ) return
 
 	if( cmd == "monitor" && FS_IsOwner( player ) )
@@ -17091,7 +17140,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 			ms.monitorHits = 0
 			ms.monitorLastHit = 0
 		}
-		FS_ChatPrint( player, s_custom.monitorEnabled ? "[MONITOR] Local telemetry enabled." : "[MONITOR] Local telemetry disabled." )
+		FS_TTV_Notice( player, s_custom.monitorEnabled ? "[MONITOR] Local telemetry enabled." : "[MONITOR] Local telemetry disabled." )
 		return
 	}
 	array<string> bArg = []
@@ -17165,7 +17214,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 
 	if( ( cmd == "rgb" || cmd == "color" ) && FS_IsOwner( player ) )
 	{
-		if( parts.len() < 4 ) { FS_ChatPrint( player, "Usage: /rgb <R 0..255> <G 0..255> <B 0..255>", true ); return }
+		if( parts.len() < 4 ) { FS_TTV_Notice( player, "Usage: /rgb <R 0..255> <G 0..255> <B 0..255>", true ); return }
 		try {
 			int rCol = clamp( parts[1].tointeger(), 0, 255 ).tointeger()
 			int gCol = clamp( parts[2].tointeger(), 0, 255 ).tointeger()
@@ -17176,7 +17225,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 				return
 			}
 			FS_StudioProp ornull sp = FS_GetSelectedStudioProp()
-			if( sp == null ) { FS_ChatPrint( player, "No studio prop selected!", true ); return }
+			if( sp == null ) { FS_TTV_Notice( player, "No studio prop selected!", true ); return }
 			FS_StudioProp s = expect FS_StudioProp( sp )
 			FS_PushBuilderUndo( s, "state", false )
 			s.isBuiltin = false
@@ -17185,8 +17234,8 @@ void function FS_ProcessChatCommand( entity player, string raw )
 			FS_RespawnStudioProp( s )
 			FS_WriteStudioExportFile()
 			Message( player, "RGB COLOR", s.colorStr, 2.5 )
-			FS_ChatPrint( player, format( "[STUDIO #%d] Color set to %s", s.id, s.colorStr ), true )
-		} catch( eRgb ) { FS_ChatPrint( player, "Usage: /rgb 255 0 120", true ) }
+			FS_TTV_Notice( player, format( "[STUDIO #%d] Color set to %s", s.id, s.colorStr ), true )
+		} catch( eRgb ) { FS_TTV_Notice( player, "Usage: /rgb 255 0 120", true ) }
 		return
 	}
 
@@ -17207,14 +17256,12 @@ void function FS_ProcessChatCommand( entity player, string raw )
 			if( s_custom.activeEvent == "jumppad" ) FS_ApplyJumpPadSpreadMod( player, true )
 		}
 		Message( player, "RANDOM GUNS ON", "WEAPONS MENU lock cleared — random guns active!", 4 )
-		FS_ChatPrint( player, "Cleared saved WEAPONS MENU guns — random guns enabled!" )
 		return
 	}
 
 	if( cmd == "top" || cmd == "lb" || cmd == "board" || cmd == "scores" )
 	{
-		FS_ChatPrint( player, FS_GetGlobalLeaderboardText() )
-		Message( player, "LEADERBOARD", "All-realms top printed to chat!", 3 )
+		FS_TTV_Notice( player, FS_GetGlobalLeaderboardText() )
 		return
 	}
 	if( cmd == "killme" || cmd == "selfkill" || cmd == "suicide" || cmd == "die" )
@@ -17255,7 +17302,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		else { TpPlayerToSpawnPoint( player ); thread Flowstate_GrantSpawnImmunity( player, 4.0 ) }
 		FS_RebalanceCombatRealms( true )
 		Message( player, "ACTIVE FIGHT REALM", format( "Moved to hottest Realm #%d!", hot ), 4 )
-		FS_ChatPrint( player, format( "Moved to hottest Combat Realm #%d!", hot ) )
+		FS_TTV_Notice( player, format( "Moved to hottest Combat Realm #%d!", hot ) )
 		return
 	}
 	if( cmd == "rest" || cmd == "chill" || cmd == "peace" || cmd == "afk" )
@@ -17285,7 +17332,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 			}
 			st.lastHighlightTag = ""; FS_RefreshPlayerHighlight( player )
 			Message( player, "COMBAT DM", format( "Entered Combat Realm #%d!", st.combatRealm ), 4 )
-			FS_ChatPrint( player, format( "Returned to Combat Realm #%d!", st.combatRealm ) )
+			FS_TTV_Notice( player, format( "Returned to Combat Realm #%d!", st.combatRealm ) )
 			return
 		}
 		if( st.mode == MODE_TDM ) FS_TDM_HandlePlayerLeave( player, false )
@@ -17299,8 +17346,8 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		if( !IsAlive( player ) || wasSpecRest || wasIdleRest || st.needsCodeRespawn ) _HandleRespawn( player )
 		FS_RebalanceCombatRealms( true )
 		string rmsg = "No damage, no bodyblock, no door breaking! (5m AFK kick)\nType /rest or /fight to return, or /tdm to queue 2v2 from here."
-		Message( player, "PEACE / CHILL ROOM", "Rules & commands -> Check chat (/rest to return)", 5.0 )
-		FS_ChatPrint( player, "[PEACE / CHILL ROOM]\n" + rmsg )
+		Message( player, "PEACE / CHILL ROOM", "No damage or body blocking. Use /rest to return.", 5.0 )
+		FS_TTV_Notice( player, "[PEACE / CHILL ROOM]\n" + rmsg )
 		return
 	}
 	if( cmd == "unrest" || cmd == "fight" || cmd == "back" || cmd == "dm" )
@@ -17310,7 +17357,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		bool wasSpecFight = FS_IsPlayerSpectating( player )
 		if( wasSpecFight ) FS_ExitSpectateSafe( player, false )
 		FS_DetachObserversOfTarget( player, true )
-		if( st.mode != MODE_REST ) { if( !IsAlive( player ) || wasSpecFight || wasIdleFight || st.needsCodeRespawn ) { FS_RebalanceCombatRealms( false ); st.combatRealm = ( s_custom.activeEvent == "jumppad" ) ? 1 : st.desiredCombatRealm; FS_SetRealmForPlayer( player, st.combatRealm ); FS_EnsureRealmDoors( st.combatRealm ); _HandleRespawn( player ) }; Message( player, "SOLO DM", "Returned to combat!", 3 ); FS_ChatPrint( player, "Returned to combat!" ); return }
+		if( st.mode != MODE_REST ) { if( !IsAlive( player ) || wasSpecFight || wasIdleFight || st.needsCodeRespawn ) { FS_RebalanceCombatRealms( false ); st.combatRealm = ( s_custom.activeEvent == "jumppad" ) ? 1 : st.desiredCombatRealm; FS_SetRealmForPlayer( player, st.combatRealm ); FS_EnsureRealmDoors( st.combatRealm ); _HandleRespawn( player ) }; Message( player, "SOLO DM", "Returned to combat!", 3 ); return }
 		player.Signal( "FS_CancelFairSpawn" ); FS_TTV_SetFairSpawnActive( player, false, 0.0 )
 		st.mode = MODE_DM; FS_SetPlayerContentsPeaceful( player, false ); EnablePlayerCollision( player ); FS_RebalanceCombatRealms( false )
 		st.combatRealm = ( s_custom.activeEvent == "jumppad" ) ? 1 : st.desiredCombatRealm
@@ -17329,7 +17376,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		}
 		st.lastHighlightTag = ""; FS_RefreshPlayerHighlight( player )
 		Message( player, "COMBAT DM", format( "Entered Combat Realm #%d!", st.combatRealm ), 4 )
-		FS_ChatPrint( player, format( "Entered Combat Realm #%d!", st.combatRealm ) )
+		FS_TTV_Notice( player, format( "Entered Combat Realm #%d!", st.combatRealm ) )
 		return
 	}
 			if( FS_IsOwner( player ) && ( cmd.find( "dlight" ) == 0 || cmd == "wsprite" || cmd == "bundo" || cmd == "bredo" || cmd == "b2pt" || cmd == "2pt" || cmd == "bchain" || cmd == "bsag" || cmd == "bspaced" || cmd == "bgap" || cmd == "bwall" || cmd == "btile" || cmd == "bwall_test" || cmd == "bwall_flip" || cmd == "bchain_add" || cmd == "bchain_clear" || cmd == "bchain_colors" || cmd == "bpaste" || cmd == "bgroup_rgb" || cmd == "bgrgb" || cmd == "bgroup_glow" || cmd == "bgglow" || cmd == "bgroup_shift" || cmd == "bgshift" || cmd == "bgroup_scale" || cmd == "bgscale" || cmd == "bgroup_rot" || cmd == "bgrot" || cmd == "bgroup_sel" || cmd == "bgsel" || cmd == "bgroup_unsel" || cmd == "ssave" || cmd == "sload" || cmd == "sauto" || cmd == "sscenes" || cmd == "sdel" ) )
@@ -17373,7 +17420,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 					}
 					string cLbl = ( s_custom.builderTwoPtCount == 0 ) ? "AUTO (Keep Scale)" : ( ( s_custom.builderTwoPtCount == 1 ) ? "1 (Stretch & Chain)" : format( "x%d Links", s_custom.builderTwoPtCount ) )
 					Message( player, "2-PT CHAIN", format( "Count: %s | Sag: %.0fu", cLbl, s_custom.builderTwoPtSag ), 3 )
-					FS_ChatPrint( player, format( "[2-PT CHAIN] Count=%s | Sag=%.0fu (Usage: /bchain <auto|1..30> [sag])", cLbl, s_custom.builderTwoPtSag ), true )
+					FS_TTV_Notice( player, format( "[2-PT CHAIN] Count=%s | Sag=%.0fu (Usage: /bchain <auto|1..30> [sag])", cLbl, s_custom.builderTwoPtSag ), true )
 					return
 				}
 				if( cmd == "bsag" )
@@ -17492,19 +17539,18 @@ void function FS_ProcessChatCommand( entity player, string raw )
 			st.wantsTDM = false
 			string cmsg = format( "Cancelled 2v2 search (%d/4 ready).", FS_TDM_GetWaitingPlayers().len() )
 			Message( player, "2v2 QUEUE CANCELLED", cmsg, 3 )
-			FS_ChatPrint( player, cmsg )
 			return
 		}
 		st.wantsTDM = true; st.tdmReturnMode = ( st.mode == MODE_REST ) ? MODE_REST : MODE_DM; st.tdmAutoFilled = false
 		string qmsg = format( "Queued for 2v2 (%d/4 ready)! Type /tdm again to cancel.", FS_TDM_GetWaitingPlayers().len() )
-		Message( player, "2v2 TDM QUEUE JOINED", qmsg, 4 ); FS_ChatPrint( player, qmsg )
+		Message( player, "2v2 TDM QUEUE JOINED", qmsg, 4 )
 		return
 	}
 	if( cmd == "leave" || cmd == "quit" || cmd == "exit" )
 	{
 		if( st.mode == MODE_TDM ) { FS_TDM_HandlePlayerLeave( player, false ); return }
 		if( st.mode == MODE_DUEL ) { FS_Duel_HandlePlayerLeave( player, false ); return }
-		if( st.wantsTDM ) { st.wantsTDM = false; Message( player, "2v2 QUEUE", "Left 2v2 queue.", 3 ); FS_ChatPrint( player, "Left 2v2 queue." ); return }
+		if( st.wantsTDM ) { st.wantsTDM = false; Message( player, "2v2 QUEUE", "Left 2v2 queue.", 3 ); return }
 		Message( player, "NOT IN MATCH", "Nothing to leave. Type /rest to enter Peace room.", 3 )
 		return
 	}
@@ -17531,7 +17577,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		{
 			st.wantsTDM = false
 			string sMsg = format( "Cancelled 2v2 search (%d/4 ready).", FS_TDM_GetWaitingPlayers().len() )
-			Message( player, "2v2 QUEUE CANCELLED", sMsg, 3 ); FS_ChatPrint( player, sMsg )
+			Message( player, "2v2 QUEUE CANCELLED", sMsg, 3 )
 			return
 		}
 		Message( player, "NOT IN 2v2", "Type /tdm to join or cancel 2v2 search.", 3 ); return
@@ -17565,13 +17611,11 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		{
 			Message( player, "DUEL SENT " + arenaTag, "Challenged " + target.GetPlayerName() + " (30s).", 4 )
 			Message( target, "1v1 DUEL INVITE " + arenaTag, player.GetPlayerName() + " challenged you! Type /acc (30s)", 8 )
-			FS_ChatPrint( target, format( "1v1 DUEL INVITE %s: %s challenged you! Type /acc in chat (30s)", arenaTag, player.GetPlayerName() ) )
 		}
 		else
 		{
 			Message( player, "DUEL SENT", "Challenged " + target.GetPlayerName() + " (30s).", 4 )
 			Message( target, "1v1 DUEL INVITE", player.GetPlayerName() + " challenged you! Type /acc (30s)", 8 )
-			FS_ChatPrint( target, format( "1v1 DUEL INVITE: %s challenged you! Type /acc in chat (30s)", player.GetPlayerName() ) )
 		}
 		// [PATCH P20 END]
 		return
@@ -17586,7 +17630,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 				string invArena = s_custom.duelInvites[ i ].arena
 				entity ch = GetPlayerEntityByUID( s_custom.duelInvites[ i ].challengerUID ); s_custom.duelInvites.remove( i )
 				if( !IsValid( ch ) ) { Message( player, "DUEL", "Challenger left.", 3 ); return }
-				if( FS_GetState( ch ).labRealm != 0 ) { FS_ChatPrint( player, "Challenger is in a preview." ); return }
+				if( FS_GetState( ch ).labRealm != 0 ) { FS_TTV_Notice( player, "Challenger is in a preview." ); return }
 				// [PATCH P07 BEGIN]
 				if( FS_PatchOn( 7 ) )
 				{
@@ -17613,7 +17657,6 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		int ping = maxint( 0, int( player.GetLatency() * 1000 ) - 40 )
 		string smsg = format( "Kills: %d | Deaths: %d | K/D: %.2f\nDamage: %d | 360 Kills: %d | Ping: %dms", st.sessionKills, st.sessionDeaths, getkd(st.sessionKills, st.sessionDeaths), st.sessionDamage, st.air360Kills, ping )
 		Message( player, "YOUR STATS", smsg, 6 )
-		FS_ChatPrint( player, "[YOUR STATS]\n" + smsg )
 		return
 	}
 	if( cmd == "ping" ) { ClientCommand_ShowLatency( player, [] ); return }
@@ -17622,9 +17665,9 @@ void function FS_ProcessChatCommand( entity player, string raw )
 	{
 		player.SetPlayerNetInt( "kills", 0 ); player.SetPlayerNetInt( "deaths", 0 ); player.SetPlayerNetInt( "assists", 0 )
 		player.SetPlayerGameStat( PGS_KILLS, 0 ); player.SetPlayerGameStat( PGS_DEATHS, 0 ); player.p.playerDamageDealt = 0.0
-		st.sessionKills = 0; st.sessionDeaths = 0; st.sessionDamage = 0; Message( player, "SCORE RESET", "K/D reset to 0/0.", 3 ); FS_ChatPrint( player, "Score reset to 0/0." ); return
+		st.sessionKills = 0; st.sessionDeaths = 0; st.sessionDamage = 0; Message( player, "SCORE RESET", "K/D reset to 0/0.", 3 ); return
 	}
-	if( cmd == "alerts" || cmd == "mutehud" || cmd == "sounds" ) { st.muteAlerts = !st.muteAlerts; Message( player, "ALERTS", st.muteAlerts ? "Muted." : "Enabled.", 3 ); FS_ChatPrint( player, "Extra HUD alerts: " + (st.muteAlerts ? "OFF" : "ON") ); return }
+	if( cmd == "alerts" || cmd == "mutehud" || cmd == "sounds" ) { st.muteAlerts = !st.muteAlerts; Message( player, "ALERTS", st.muteAlerts ? "Muted." : "Enabled.", 3 ); return }
 	if( cmd == "unstuck" || cmd == "stuck" )
 	{
 		if( s_custom.funFreezeActive || ( uid in s_custom.frozenUIDs ) ) { Message( player, "UNSTUCK", "Disabled during countdown!", 3 ); return }
@@ -17652,12 +17695,12 @@ void function FS_ProcessChatCommand( entity player, string raw )
 				if( s_custom.modAkimbo ) FS_SyncAkimboForPlayer( player )
 			}
 			Message( player, "ALL GUNS RANDOM ON", "2 random weapons every death this round!", 4 )
-			FS_ChatPrint( player, "True random guns (all weapons) enabled for this round! (/allguns to disable)" )
+			FS_TTV_Notice( player, "True random guns (all weapons) enabled for this round! (/allguns to disable)" )
 		}
 		else
 		{
 			Message( player, "ALL GUNS RANDOM OFF", "Standard weapon pool restored!", 3 )
-			FS_ChatPrint( player, "True random guns disabled." )
+			FS_TTV_Notice( player, "True random guns disabled." )
 		}
 		return
 	}
@@ -17667,14 +17710,14 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		st.randomAllChars = !st.randomAllChars
 		if( uid in s_custom.lockedCharChoice ) delete s_custom.lockedCharChoice[ uid ]
 		Message( player, st.randomAllChars ? "ALL LEGENDS RANDOM ON" : "ALL LEGENDS RANDOM OFF", st.randomAllChars ? "Random legend every death this round!" : "Back to Wraith / Lifeline!", 4 )
-		FS_ChatPrint( player, st.randomAllChars ? "Random ANY legend enabled! (/rlegend = Wraith/Lifeline)" : "Back to Wraith / Lifeline." )
+		FS_TTV_Notice( player, st.randomAllChars ? "Random ANY legend enabled! (/rlegend = Wraith/Lifeline)" : "Back to Wraith / Lifeline." )
 		return
 	}
 
 	string tacChoice = ""
     if( cmd == "tac" || cmd == "tactical" || cmd == "q" )
     {
-        if( parts.len() < 2 ) { FS_ChatPrint( player, "Usage: /tac <grapple|bubble|stim|decoy> (or /grapple /bubble /stim /decoy)" ); return }
+        if( parts.len() < 2 ) { FS_TTV_Notice( player, "Usage: /tac <grapple|bubble|stim|decoy> (or /grapple /bubble /stim /decoy)" ); return }
         tacChoice = parts[ 1 ]
     }
     else if( cmd == "grapple" || cmd == "hook" ) tacChoice = "grapple"
@@ -17687,7 +17730,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
     {
         if( tacChoice == "phase" || tacChoice == "wraith" )
         {
-            FS_ChatPrint( player, "Phase Walk is disabled to prevent client crash; use: grapple, bubble, stim, decoy." )
+            FS_TTV_Notice( player, "Phase Walk is disabled to prevent client crash; use: grapple, bubble, stim, decoy." )
             return
         }
         string tacRef = ""
@@ -17699,11 +17742,11 @@ void function FS_ProcessChatCommand( entity player, string raw )
             case "stim": case "octane": tacRef = "mp_ability_heal"; tacLabel = "Octane Stim"; break
             case "decoy": case "mirage": case "holo": tacRef = "mp_ability_holopilot"; tacLabel = "Mirage Decoy"; break
         }
-        if( tacRef == "" ) { FS_ChatPrint( player, "Tacticals: grapple, bubble, stim, decoy" ); return }
+        if( tacRef == "" ) { FS_TTV_Notice( player, "Tacticals: grapple, bubble, stim, decoy" ); return }
 		st.lockedTac = tacRef
 		FS_ApplyChosenTactical( player )
 		Message( player, "TACTICAL CHANGED", tacLabel + " active for this round!", 3.5 )
-		FS_ChatPrint( player, format( "Tactical set to %s for this round!", tacLabel ) )
+		FS_TTV_Notice( player, format( "Tactical set to %s for this round!", tacLabel ) )
 		return
 	}
 
@@ -17732,12 +17775,12 @@ void function FS_ProcessChatCommand( entity player, string raw )
 			st.randomAllChars = false
 			s_custom.lockedCharChoice[ uid ] <- s_custom.charNameToIdx[ wantChar ]
 			Message( player, "LEGEND LOCKED", wantChar.toupper() + " (applies on next respawn)!", 3 )
-			FS_ChatPrint( player, format( "Locked legend %s (next respawn).", wantChar ) )
+			FS_TTV_Notice( player, format( "Locked legend %s (next respawn).", wantChar ) )
 		}
-		else FS_ChatPrint( player, "Legend not loaded in this build: " + wantChar )
+		else FS_TTV_Notice( player, "Legend not loaded in this build: " + wantChar )
 		return
 	}
-	if( cmd == "rlegend" || cmd == "rchar" ) { st.randomAllChars = false; if( uid in s_custom.lockedCharChoice ) delete s_custom.lockedCharChoice[ uid ]; Message( player, "LEGEND RESET", "Random Wraith / Lifeline enabled!", 3 ); FS_ChatPrint( player, "Random Wraith / Lifeline enabled." ); return }
+	if( cmd == "rlegend" || cmd == "rchar" ) { st.randomAllChars = false; if( uid in s_custom.lockedCharChoice ) delete s_custom.lockedCharChoice[ uid ]; Message( player, "LEGEND RESET", "Random Wraith / Lifeline enabled!", 3 ); return }
 	if( cmd == "skin" )
 	{
 		if( !LoadoutSlot_IsReady( ToEHI( player ), Loadout_CharacterClass() ) ) return
@@ -17798,15 +17841,13 @@ void function FS_ProcessChatCommand( entity player, string raw )
 	if( cmd == "help" || cmd == "cmds" || cmd == "commands" )
 	{
 		string htxt = FS_GetContextHelp( player )
-		Message( player, "HELP -> CHECK CHAT", "Command list sent to chat!", 4.5 )
-		FS_ChatPrint( player, "[HELP]\n" + htxt )
+		FS_TTV_Notice( player, "[HELP]\n" + htxt )
 		return
 	}
 	string closest = FS_FindClosestCmd( cmd )
 	string hint = ( closest != "" ) ? format( "Unknown '/%s'. Did you mean: /%s?\n\n", cmd, closest ) : format( "Unknown '/%s'.\n\n", cmd )
 	string fullHint = hint + FS_GetContextHelp( player )
-	Message( player, ( closest != "" ) ? format( "Did you mean /%s?", closest ) : "UNKNOWN COMMAND", "Full command list -> Check chat", 4.5 )
-	FS_ChatPrint( player, "[HELP]\n" + fullHint )
+	FS_TTV_Notice( player, "[HELP]\n" + fullHint )
 }
 
 // ============================================================================
@@ -18089,7 +18130,7 @@ bool function ClientCommand_AdminPlay( entity player, array<string> args )
 	st.firstJoinGraceUntil = Time() + 25.0
 	st.afkWarned = false; st.campIdleTime = 0.0; st.campWarned = false; st.campLit = false
 	try { ClientCommand( player, "exec fs_play" ) } catch( eEx ) {}
-	FS_ChatPrint( player, "[ADMIN] If H/binds updated in cfg, press U or F10 (or run: exec fs_play)", true )
+	FS_TTV_Notice( player, "[ADMIN] If H/binds updated in cfg, press U or F10 (or run: exec fs_play)", true )
 
 	FS_StripAutoRegenPassives( player )
 	if( st.movementVarsDirty && !s_custom.modSpeed && !s_custom.modVampDyn && s_custom.activeEvent != "jumppad" )
@@ -18262,8 +18303,7 @@ bool function ClientCommand_AdminRealms( entity player, array<string> args )
 		outTxt += format( "Realm %s (%d): %s\n", label, names.len(), names.join( ", " ) )
 	}
 	printt( outTxt )
-	Message( player, "REALMS OVERVIEW", "Printed to console (~) & chat!", 4 )
-	FS_ChatPrint( player, outTxt, true )
+	FS_TTV_Notice( player, outTxt, true )
 	return true
 }
 
@@ -18329,7 +18369,7 @@ bool function ClientCommand_AdminForceTDM( entity player, array<string> args )
 	if( args.len() == 0 )
 	{
 		Message( player, "USAGE", "forcetdm <all|nick>", 3 )
-		FS_ChatPrint( player, "Usage: forcetdm <all|nick>", true )
+		FS_TTV_Notice( player, "Usage: forcetdm <all|nick>", true )
 		return true
 	}
 	if( args[0].tolower() == "all" )
@@ -18429,7 +18469,7 @@ bool function ClientCommand_AdminInspect( entity player, array<string> args )
 		string info = format( "%s (UID: %s) | HP: %d/%d | Ping: %dms | K/D: %d/%d (%.2f) | %s",
 			t.GetPlayerName(), st.uid, IsAlive(t) ? t.GetHealth() : 0, IsAlive(t) ? t.GetShieldHealth() : 0,
 			ping, st.sessionKills, st.sessionDeaths, getkd(st.sessionKills, st.sessionDeaths), guns )
-		printt( "[INSPECT] " + info ); Message( player, "INSPECT", info, 8 ); FS_ChatPrint( player, "[INSPECT] " + info, true )
+		printt( "[INSPECT] " + info ); Message( player, "INSPECT", info, 8 )
 	}
 	return true
 }
@@ -18438,7 +18478,7 @@ bool function ClientCommand_AdminWarn( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) || args.len() < 2 ) return false
 	string q = args[0]; args.remove( 0 ); string txt = args.join( " " )
-	foreach( entity t in FS_ResolveTargets( player, q, false, false ) ) { Message( t, "ADMIN WARNING", txt, 7, "ui_ingame_markedfordeath_countdowntoyouaremarked" ); FS_ChatPrint( t, "[ADMIN WARNING] " + txt, true ); Message( player, "WARN SENT", t.GetPlayerName() + ": " + txt, 3 ) }
+	foreach( entity t in FS_ResolveTargets( player, q, false, false ) ) { Message( t, "ADMIN WARNING", txt, 7, "ui_ingame_markedfordeath_countdowntoyouaremarked" ); Message( player, "WARN SENT", t.GetPlayerName() + ": " + txt, 3 ) }
 	return true
 }
 
@@ -18481,7 +18521,7 @@ bool function ClientCommand_AdminAnnounce( entity player, array<string> args )
 {
 	if( !FS_IsOwner( player ) || args.len() == 0 ) return false
 	string msg = args.join( " " )
-	foreach( entity p in GetPlayerArray() ) if( IsValid( p ) ) { Message( p, "SERVER ANNOUNCEMENT", msg, 7 ); FS_ChatPrint( p, "[SERVER] " + msg, true ) }
+	foreach( entity p in GetPlayerArray() ) if( IsValid( p ) ) { Message( p, "SERVER ANNOUNCEMENT", msg, 7 ) }
 	return true
 }
 
@@ -18508,7 +18548,7 @@ bool function ClientCommand_GetPos( entity player, array<string> args )
 	if( !FS_IsOwner( player ) ) return false
 	vector o = player.GetOrigin(); vector a = player.GetAngles()
 	string line = format( "NewLocPair(<%.1f, %.1f, %.1f>, <0, %.1f, 0>),", o.x, o.y, o.z, a.y )
-	printt( "[MYPOS] " + line ); Message( player, "MYPOS (In Console ~)", line, 6 ); FS_ChatPrint( player, line, true ); return true
+	printt( "[MYPOS] " + line ); Message( player, "MYPOS (In Console ~)", line, 6 ); return true
 }
 
 bool function ClientCommand_AdminHelp( entity player, array<string> args )
@@ -18516,8 +18556,7 @@ bool function ClientCommand_AdminHelp( entity player, array<string> args )
 	if( args.len() > 0 && args[0].tolower() == "player" )
 	{
 		string ptxt = "/tdm /leave /no /notdm /hidetdm /s | /chal <name> /acc /end\n/rest /fight | /resetguns /stats /ping /rs /alerts | /wraith /lifeline /skin /wskin /bolo /mjolnir"
-		Message( player, "PLAYER COMMANDS", "Full list sent to chat!", 4.5 )
-		FS_ChatPrint( player, "[PLAYER COMMANDS]\n" + ptxt )
+		FS_TTV_Notice( player, "[PLAYER COMMANDS]\n" + ptxt )
 		return true
 	}
 	if( !FS_IsOwner( player ) ) return false
@@ -18530,8 +18569,7 @@ bool function ClientCommand_AdminHelp( entity player, array<string> args )
 	"Events (60s): fun_jumppad [1..10] [sec], fun_akimbo, fun_vamp [inf], fun_lg [noauto], fun_kraber, fun_mozam, fun_melee, fun_speed, fun_swap, fun_lowgrav, fun_hs, fun_onebullet, fun_knockback, fun_juggernaut, fun_hotpotato, fun_dodgeball, fun_3p, fun_rewind, fun_killswap, fun_stop, troll, freeze\n" +
 	"AI/Swarm: spawnbot, spawndummy, spawndrone, spawngunship, swarm_bot, swarm_spider, swarm_drone, swarm_tick, swarm_gunship, swarm_clear | 'cmds player'"
 	printt( txt )
-	Message( player, "ADMIN COMMANDS (In Console ~ & Chat)", "Check Console (~) for full copyable list!", 5 )
-	FS_ChatPrint( player, txt, true )
+	FS_TTV_Notice( player, txt, true )
 	return true
 }
 
@@ -19319,7 +19357,6 @@ void function FS_StartTimedEvent( string eventName, float duration, bool flag, s
 		if( !IsValid( p ) ) continue
 		if( IsAlive( p ) ) { FS_ApplyEventToPlayer( p ); FS_ApplyPunishmentsOnPlayer( p ) }
 		Message( p, format( "%s (%ds)", title, int( duration ) ), desc, 7 )
-		FS_ChatPrint( p, format( "[%s (%ds)] %s", title, int( duration ), desc ) )
 	}
 	thread function() : ( eventName, duration ) {
 		svGlobal.levelEnt.EndSignal( "FS_StopFunEvent" )
@@ -19344,7 +19381,6 @@ void function FS_StartStackableModifier( string modTag, float duration, string t
 		if( !IsValid( p ) ) continue
 		FS_ApplyAllFunModifiersToPlayer( p )
 		Message( p, format( "%s (%ds)", title, int( duration ) ), desc, 6 )
-		FS_ChatPrint( p, format( "[%s (%ds)] %s", title, int( duration ), desc ) )
 	}
 	thread function() : ( modTag, duration, mySeq ) {
 		svGlobal.levelEnt.EndSignal( "FS_StopFunEvent" )
@@ -19664,21 +19700,9 @@ void function FS_StartJumpPadEvent( int level, float duration )
 		foreach( entity p in GetPlayerArray() )
 		{
 			if( !IsValid( p ) || FS_IsPlayerInAdminObs( p ) || FS_IsPlayerInRest( p ) ) continue
-			Message( p, format( "JUMP PAD LV.%d IN 6s!", level ), "Press ULT (Z) to place Jump Pad! Check chat.", 6.0 )
-			FS_ChatPrint( p, format( "[JUMP PAD LV.%d] Prep 6s: throw pad with Z | 1-Shot Kill | 0 Air Spread | No Zone!", level ) )
+			Message( p, format( "JUMP PAD LV.%d IN 6s!", level ), "Press ULT (Z) to place a pad. One shot, no spread, no ring.", 6.0 )
 		}
-		for( int sec = 6; sec >= 1; sec-- )
-		{
-			if( sec <= 3 )
-			{
-				foreach( entity p in GetPlayerArray() )
-				{
-					if( !IsValid( p ) || FS_IsPlayerInAdminObs( p ) || FS_IsPlayerInRest( p ) ) continue
-					FS_ChatPrint( p, format( "[JUMP PAD] Launch in %d...", sec ) )
-				}
-			}
-			wait 1.0
-		}
+		wait 6.0
 
 		s_custom.funFreezeActive = false
 		foreach( entity p in GetPlayerArray() )
@@ -20664,7 +20688,7 @@ void function FS_StartSiege()
 	s_custom.endRoundSpidersActive = true
 	s_custom.siegeStaging = true
 	s_custom.siegeStart = Time() + 5.0
-	s_custom.siegeCount = 6
+	s_custom.siegeReleased = false
 	roster.randomize()
 	int cols = minint( 11, roster.len() )
 	int index = 0
@@ -20672,6 +20696,7 @@ void function FS_StartSiege()
 	{
 		if( !IsValid( p ) ) continue
 		FS_PlayerState st = FS_GetState( p )
+		st.notices.clear()
 		st.siegeStats = [ p.GetPlayerGameStat( PGS_KILLS ), p.GetPlayerGameStat( PGS_DEATHS ), p.GetPlayerNetInt( "kills" ), p.GetPlayerNetInt( "deaths" ), p.GetPlayerNetInt( "assists" ), p.GetPlayerNetInt( "damage" ), p.GetPlayerGameStat( PGS_ASSISTS ) ]
 		st.siegeDamage = p.p.playerDamageDealt
 		st.siegeRest = st.mode == MODE_REST
@@ -20719,7 +20744,9 @@ void function FS_StartSiege()
 	s_custom.siegeStart = Time() + 5.0
 	g_fCurrentRoundEndTime = s_custom.siegeStart + 30.0
 	SetGlobalNetTime( "flowstate_DMRoundEndTime", g_fCurrentRoundEndTime )
-	FS_SiegeStart( s_custom.siegeStart )
+	FS_SiegeStart( s_custom.siegeStart, s_custom.siegeForce || s_custom.monitorEnabled )
+	// The vanilla client animates a single timer, including the final tick sounds.
+	SetGlobalNetTime( "flowstate_DMStartTime", s_custom.siegeStart )
 	s_custom.siegeStaging = false
 	printt( "[SIEGE] Defenders", index )
 }
@@ -20743,7 +20770,7 @@ void function FS_SiegeWatch( entity player, entity specTarget )
 	player.p.lastTimeSpectateUsed = Time()
 	FS_AddSpecInputCallbacks( player )
 	thread FS_SpectateAttachThread( player, specTarget, sess, false )
-	if( st.siegeMember ) FS_ChatPrint( player, "[SIEGE] Use /aid once to restore up to 100 shields to the player you watch." )
+	if( st.siegeMember ) LocalMsg( player, "#FS_NULL", "#FS_NULL", eMsgUI.IBMM, 6.0, "SPECTATOR ASSIST", "/aid  |  +100 shields once" )
 }
 
 void function FS_SiegeAid( entity viewer )
@@ -20753,10 +20780,10 @@ void function FS_SiegeAid( entity viewer )
 	entity target = viewer.GetObserverTarget()
 	if( !FS_IsValidSpectateTarget( viewer, target ) ) return
 	int gain = minint( 100, target.GetShieldHealthMax() - target.GetShieldHealth() )
-	if( gain <= 0 ) { FS_ChatPrint( viewer, "Shields are full. Try again later." ); return }
+	if( gain <= 0 ) { FS_TTV_Notice( viewer, "Shields are full. Try again later." ); return }
 	st.siegeAid = true
 	target.SetShieldHealth( target.GetShieldHealth() + gain )
-	FS_ChatPrint( viewer, format( "[SIEGE] Restored %d shields to %s.", gain, target.GetPlayerName() ) )
+	FS_TTV_Notice( viewer, format( "[SIEGE] Restored %d shields to %s.", gain, target.GetPlayerName() ) )
 	LocalEventMsg( target, "#FS_NULL", format( "+%d shields from %s", gain, viewer.GetPlayerName() ), 2.0 )
 }
 
@@ -20799,22 +20826,18 @@ void function FS_TickSiege( float now )
 	}
 	foreach( entity viewer in viewers )
 		if( !viewer.p.isSpectating ) FS_SiegeWatch( viewer, alive.getrandom() )
-	int count = maxint( 0, int( ceil( s_custom.siegeStart - now ) ) )
-	if( count != s_custom.siegeCount )
+	if( now < s_custom.siegeStart ) { FS_SiegeSurvey(); return }
+	if( !s_custom.siegeReleased )
 	{
-		s_custom.siegeCount = count
+		s_custom.siegeReleased = true
 		foreach( entity p in alive )
 		{
-			if( count > 0 ) Message( p, format( "SIEGE IN %d", count ), "Watch the open ground beyond the tree.", 1.0, "HUD_match_start_timer_tick_1P" )
-			else
-			{
-				p.UnfreezeControlsOnServer()
-				p.Server_TurnOffhandWeaponsDisabledOff()
-				LocalMsg( p, "#FS_NULL", "#FS_NULL", eMsgUI.CIRCLE_WARNING, 3.5, "SURVIVE UNTIL THE END", "Kill the queen for 5 seconds without reloading." )
-			}
+			p.UnfreezeControlsOnServer()
+			p.Server_TurnOffhandWeaponsDisabledOff()
+			LocalMsg( p, "#FS_NULL", "#FS_NULL", eMsgUI.CIRCLE_WARNING, 3.5, "SURVIVE UNTIL THE END", "Kill the queen for 5 seconds without reloading." )
 		}
 	}
-	if( count == 0 ) FS_SiegeStep( alive, FS_GetDynamicAICap(), now )
+	FS_SiegeStep( alive, FS_GetDynamicAICap(), now )
 }
 
 void function FS_FinishSiege()
@@ -20907,7 +20930,6 @@ void function FS_TickAutoRoundEvents( float now )
         {
             if( !IsValid( wp ) ) continue
             Message( wp, "RETURNING TO TTV IN 5s!", "Finish your fight — teleporting back to TTV Building!", 4.5, "HUD_match_start_timer_tick_1P" )
-            FS_ChatPrint( wp, "[EVENT ENDING IN 5s] Construction event ends in 5 seconds — returning to TTV Building!" )
         }
     }
 
@@ -20946,7 +20968,6 @@ void function FS_TickAutoRoundEvents( float now )
                 {
                     if( !IsValid( p ) ) continue
                     Message( p, format( "CONSTRUCTION BUILDING ACTIVE (%.1f MIN)!", launchDur / 60.0 ), "All DM realms moved here! Zipfights & floors live — back to TTV after timer.", 5.5 )
-                    FS_ChatPrint( p, format( "[EVENT STARTED] Construction #%d Takeover (%ds) — fight across all floors! Returning to TTV after timer.", launchWhich, int( launchDur ) ) )
                 }
             }
         }
@@ -20975,7 +20996,7 @@ void function FS_TickAutoRoundEvents( float now )
             {
                 FS_SwitchArena( null, "ttv" )
                 foreach( entity p in GetPlayerArray() )
-                    if( IsValid( p ) ) { Message( p, "BACK TO TTV BUILDING!", "Construction event finished — main TTV arena & realms restored!", 5.0 ); FS_ChatPrint( p, "[EVENT ENDED] Returned to TTV Building!" ) }
+                    if( IsValid( p ) ) { Message( p, "BACK TO TTV BUILDING!", "Construction event finished — main TTV arena & realms restored!", 5.0 ) }
             }
         }
         else if( !s_custom.conTakeoverActive && !s_custom.zip1v1Active && !FS_HasAnyActiveFun() && !s_custom.funFreezeActive )
@@ -21037,7 +21058,6 @@ void function FS_TickAutoRoundEvents( float now )
                             if( !IsValid( p ) ) continue
                             if( FS_Zip1v1_IsEligible( p ) || FS_IsOwner( p ) )
                                 Message( p, "1v1 ZIP-FIGHT IN 5s!", "Finish your fight — teleporting to 1v1 Zipline Arenas!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" )
-                            FS_ChatPrint( p, "[EVENT IN 5s] 1v1 ZIP-FIGHT starting in 5 seconds! Prepare for 1v1 Zipline duels." )
                         }
                     }
                     else
@@ -21065,7 +21085,6 @@ void function FS_TickAutoRoundEvents( float now )
                         {
                             if( !IsValid( p ) ) continue
                             Message( p, "CONSTRUCTION ARENA IN 5s!", "Finish your fight — moving to Construction Building!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" )
-                            FS_ChatPrint( p, format( "[EVENT IN 5s] Moving to Construction Building in 5 seconds (for %.1f min)!", runDur / 60.0 ) )
                         }
                     }
                     else
@@ -21077,7 +21096,7 @@ void function FS_TickAutoRoundEvents( float now )
                         s_custom.conTakeoverEndTime = now + runDur
                         FS_SwitchArena( null, "construction" )
                         foreach( entity p in GetPlayerArray() )
-                            if( IsValid( p ) ) { Message( p, format( "CONSTRUCTION #%d (%.1f MIN)!", which, runDur / 60.0 ), "All gameplay moved to Construction Building!", 6 ); FS_ChatPrint( p, format( "[EVENT] Construction #%d Takeover (%ds)!", which, int( runDur ) ) ) }
+                            if( IsValid( p ) ) { Message( p, format( "CONSTRUCTION #%d (%.1f MIN)!", which, runDur / 60.0 ), "All gameplay moved to Construction Building!", 6 ) }
                     }
                 }
             }
@@ -21093,7 +21112,7 @@ void function FS_TickAutoRoundEvents( float now )
             {
                 FS_SwitchArena( null, "ttv" )
                 foreach( entity p in GetPlayerArray() )
-                    if( IsValid( p ) ) { Message( p, "BACK TO TTV BUILDING!", "Construction event finished — main TTV arena & realms restored!", 5 ); FS_ChatPrint( p, "[EVENT] Returned to TTV Building!" ) }
+                    if( IsValid( p ) ) { Message( p, "BACK TO TTV BUILDING!", "Construction event finished — main TTV arena & realms restored!", 5 ) }
             }
         }
         else if( s_custom.autoConstructionEnabled && !s_custom.conTakeoverDoneThisRound && !s_custom.conTakeoverActive && s_custom.activeArena == "ttv" && !FS_HasAnyActiveFun() && !s_custom.funFreezeActive )
@@ -21109,7 +21128,7 @@ void function FS_TickAutoRoundEvents( float now )
                     s_custom.pendingLongEventDur = conDur
                     s_custom.pendingLongEventConWhich = 1
                     foreach( entity p in GetPlayerArray() )
-                        if( IsValid( p ) ) { Message( p, "CONSTRUCTION ARENA IN 5s!", "Finish your fight — moving to Construction Building!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" ); FS_ChatPrint( p, format( "[EVENT IN 5s] Moving to Construction Building in 5 seconds (%ds)!", int( conDur ) ) ) }
+                        if( IsValid( p ) ) { Message( p, "CONSTRUCTION ARENA IN 5s!", "Finish your fight — moving to Construction Building!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" ) }
                 }
                 else
                 {
@@ -21118,7 +21137,7 @@ void function FS_TickAutoRoundEvents( float now )
                     s_custom.conTakeoverEndTime = now + conDur
                     FS_SwitchArena( null, "construction" )
                     foreach( entity p in GetPlayerArray() )
-                        if( IsValid( p ) ) { Message( p, format( "CONSTRUCTION EVENT (%d MIN)!", int( conDur / 60.0 ) ), "All gameplay moved to Construction Building!", 6 ); FS_ChatPrint( p, format( "[EVENT] Construction Takeover (%ds)!", int( conDur ) ) ) }
+                        if( IsValid( p ) ) { Message( p, format( "CONSTRUCTION EVENT (%d MIN)!", int( conDur / 60.0 ) ), "All gameplay moved to Construction Building!", 6 ) }
                 }
             }
         }
@@ -21819,7 +21838,7 @@ bool function ClientCommand_AdminUIDs( entity player, array<string> args )
 	}
 	printt( "======================================" )
 	Message( player, "UIDS IN CONSOLE (~)", format( "Printed %d online + left UIDs to console (~)", cnt ), 4 )
-	if( summary != "" ) FS_ChatPrint( player, summary, true )
+	if( summary != "" ) FS_TTV_Notice( player, summary, true )
 	return true
 }
 
@@ -22165,8 +22184,7 @@ bool function ClientCommand_AdminMusic( entity player, array<string> args )
 		string listTxt = "Tracks (SFX/Music test): music <1..8|stop|alias>\n"
 		for( int i = 0; i < FS_MUSIC_TRACKS.len(); i++ )
 			listTxt += format( "%d: %s\n", i + 1, FS_MUSIC_TRACKS[ i ] )
-		FS_ChatPrint( player, listTxt, true )
-		Message( player, "MUSIC TRACKS", "Track list printed to chat!", 3 )
+		FS_TTV_Notice( player, listTxt, true )
 		return true
 	}
 	string alias = args[0]

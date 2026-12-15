@@ -5473,7 +5473,12 @@ void function Tracker_UpdateMOTDTextForPlayer( entity player, string motdText )
 void function SendServerMessageToPlayer( entity player, string message, bool bAdminMessage = false )
 {
 	if( IsValid( player ) )
-		player.SendServerTextMessage( file.msgBotPrefix, message, bAdminMessage )
+	{
+		if( GetCurrentPlaylistName() == "fs_realistic_ttv" )
+			FS_TTV_Notice( player, message, bAdminMessage )
+		else
+			player.SendServerTextMessage( file.msgBotPrefix, message, bAdminMessage )
+	}
 }
 
 //returns true if message was sent without truncation, false if truncated. 
@@ -5489,7 +5494,13 @@ bool function SendServerMessage( string _msg, bool bIsAdmin = false )
 		status = false
 	}
 	
-	BroadcastServerTextMessage( file.msgBotPrefix, StringRemoveControlCharacters( _msg ), bIsAdmin )
+	if( GetCurrentPlaylistName() == "fs_realistic_ttv" )
+	{
+		foreach( entity recipient in GetPlayerArray() )
+			FS_TTV_Notice( recipient, StringRemoveControlCharacters( _msg ), bIsAdmin )
+	}
+	else
+		BroadcastServerTextMessage( file.msgBotPrefix, StringRemoveControlCharacters( _msg ), bIsAdmin )
 	
 	//if cafe's save chat log enabled
 	//ReturnChatArray().append(_msg)
