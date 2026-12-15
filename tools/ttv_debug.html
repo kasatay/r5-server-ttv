@@ -56,7 +56,9 @@ const sets=[
 ['/debug mark','Записать метку','Наведи прицел на геометрию здания. Повтори для следующей точки.'],
 ['/debug live','Возобновить','Цикл цветов начнётся заново.'],
 ['/back','Выйти','Вернись в прежний реалм.']]],
-['Осада','Размеры и спуск','Оставь более 36 секунд. Только на закрытом сервере. Сначала задай лимит, через секунду запусти финал.','Нужен siege_report.txt. Спрыгни, когда несколько пауков уже на крыше. Замер высоты учитывает и спуск в обход. Для отличия прыжка от обхода пригодится короткое видео.',[
+['Осада','Один прогон движения','Зайди один в TTV Holiday. Оставайся в стартовой админке с полётом. Нужны 2:30 до конца раунда.','Для лаборатории достаточно одной команды. Остальные команды осады ниже предназначены для отдельного теста финала в режиме play.',[
+['/debug spiders','Сравнить способы движения','За 72–93 с проверит подъём, спуск, прыжок и обзор. Если ИИ продолжит путь после подъёма, добавятся два прогона на пяти дорожках. Загрузи spider_lab.txt.'],
+['/debug stop','Прервать лабораторию','Удаляет объекты теста и возвращает точку обзора.'],
 ['/siege 48 2700','Базовая волна','Сравни три размера. Проверь двери и узкие места.'],
 ['/siege 96 2700','Средняя волна','Только в следующем раунде после стабильного запуска.'],
 ['/siege 160 2700','Максимальная волна','Потолок корректируется по числу игроков. Сохрани предыдущий отчёт.'],
@@ -112,6 +114,20 @@ function report(file,text){
   }
  }else if(text.startsWith('TTV v6 |')){
   for(const l of lines.filter(x=>/^(ZIP|Ошибки|Jump Pad|Осада|P21)/.test(x)))add(l)
+ }else if(text.startsWith('TTV Spider Lab v1')){
+  const labels=['','Обычный маршрут','Штатный подъём','Выравнивание старта','Перенос с анимацией','Бег по стене','Только модель','Спуск','Прыжок','Повтор','Подход с земли']
+  const rows=lines.map(l=>l.match(/^Итог (\d+) \| у цели напрямую (\d+)\/(\d+) \| движение после (\d+|н\/п)$/)).filter(Boolean)
+  const skipped=lines.filter(l=>l.includes('| пропуск |')).length
+  const winner=lines.find(l=>l.startsWith('Этап 9 |'))?.split(' | ')[1]
+  const end=rows.find(m=>m[1]==='10')
+  const done=lines.at(-1)==='ГОТОВО'
+  if(!done)add('Неполная запись. Последняя строка — '+lines.at(-1),'warn')
+  if(skipped)add('Пропуски или ошибки — '+skipped+'. Причины в тексте отчёта.','warn')
+  if(winner)add('Для повтора выбран '+winner+'.')
+  if(done&&end&&Number(end[4])>0)add('После подхода с земли продолжили путь '+end[4]+' из '+end[3]+'. Проверь плавность визуально.','ok')
+  else if(done)add('Сквозной маршрут с земли не подтверждён. '+(skipped?'Проверь пропуски.':'Оставь штатную погоню.'),'warn')
+  for(const [,n,direct,count,after] of rows)add(labels[n]+' — напрямую '+direct+'/'+count+(after==='н/п'?'':', затем самостоятельно '+after))
+  for(const l of lines.filter(l=>l.startsWith('Обзор ')))add(l)
  }else if(text.startsWith('TTV Siege v')){
   for(const l of lines.slice(0,text.startsWith('TTV Siege v8')?12:text.startsWith('TTV Siege v7')?13:text.startsWith('TTV Siege v6')?10:8))add(l)
  }else if(/^ttv_scan_[0-3]\.txt$/i.test(file.name)){
@@ -133,7 +149,7 @@ function report(file,text){
 async function loadFiles(files){
  $('#results').replaceChildren()
  for(const f of Array.from(files).slice(0,10)){
-  if(!/^(ttv_(diagnostics|probe|single|scan_[0-3]|marks|pad|collision|local_check)|siege_report)\.txt$/i.test(f.name)||f.size>262144){$('#results').append(node('p','Пропущен файл '+f.name,'warn'));continue}
+  if(!/^(ttv_(diagnostics|probe|single|scan_[0-3]|marks|pad|collision|local_check)|siege_report|spider_lab)\.txt$/i.test(f.name)||f.size>262144){$('#results').append(node('p','Пропущен файл '+f.name,'warn'));continue}
   try{report(f,(await f.text()).trim())}catch{$('#results').append(node('p','Не удалось прочитать '+f.name,'warn'))}
  }
 }

@@ -20,6 +20,7 @@ def summarize(root):
         "_gamemode_fsdm.nut": b"FS_ProbeCommand",
         "_fs_siege.nut": b"queen ? 3.10 : 1.75",
         "_fs_showroom.nut": b"FS_ShowPause",
+        "_fs_spider_lab.nut": b"FS_SpiderLabTick",
     }
     for name, marker in markers.items():
         try:
@@ -37,7 +38,7 @@ def summarize(root):
         registered = all(manifest.count(entry) == 1 and
                          manifest.split(entry, 1)[0].rsplit("When:", 1)[-1].lstrip().startswith('"SERVER"')
                          for entry in entries)
-        lines.append("Серверные модули в scripts.rson — " + ("все три" if registered else "проверь регистрацию"))
+        lines.append("Серверные модули в scripts.rson — " + ("все четыре" if registered else "проверь регистрацию"))
     except (OSError, UnicodeError):
         lines.append("Не удалось прочитать scripts.rson")
     graph = root / "maps/graphs/mp_rr_desertlands_holiday.ain"

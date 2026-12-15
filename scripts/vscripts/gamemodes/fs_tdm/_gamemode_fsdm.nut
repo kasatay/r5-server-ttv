@@ -2584,6 +2584,7 @@ void function SimpleChampionUI()
 	if( s_custom.zip1v1Active ) FS_EndZip1v1Event( false )
 	FS_FinishSiege()
 	FS_ClearSwarm()
+	FS_SpiderLabStop( "Конец раунда" )
 	FS_LabCloseAll()
 	RunRoundEndCallbacks(); SetTdmStateToNextRound(); FS_TTV_AnnounceRoundMVP()
 	if( GetBestPlayer() != null ) SurvivalCommentary_HostAnnounce( eSurvivalCommentaryBucket.WINNER )
@@ -2753,7 +2754,7 @@ void function RingDamage( entity circle, float currentRadius )
 		if( s_custom.endRoundSpidersActive || file.tdmState != eTDMState.IN_PROGRESS || s_custom.activeEvent == "jumppad" ) { wait DAMAGE_CHECK_STEP_TIME; continue }
 		foreach ( dummy in GetNPCArray() )
 		{
-			if ( dummy.IsPhaseShifted() ) continue
+			if ( dummy.IsPhaseShifted() || FS_SpiderLabOwns( dummy ) ) continue
 			if ( Distance2D( dummy.GetOrigin(), circle.GetOrigin() ) > currentRadius )
 				dummy.TakeDamage( int( Deathmatch_GetOOBDamagePercent() / 100 * float( dummy.GetMaxHealth() ) ), null, null, { scriptType = DF_BYPASS_SHIELD | DF_DOOMED_HEALTH_LOSS, damageSourceId = eDamageSourceId.deathField } )
 		}
@@ -5676,6 +5677,7 @@ bool function FS_BroadcastDynamicLight( FS_SavedDLight dl )
 
 void function FS_TTV_OnPlayerConnected( entity player )
 {
+	FS_SpiderLabStop( "Подключение игрока" )
 	player.SetMinimapZoomScale( s_custom.customMinimapZoom, 0.5 )
 	string uid = player.GetPlatformUID()
 	s_custom.knownPlayersByUID[ uid ] <- player.GetPlayerName()
@@ -5787,6 +5789,7 @@ void function FS_TTV_OnMoveInput( entity player )
 
 void function FS_TTV_OnPlayerDisconnected( entity player )
 {
+	FS_SpiderLabStop( "Отключение игрока" )
 	if( !IsValid( player ) ) return
 	if( s_custom.monitorEnabled ) FS_MonitorRecord( "LEAVE", player, FS_MonitorMode( player ) )
 	if( FS_IsOwner( player ) && s_custom.labActive != 0 ) FS_LabCloseAll()
@@ -7729,9 +7732,25 @@ void function FS_ProbeTick( float now )
 	s_custom.probeDue = now + 0.8
 }
 
+bool function FS_SpiderSoloReady( entity p )
+{
+	if( !IsValid( p ) || !FS_IsOwner( p ) || !IsAlive( p ) || !p.IsNoclipping() || GetPlayerArray().len() != 1 ) return false
+	FS_PlayerState st = FS_GetState( p )
+	return st.adminObs && st.adminNoclip && !p.p.isSpectating && !s_custom.probeRunning && !s_custom.builderPaletteMode &&
+		s_custom.activeArena == "ttv" && MapName() == eMaps.mp_rr_desertlands_holiday && !s_custom.zip1v1Active && !s_custom.endRoundSpidersActive &&
+		s_custom.pendingLongEvent == "" && !FS_HasAnyActiveFun() && s_custom.labActive == 0 && !s_custom.funFreezeActive &&
+		GetGameState() == eGameState.Playing && file.tdmState == eTDMState.IN_PROGRESS && g_fCurrentRoundEndTime - Time() > 42.0
+}
+
 void function FS_ProbeCommand( entity p, string option )
 {
 	if( !FS_IsOwner( p ) ) return
+	if( FS_SpiderLabActive() )
+	{
+		if( option == "stop" ) FS_SpiderLabStop( "Остановлено владельцем" )
+		else LocalEventMsg( p, "#FS_NULL", "Spider lab running | /debug stop", 3.0 )
+		return
+	}
 	FS_PlayerState st = FS_GetState( p )
 	if( s_custom.probeRunning )
 	{
@@ -7744,6 +7763,7 @@ void function FS_ProbeCommand( entity p, string option )
 		st.noticePages.clear()
 		st.readingHelp = true
 		st.noticePages.append( "SOLO  |  /debug survey  |  /debug run  |  /debug stop" )
+		st.noticePages.append( "ADMIN NOCLIP  |  /debug spiders  |  /debug stop" )
 		st.noticePages.append( "ZIP  |  /debug fast  |  /debug view  |  /debug queue" )
 		st.noticePages.append( "HUD  |  /debug hud1-4 or hud6-9  |  /debug state" )
 		st.noticePages.append( "SHOW  |  /debug still  |  /debug live  |  /debug mark" )
@@ -7753,6 +7773,13 @@ void function FS_ProbeCommand( entity p, string option )
 	if( GetPlayerArray().len() != 1 )
 	{
 		LocalEventMsg( p, "#FS_NULL", "Solo tests require an empty server.", 4.0 )
+		return
+	}
+	if( option == "spiders" )
+	{
+		if( !FS_SpiderSoloReady( p ) || g_fCurrentRoundEndTime - Time() < 150.0 )
+			LocalEventMsg( p, "#FS_NULL", "Use admin noclip in TTV | No events | 2:30 left", 5.0 )
+		else FS_SpiderLabStart( p )
 		return
 	}
 	if( option == "still" || option == "live" )
@@ -7883,8 +7910,13 @@ void function FS_TTV_BackgroundThread()
 
 	while( true )
 	{
-		bool needFastBg = s_custom.endRoundSpidersActive || ( s_custom.builderPaletteMode && ( s_custom.builderFineTune || s_custom.builderMagnet ) ) || ( s_custom.modAntigravMode > 0 ) || s_custom.modPinball || s_custom.modTron || ( s_custom.activeEvent == "portal" ) || ( s_custom.activeEvent == "jumppad" )
+		bool needFastBg = FS_SpiderLabActive() || s_custom.endRoundSpidersActive || ( s_custom.builderPaletteMode && ( s_custom.builderFineTune || s_custom.builderMagnet ) ) || ( s_custom.modAntigravMode > 0 ) || s_custom.modPinball || s_custom.modTron || ( s_custom.activeEvent == "portal" ) || ( s_custom.activeEvent == "jumppad" )
 		wait ( ( s_custom.builderPaletteMode && s_custom.builderFineTune ) ? 0.03 : ( needFastBg ? 0.05 : 0.15 ) )
+		if( FS_SpiderLabActive() )
+		{
+			try { FS_SpiderLabTick( Time(), FS_SpiderSoloReady( GetPlayerEntityByUID( OWNER_UID ) ), FS_GetDynamicAICap() ) }
+			catch( labTickErr ) { FS_SpiderLabStop( "Ошибка цикла" ) }
+		}
 		if( s_custom.probeRunning )
 		{
 			try { FS_ProbeTick( Time() ) }
@@ -9487,6 +9519,7 @@ void function FS_TTV_SpawnIceDecor()
 void function FS_TTV_ClearDecor() { foreach( entity e in s_custom.decorProps ) if( IsValid( e ) ) { file.playerSpawnedProps.fastremovebyvalue( e ); e.Destroy() }; s_custom.decorProps.clear() }
 void function FS_TTV_OnRoundCleanup()
 {
+	FS_SpiderLabStop( "Смена раунда" )
 	FS_FinishSiege()
 	FS_LabCloseAll()
 	s_custom.siegeResult = ""
@@ -17803,11 +17836,12 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		catch( cmdErr )
 		{
 			if( s_custom.probeRunning ) FS_ProbeFinish( false )
+			FS_SpiderLabStop( "Ошибка команды" )
 			LocalEventMsg( player, "#FS_NULL", "Test unavailable. Check the latest TXT.", 4.0 )
 		}
 		return
 	}
-	if( s_custom.probeRunning && FS_IsOwner( player ) ) return
+	if( ( s_custom.probeRunning || FS_SpiderLabActive() ) && FS_IsOwner( player ) ) return
 	if( s_custom.endRoundSpidersActive )
 	{
 		if( cmd == "aid" ) FS_SiegeAid( player )
@@ -21408,6 +21442,7 @@ bool function FS_SiegeEligible( entity p )
 
 void function FS_StartSiege()
 {
+	FS_SpiderLabStop( "Начало осады" )
 	FS_LabCloseAll()
 	array<entity> roster = []
 	foreach( entity p in GetPlayerArray() )
@@ -21647,7 +21682,7 @@ void function FS_FinishSiege()
 }
 void function FS_TickAutoRoundEvents( float now )
 {
-	if( s_custom.probeRunning && g_fCurrentRoundEndTime - now > 40.0 ) return
+	if( ( s_custom.probeRunning || FS_SpiderLabActive() ) && g_fCurrentRoundEndTime - now > 40.0 ) return
 	if( file.tdmState != eTDMState.IN_PROGRESS || now >= g_fCurrentRoundEndTime ) return
 	float roundDur = max( 60.0, float( FlowState_RoundTime() ) )
 	float remEnd = max( 0.0, g_fCurrentRoundEndTime - now )

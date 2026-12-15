@@ -62,12 +62,12 @@ class SoloDiagnostics(unittest.TestCase):
             scripts = Path(tmp) / "scripts/vscripts"
             target = scripts / "gamemodes/fs_tdm"
             target.mkdir(parents=True)
-            for name in ("_gamemode_fsdm.nut", "_fs_siege.nut", "_fs_showroom.nut"):
+            for name in ("_gamemode_fsdm.nut", "_fs_siege.nut", "_fs_showroom.nut", "_fs_spider_lab.nut"):
                 (target / name).write_bytes((self.root / "scripts/vscripts/gamemodes/fs_tdm" / name).read_bytes())
             (scripts / "scripts.rson").write_bytes((self.root / "scripts/vscripts/scripts.rson").read_bytes())
             report = "\n".join(summarize(Path(tmp)))
-            self.assertEqual(report.count("UTF-8 без BOM"), 3)
-            self.assertIn("все три", report)
+            self.assertEqual(report.count("UTF-8 без BOM"), 4)
+            self.assertIn("все четыре", report)
             self.assertNotIn("отсутствует", report)
             (target / "_fs_showroom.nut").write_bytes(b"\xef\xbb\xbf//old")
             stale = "\n".join(summarize(Path(tmp)))
@@ -138,3 +138,25 @@ class SoloDiagnostics(unittest.TestCase):
         self.assertIn("FS_SiegeStep(", frozen.split("if( now < s_custom.siegeStart )")[1])
         self.assertIn("FS_SiegeStep(", active)
         self.assertIn("!s_custom.siegeReleased || Time() < s_custom.siegeStart", self.routine("FS_Custom_OnPlayerDamaged"))
+
+    def test_spider_lab_is_opt_in_and_solo(self):
+        cmd = self.routine("FS_ProbeCommand")
+        start = cmd.index("FS_SpiderLabStart( p )")
+        for guard in ("!FS_IsOwner( p )", "GetPlayerArray().len() != 1", 'option == "spiders"', "!FS_SpiderSoloReady( p )"):
+            self.assertLess(cmd.index(guard), start)
+        self.assertIn('option == "stop"', cmd)
+        self.assertIn('st.adminObs && st.adminNoclip', self.routine("FS_SpiderSoloReady"))
+        self.assertIn("FS_SpiderSoloReady(", self.routine("FS_TTV_BackgroundThread"))
+        for callback in ("FS_TTV_OnPlayerConnected", "FS_TTV_OnPlayerDisconnected", "FS_TTV_OnRoundCleanup", "FS_StartSiege"):
+            self.assertIn("FS_SpiderLabStop(", self.routine(callback))
+
+    def test_spider_lab_cleanup_and_results(self):
+        lab = (self.root / "scripts/vscripts/gamemodes/fs_tdm/_fs_spider_lab.nut").read_text()
+        for token in ("GetPlayerArray().len() != 1", "GetNPCArray().len() + 5 > cap", "a.body.Destroy()",
+                      "a.mover.Destroy()", "p.SetOrigin( slab.savedPos )", "p.SnapEyeAngles( slab.savedAngles )",
+                      "spider_lab.txt", "a.stable >= 3", "a.matched > 0", "slab.stage <= SL_RUN",
+                      "slab.stage == SL_REPEAT && slab.bestMode < 0", "slab.stage == SL_LINK"):
+            self.assertIn(token, lab)
+        for token in ("MakeInvincible", "SetPhysics(", "FreezeControls", "SetHealth(", "EndRound(", "SendServerTextMessage", "GetPlatformUID", "sp.SetOrigin("):
+            self.assertNotIn(token, lab)
+        self.assertLess(lab.index("if( a.mode == SL_PROXY || !a.nav ) return"), lab.index("a.landed = true"))
