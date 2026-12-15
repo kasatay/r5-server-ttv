@@ -2629,7 +2629,7 @@ void function SimpleChampionUI()
 	}
 	if( s_custom.siegeResult != "" )
 		foreach( entity recipient in GetPlayerArray() )
-			if( IsValid( recipient ) ) LocalEventMsg( recipient, "#FS_NULL", s_custom.siegeResult, 6.0 )
+			if( IsValid( recipient ) ) FS_EventHUD( recipient, eMsgUI.RESULTS, "SIEGE", s_custom.siegeResult, 6.0 )
 	wait 1; PIN_RoundEnd( file.currentRound ); WaitEndFrame()
 
 	if( SCOREBOARD_ENABLE )
@@ -2837,6 +2837,13 @@ void function Message( entity player, string text, string subText = "", float du
 {
 	if( !IsValid( player ) || !player.IsPlayer() || !player.p.isConnected ) return
 	LocalMsg( player, "#FS_NULL", "#FS_NULL", eMsgUI.DEFAULT, duration, text, subText, sound )
+}
+
+// Stock client styles selected in the HUD trials. Keep the queue on its own persistent strip.
+void function FS_EventHUD( entity player, int style, string title, string body, float duration, string sound = "" )
+{
+	if( !IsValid( player ) || !player.IsPlayer() || !player.p.isConnected ) return
+	LocalMsg( player, "#FS_NULL", "#FS_NULL", style, duration, title, body, sound )
 }
 
 void function Message_New( entity player, string text, float duration = 7.0, string sound = "" )
@@ -4547,6 +4554,7 @@ struct
 	int probeSamples = 0
 	int probeRealm = -1
 	string probeText = ""
+	bool probeFull = false
 	array<string> probePaths = []
 	array<string> probeMarks = []
 	int probeStage = 0
@@ -5266,15 +5274,11 @@ void function FS_ReadNoticePage( entity player, FS_PlayerState st )
 	if( st.readingHelp )
 	{
 		string nextPage = st.noticePages.len() > 0 ? "  |  /more" : ""
-		if( st.zip1v1InQueue ) Message( player, "HELP" + nextPage, page, 18.0 )
-		else
-		{
-			st.nextNotice = Time() + 18.0
-			LocalEventMsg( player, "#FS_NULL", page + nextPage, 18.0 )
-		}
+		st.nextNotice = Time() + 18.0
+		FS_EventHUD( player, eMsgUI.RESULTS, "HELP" + nextPage, page, 18.0 )
 		return
 	}
-	Message( player, title, page, 12.0 )
+	FS_EventHUD( player, eMsgUI.RESULTS, title, page, 12.0 )
 }
 
 void function FS_TTV_Notice( entity player, string text, bool bAdmin = false )
@@ -6089,7 +6093,7 @@ void function FS_TTV_PreRespawnCleanup( entity player )
     }
     else
     {
-        Message( player, moveTitle, format( "Moved to Combat Realm #%d", targetR ), 2.5 )
+        FS_EventHUD( player, eMsgUI.BIG, moveTitle, format( "Moved to Combat Realm #%d", targetR ), 2.5 )
     }
 }
 
@@ -7414,7 +7418,7 @@ void function FS_ProbeWrite()
 	{
 		DevTextBufferClear()
 		DevTextBufferWrite( s_custom.probeText )
-		DevTextBufferDumpToFile( "scripts/vscripts/ttv_probe.txt" )
+		DevTextBufferDumpToFile( s_custom.probeFull ? "scripts/vscripts/ttv_probe.txt" : "scripts/vscripts/ttv_single.txt" )
 	}
 	catch( writeErr ) { s_custom.checkWritesFailed++ }
 }
@@ -7531,7 +7535,7 @@ void function FS_ProbeFinish( bool complete )
 	s_custom.checkNext = 0.0
 	entity host = GetPlayerEntityByUID( OWNER_UID )
 	if( IsValid( host ) )
-		LocalEventMsg( host, "#FS_NULL", format( "TEST %s | %d checks, %d flagged | ttv_probe.txt", complete ? "DONE" : "STOPPED", s_custom.probeSamples, s_custom.probeFailures ), 8.0 )
+		LocalEventMsg( host, "#FS_NULL", format( "TEST %s | %d checks, %d flagged | %s", complete ? "DONE" : "STOPPED", s_custom.probeSamples, s_custom.probeFailures, s_custom.probeFull ? "ttv_probe.txt" : "ttv_single.txt" ), 8.0 )
 }
 
 void function FS_ProbeTick( float now )
@@ -7612,15 +7616,6 @@ void function FS_ProbeTick( float now )
 	s_custom.probeDue = now + 0.8
 }
 
-void function FS_ProbeText( entity p )
-{
-	entity panel = FS_CreateGameTextFixed( "ttv_test_text", "HELP 05   /chal name    /tdm    /rest", -1.0, 0.32, 4, "255 201 54", 0.1, 0.2, 9.0 )
-	if( !IsValid( panel ) ) return
-	OnThreadEnd( void function() : ( panel ) { if( IsValid( panel ) ) panel.Destroy() } )
-	EntFireByHandle( panel, "Display", "", 0, p, p )
-	wait 10.0
-}
-
 void function FS_ProbeCommand( entity p, string option )
 {
 	if( !FS_IsOwner( p ) ) return
@@ -7674,17 +7669,11 @@ void function FS_ProbeCommand( entity p, string option )
 		s_custom.probeHudNext = Time() + 1.0
 		st.nextNotice = Time() + 10.0
 	}
-	if( option == "hud5" )
-	{
-		s_custom.probeHudNext = Time() + 10.1
-		thread FS_ProbeText( p )
-		return
-	}
-	array<string> hudNames = [ "hud1", "hud2", "hud3", "hud4", "hud6", "hud7", "hud8", "hud9" ]
+	array<string> hudNames = [ "hud1", "hud2", "hud3", "hud4", "hud5", "hud6", "hud7", "hud8", "hud9" ]
 	int hudIndex = hudNames.find( option )
 	if( hudIndex >= 0 )
 	{
-		array<int> styles = [ eMsgUI.DEFAULT, eMsgUI.BIG, eMsgUI.OBJECTIVE, eMsgUI.RESULTS, eMsgUI.IBMM, eMsgUI.WAVE, eMsgUI.SWEEP, eMsgUI.QUICK ]
+		array<int> styles = [ eMsgUI.DEFAULT, eMsgUI.BIG, eMsgUI.OBJECTIVE, eMsgUI.RESULTS, eMsgUI.CIRCLE_WARNING, eMsgUI.IBMM, eMsgUI.WAVE, eMsgUI.SWEEP, eMsgUI.QUICK ]
 		LocalMsg( p, "#FS_NULL", "#FS_NULL", styles[hudIndex], 9.0, "HELP 0" + option.slice( 3 ), "/chal name    /tdm    /rest" )
 		return
 	}
@@ -7701,6 +7690,7 @@ void function FS_ProbeCommand( entity p, string option )
 		LocalEventMsg( p, "#FS_NULL", "Use play in TTV DM | 50+ HP, no spawn shield, P23 on, 85s left", 5.0 )
 		return
 	}
+	s_custom.probeFull = option == "run"
 	s_custom.probeText = "TTV SOLO v6 | " + option + "\n"
 	s_custom.probeFailures = 0
 	s_custom.probeSamples = 0
@@ -16191,7 +16181,7 @@ void function FS_TDM_LaunchMatch( array<FS_PlayerState> fourPlayers, int realmSl
 			}
 
 			string teamName = isA ? "WRAITH TEAM (Teammate is next to you!)" : "LIFELINE TEAM (Teammate is next to you!)"
-			Message( p, "2v2 TDM | STARTING IN 5s", teamName + "\nNo respawn, no healing! Type /leave to exit TDM.", 5.0 )
+			FS_EventHUD( p, eMsgUI.WAVE, "2v2 TDM | STARTING IN 5s", teamName + "\nNo respawn, no healing! Type /leave to exit TDM.", 5.0 )
 			FS_RefreshPlayerHighlight( p )
 		}
 
@@ -16226,7 +16216,7 @@ void function FS_TDM_LaunchMatch( array<FS_PlayerState> fourPlayers, int realmSl
 				}
 			}
 			FS_RefreshPlayerHighlight( p )
-			Message( p, "FIGHT!", "2v2 Live! Good luck!", 2.0 )
+			FS_EventHUD( p, eMsgUI.BIG, "FIGHT!", "2v2 Live! Good luck!", 2.0 )
 		}
 	}()
 }
@@ -16248,7 +16238,7 @@ void function FS_TDM_OnParticipantDied( entity victim, entity attacker )
 		m.closing = true
 		thread function() : ( m, winTitle )
 		{
-			foreach( entity p in m.allParticipants ) if( IsValid( p ) ) Message( p, winTitle, "Returning in 2s...", 3 )
+			foreach( entity p in m.allParticipants ) if( IsValid( p ) ) FS_EventHUD( p, eMsgUI.RESULTS, winTitle, "Returning in 2s...", 3 )
 			wait 2.0
 			if( !m.active ) return
 			FS_TDM_EndMatch( m, winTitle )
@@ -16321,7 +16311,7 @@ void function FS_TDM_EndMatch( FS_TdmMatch m, string title )
 		if( !IsValid( p ) ) continue
 		FS_PlayerState st = FS_GetState( p )
 		if( st.activeTdmId == m.id ) FS_TDM_ReturnPlayerOutOfMatch( p, false )
-		else Message( p, title, "Your previous 2v2 match ended!", 4 )
+		else FS_EventHUD( p, eMsgUI.RESULTS, title, "Your previous 2v2 match ended!", 4 )
 	}
 	FS_FreeTeamSlot( m.teamA ); FS_FreeTeamSlot( m.teamB ); FS_CleanupRealmDoors( m.realm ); FS_TDM_FreeRealmSlot( m.realm )
 	if( m.id in s_custom.activeTdmMatches ) delete s_custom.activeTdmMatches[ m.id ]
@@ -16478,9 +16468,9 @@ void function FS_Duel_Start( entity pA, entity pB, string arenaChoice = "ttv" )
 		PlayerRestoreHP( p, 100, 125 )
 		Survival_SetInventoryEnabled( p, true )
 		if( FS_PatchOn( 20 ) )
-			Message( p, "1v1 DUEL STARTED! " + arenaLbl, format( "%s vs %s | Type /end anytime", pA.GetPlayerName(), pB.GetPlayerName() ), 5 )
+			FS_EventHUD( p, eMsgUI.WAVE, "1v1 DUEL STARTED! " + arenaLbl, format( "%s vs %s | Type /end anytime", pA.GetPlayerName(), pB.GetPlayerName() ), 5 )
 		else
-			Message( p, "1v1 DUEL STARTED!", format( "%s vs %s | Type /end anytime", pA.GetPlayerName(), pB.GetPlayerName() ), 5 )
+			FS_EventHUD( p, eMsgUI.WAVE, "1v1 DUEL STARTED!", format( "%s vs %s | Type /end anytime", pA.GetPlayerName(), pB.GetPlayerName() ), 5 )
 	}
 	int duelIdChk = d.id
 	int duelRealmChk = realmSlot
@@ -16533,7 +16523,7 @@ void function FS_Duel_HandlePlayerLeave( entity player, bool fromDisconnect )
 				if( !p.IsPhaseShifted() ) { try { p.Solid() } catch( eSol ) {} }
 				try { EnablePlayerCollision( p ) } catch( eEp ) {}
 				FS_SetPlayerContentsPeaceful( p, false )
-				Message( p, "DUEL ENDED", scoreMsg, 6 )
+				FS_EventHUD( p, eMsgUI.RESULTS, "DUEL ENDED", scoreMsg, 6 )
 				FS_RebalanceCombatRealms( false ); pst.combatRealm = ( s_custom.activeEvent == "jumppad" ) ? 1 : pst.desiredCombatRealm; FS_SetRealmForPlayer( p, pst.combatRealm ); FS_EnsureRealmDoors( pst.combatRealm )
 				if( IsAlive( p ) ) { FS_TTV_OnPostRespawn( p ); TpPlayerToSpawnPoint( p ); PlayerRestoreHP( p, 100, 125 ) }
 			}
@@ -17120,7 +17110,7 @@ void function FS_ZipReturn( entity p )
 		_HandleRespawn( p )
 	st.lastHighlightTag = ""
 	FS_RefreshPlayerHighlight( p )
-	LocalEventMsg( p, "#FS_NULL", "Back to TTV Deathmatch", 2.0 )
+	FS_EventHUD( p, eMsgUI.BIG, "TTV DEATHMATCH", "Back in combat", 2.0 )
 }
 void function FS_Zip1v1_Tick( float now )
 {
@@ -17134,7 +17124,7 @@ void function FS_Zip1v1_Tick( float now )
         foreach( entity wp in GetPlayerArray() )
         {
             if( !IsValid( wp ) || FS_GetState( wp ).zip1v1InQueue ) continue
-            LocalEventMsg( wp, "#FS_NULL", "ZIP  |  Queue closes in 5s. Finish your duel!", 4.5 )
+            FS_EventHUD( wp, eMsgUI.SWEEP, "ZIP  |  Queue closes in 5s", "Finish your duel!", 4.5 )
         }
     }
 	bool closing = now >= s_custom.zip1v1EndTime
@@ -17344,17 +17334,8 @@ void function FS_EndZip1v1Event( bool notifyPlayers = true )
         FS_PlayerState st = FS_GetState( p )
         bool wasInZip = ( st.zip1v1Realm != -1 || st.zip1v1InQueue || st.zipViewActive || st.zip1v1BoutPrimIdx != -1 )
         if( wasInZip ) FS_ZipReturn( p )
-        if( notifyPlayers )
-        {
-            if( FS_PatchOn( 42 ) )
-            {
-                Message( p, "BACK TO TTV DEATHMATCH!", "1v1 Zip-Fight ended — your personal weapons & realms are restored!", 4.5 )
-            }
-            else
-            {
-                Message( p, "1v1 ZIP-FIGHT ENDED", "Normal DM restored!", 4 )
-            }
-        }
+        else if( notifyPlayers && !st.zipReturned )
+            FS_EventHUD( p, eMsgUI.SWEEP, "ZIP 1v1 ended", "TTV Deathmatch", 3.0 )
     }
     FS_RebalanceCombatRealms( false, true )
 }
@@ -17387,7 +17368,7 @@ bool function ClientCommand_Fun1v1Zip( entity player, array<string> args )
         foreach( entity p in GetPlayerArray() )
         {
             if( !IsValid( p ) ) continue
-            Message( p, "1v1 ZIP-FIGHT IN 5s!", "Finish your fight — teleporting to 1v1 Zipline Arenas!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" )
+            FS_EventHUD( p, eMsgUI.WAVE, "1v1 ZIP-FIGHT IN 5s!", "Finish your fight — teleporting to 1v1 Zipline Arenas!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" )
         }
         return true
     }
@@ -17933,7 +17914,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		if( !IsAlive( player ) || wasSpecAct || wasIdleAct || st.needsCodeRespawn ) _HandleRespawn( player )
 		else { TpPlayerToSpawnPoint( player ); thread Flowstate_GrantSpawnImmunity( player, 4.0 ) }
 		FS_RebalanceCombatRealms( true )
-		Message( player, "ACTIVE FIGHT REALM", format( "Moved to hottest Realm #%d!", hot ), 4 )
+		FS_EventHUD( player, eMsgUI.BIG, "ACTIVE FIGHT REALM", format( "Moved to hottest Realm #%d!", hot ), 4 )
 		FS_TTV_Notice( player, format( "Moved to hottest Combat Realm #%d!", hot ) )
 		return
 	}
@@ -19928,7 +19909,7 @@ void function FS_StopActiveEvent( bool notifyPlayers = true, bool sendSignal = t
 			try { EnablePlayerCollision( p ) } catch( eEp ) {}
 			FS_SetPlayerContentsPeaceful( p, false )
 		}
-		if( notifyPlayers ) Message( p, "EVENT ENDED", "Normal gameplay restored!", 4 )
+		if( notifyPlayers ) FS_EventHUD( p, eMsgUI.SWEEP, "EVENT ENDED", "Normal gameplay restored!", 4 )
 	}
 	if( oldEvent == "jumppad" )
 	{
@@ -19987,7 +19968,7 @@ void function FS_StartTimedEvent( string eventName, float duration, bool flag, s
 	{
 		if( !IsValid( p ) ) continue
 		if( IsAlive( p ) ) { FS_ApplyEventToPlayer( p ); FS_ApplyPunishmentsOnPlayer( p ) }
-		Message( p, format( "%s (%ds)", title, int( duration ) ), desc, 7 )
+		FS_EventHUD( p, eMsgUI.SWEEP, format( "%s (%ds)", title, int( duration ) ), desc, 7 )
 	}
 	thread function() : ( eventName, duration ) {
 		svGlobal.levelEnt.EndSignal( "FS_StopFunEvent" )
@@ -20011,7 +19992,7 @@ void function FS_StartStackableModifier( string modTag, float duration, string t
 	{
 		if( !IsValid( p ) ) continue
 		FS_ApplyAllFunModifiersToPlayer( p )
-		Message( p, format( "%s (%ds)", title, int( duration ) ), desc, 6 )
+		FS_EventHUD( p, eMsgUI.SWEEP, format( "%s (%ds)", title, int( duration ) ), desc, 6 )
 	}
 	thread function() : ( modTag, duration, mySeq ) {
 		svGlobal.levelEnt.EndSignal( "FS_StopFunEvent" )
@@ -20089,7 +20070,7 @@ void function FS_StartStackableModifier( string modTag, float duration, string t
                     if( !IsValid( p ) ) continue
                     if( IsAlive( p ) ) FS_ResetPlayerSettingsSafe( p )
                     else FS_GetState( p ).movementVarsDirty = true
-                    Message( p, "EVENT ENDED", "Normal gameplay restored!", 4 )
+                    FS_EventHUD( p, eMsgUI.SWEEP, "EVENT ENDED", "Normal gameplay restored!", 4 )
                 }
             }
             else
@@ -20336,7 +20317,7 @@ void function FS_StartJumpPadEvent( int level, float duration )
 		foreach( entity p in GetPlayerArray() )
 		{
 			if( !IsValid( p ) || FS_IsPlayerInAdminObs( p ) || FS_IsPlayerInRest( p ) ) continue
-			Message( p, format( "JUMP PAD LV.%d IN 6s!", level ), "Press ULT (Z) to place a pad. One shot, no spread, no ring.", 6.0 )
+			FS_EventHUD( p, eMsgUI.WAVE, format( "JUMP PAD LV.%d IN 6s!", level ), "Press ULT (Z) to place a pad. One shot, no spread, no ring.", 6.0 )
 		}
 		wait 6.0
 
@@ -20381,7 +20362,7 @@ void function FS_StartJumpPadEvent( int level, float duration )
 			// First 2 seconds: unconditional invulnerability
 			FS_ForceMakeInvincible( p )
 			Highlight_SetSpecialHighlight( p, "crypto_camera_friendly" )
-			Message( p, "GO! (2s SPAWN SHIELD)", format( "Jump Pad Lv.%d LIVE (%ds)! Press ULT (Z) to fly!", level, int( duration ) ), 2.5 )
+			FS_EventHUD( p, eMsgUI.BIG, "GO! (2s SPAWN SHIELD)", format( "Jump Pad Lv.%d LIVE (%ds)! Press ULT (Z) to fly!", level, int( duration ) ), 2.5 )
 		}
 
 		wait 2.0
@@ -20391,7 +20372,7 @@ void function FS_StartJumpPadEvent( int level, float duration )
 			if( !IsValid( p ) || FS_IsPlayerInAdminObs( p ) || FS_IsPlayerInRest( p ) || FS_IsPlayerInActiveDuel( p ) || FS_IsPlayerInActiveTDM( p ) || !IsAlive( p ) ) continue
 			p.MakeVisible(); if( !FS_IsPlayerProtectedAdmin( p ) ) FS_ForceClearInvincible( p )
 			FS_RefreshPlayerHighlight( p )
-			Message( p, "FIGHT!", "Invulnerability OFF - 1-Shot Kills LIVE!", 2.0 )
+			FS_EventHUD( p, eMsgUI.BIG, "FIGHT!", "Invulnerability OFF - 1-Shot Kills LIVE!", 2.0 )
 		}
 
 		float rem = max( 1.0, duration - 2.0 )
@@ -21177,7 +21158,7 @@ void function FS_StartChaosEvent( float duration )
 			}
 		}
 		// [PATCH P15 END]
-		Message( p, format( "CHAOS TEAMS (%d TEAMS) IN 5s!", teamCount ), "All server united in Realm #1! No bodyblock! Fight!", 5.0 )
+		FS_EventHUD( p, eMsgUI.WAVE, format( "CHAOS TEAMS (%d TEAMS) IN 5s!", teamCount ), "All server united in Realm #1! No bodyblock! Fight!", 5.0 )
 	}
 
 	thread function() : ( duration ) {
@@ -21440,7 +21421,7 @@ void function FS_SiegeKill( entity attacker, bool queen )
 	if( !queen ) return
 	st.siegeReload = Time() + 5.0
 	WpnAutoReloadOnKill( attacker )
-	LocalEventMsg( attacker, "#FS_NULL", "Queen down  |  No reload for 5s", 3.0 )
+	FS_EventHUD( attacker, eMsgUI.QUICK, "QUEEN DOWN", "No reload for 5s", 2.5 )
 }
 
 void function FS_TickSiege( float now )
@@ -21532,7 +21513,7 @@ void function FS_FinishSiege()
 		p.p.playerDamageDealt = st.siegeDamage
 		saved.clear()
 	}
-	s_custom.siegeResult = best < 0 ? "[SIEGE] Everyone got eaten. The spiders own the roof." : format( "[SIEGE MVP] %s survived with %d spider kills!", winner, best )
+	s_custom.siegeResult = best < 0 ? "Everyone got eaten. The spiders own the roof." : format( "MVP  |  %s survived with %d spider kills!", winner, best )
 }
 void function FS_TickAutoRoundEvents( float now )
 {
@@ -21574,7 +21555,7 @@ void function FS_TickAutoRoundEvents( float now )
         foreach( entity wp in GetPlayerArray() )
         {
             if( !IsValid( wp ) ) continue
-            Message( wp, "RETURNING TO TTV IN 5s!", "Finish your fight — teleporting back to TTV Building!", 4.5, "HUD_match_start_timer_tick_1P" )
+            FS_EventHUD( wp, eMsgUI.WAVE, "RETURNING TO TTV IN 5s!", "Finish your fight — teleporting back to TTV Building!", 4.5, "HUD_match_start_timer_tick_1P" )
         }
     }
 
@@ -21641,7 +21622,7 @@ void function FS_TickAutoRoundEvents( float now )
             {
                 FS_SwitchArena( null, "ttv" )
                 foreach( entity p in GetPlayerArray() )
-                    if( IsValid( p ) ) { Message( p, "BACK TO TTV BUILDING!", "Construction event finished — main TTV arena & realms restored!", 5.0 ) }
+                    if( IsValid( p ) ) { FS_EventHUD( p, eMsgUI.SWEEP, "BACK TO TTV BUILDING!", "Construction event finished — main TTV arena & realms restored!", 5.0 ) }
             }
         }
         else if( !s_custom.conTakeoverActive && !s_custom.zip1v1Active && !FS_HasAnyActiveFun() && !s_custom.funFreezeActive )
@@ -21702,7 +21683,7 @@ void function FS_TickAutoRoundEvents( float now )
                         {
                             if( !IsValid( p ) ) continue
                             if( FS_Zip1v1_IsEligible( p ) || FS_IsOwner( p ) )
-                                Message( p, "1v1 ZIP-FIGHT IN 5s!", "Finish your fight — teleporting to 1v1 Zipline Arenas!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" )
+                                FS_EventHUD( p, eMsgUI.WAVE, "1v1 ZIP-FIGHT IN 5s!", "Finish your fight — teleporting to 1v1 Zipline Arenas!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" )
                         }
                     }
                     else
@@ -21729,7 +21710,7 @@ void function FS_TickAutoRoundEvents( float now )
                         foreach( entity p in GetPlayerArray() )
                         {
                             if( !IsValid( p ) ) continue
-                            Message( p, "CONSTRUCTION ARENA IN 5s!", "Finish your fight — moving to Construction Building!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" )
+                            FS_EventHUD( p, eMsgUI.WAVE, "CONSTRUCTION ARENA IN 5s!", "Finish your fight — moving to Construction Building!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" )
                         }
                     }
                     else
@@ -21757,7 +21738,7 @@ void function FS_TickAutoRoundEvents( float now )
             {
                 FS_SwitchArena( null, "ttv" )
                 foreach( entity p in GetPlayerArray() )
-                    if( IsValid( p ) ) { Message( p, "BACK TO TTV BUILDING!", "Construction event finished — main TTV arena & realms restored!", 5 ) }
+                    if( IsValid( p ) ) { FS_EventHUD( p, eMsgUI.SWEEP, "BACK TO TTV BUILDING!", "Construction event finished — main TTV arena & realms restored!", 5 ) }
             }
         }
         else if( s_custom.autoConstructionEnabled && !s_custom.conTakeoverDoneThisRound && !s_custom.conTakeoverActive && s_custom.activeArena == "ttv" && !FS_HasAnyActiveFun() && !s_custom.funFreezeActive )
@@ -21773,7 +21754,7 @@ void function FS_TickAutoRoundEvents( float now )
                     s_custom.pendingLongEventDur = conDur
                     s_custom.pendingLongEventConWhich = 1
                     foreach( entity p in GetPlayerArray() )
-                        if( IsValid( p ) ) { Message( p, "CONSTRUCTION ARENA IN 5s!", "Finish your fight — moving to Construction Building!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" ) }
+                        if( IsValid( p ) ) { FS_EventHUD( p, eMsgUI.WAVE, "CONSTRUCTION ARENA IN 5s!", "Finish your fight — moving to Construction Building!", 4.5, "ui_ingame_markedfordeath_countdowntoyouaremarked" ) }
                 }
                 else
                 {
@@ -21782,7 +21763,7 @@ void function FS_TickAutoRoundEvents( float now )
                     s_custom.conTakeoverEndTime = now + conDur
                     FS_SwitchArena( null, "construction" )
                     foreach( entity p in GetPlayerArray() )
-                        if( IsValid( p ) ) { Message( p, format( "CONSTRUCTION EVENT (%d MIN)!", int( conDur / 60.0 ) ), "All gameplay moved to Construction Building!", 6 ) }
+                        if( IsValid( p ) ) { FS_EventHUD( p, eMsgUI.WAVE, format( "CONSTRUCTION EVENT (%d MIN)!", int( conDur / 60.0 ) ), "All gameplay moved to Construction Building!", 6 ) }
                 }
             }
         }

@@ -58,20 +58,20 @@ bool function FS_ShowBuild( int realm )
 			{
 				float z = -4264.0 + k * 57.0
 				foreach( int side in [ -1, 1 ] )
-					ShowPanel( <9864,5396 + side * 49,z>, <0,180,0>, 1.03 )
+					ShowPanel( <9864,5396 + side * 49,z>, <0,180,0>, 0.94 )
 			}
 			for( int k = 0; k < 8; k++ )
 				ShowPanel( <9460 + k * 72,5990,-3662>, <0,-90,0>, 0.69 )
 		}
 		else
 		{
-			// A pair of staggered chevrons along the construction deck.
+			// Straight upper window bands, leaving the center of the opening clear.
 			for( int k = 0; k < 12; k++ )
 			{
 				float y = 4490.0 + k * 104.0
-				float z = -3348.0 + ( k % 3 ) * 18.0
-				ShowPanel( <1140,y,z>, <0,0,-24>, 0.92 )
-				ShowPanel( <2360,y,z>, <0,180,24>, 0.92 )
+				float z = -3268.0
+				ShowPanel( <1140,y,z>, <0,0,0>, 0.84 )
+				ShowPanel( <2360,y,z>, <0,180,0>, 0.84 )
 			}
 			for( int k = 0; k < 10; k++ )
 				ShowPanel( <1240 + k * 108,5660,-3116>, <0,-90,0>, 1.0 )
