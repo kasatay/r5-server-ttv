@@ -2840,7 +2840,7 @@ void function Message( entity player, string text, string subText = "", float du
 	LocalMsg( player, "#FS_NULL", "#FS_NULL", eMsgUI.DEFAULT, duration, text, subText, sound )
 }
 
-// Stock client styles selected in the HUD trials. Keep the queue on its own persistent strip.
+// Stock client styles selected in the HUD trials.
 void function FS_EventHUD( entity player, int style, string title, string body, float duration, string sound = "" )
 {
 	if( !IsValid( player ) || !player.IsPlayer() || !player.p.isConnected ) return
@@ -4513,7 +4513,7 @@ struct
 	int zipRuns = 0
 	float zipWindowA = 0.0
 	float zipWindowB = 0.0
-	bool autoZipEnabled = false // Paused until post-duel invulnerability is fixed.
+	bool autoZipEnabled = true
 	bool autoZipPending = false
 	int firstLongEventChoice = 0
 	float conTakeoverStartTime = 0.0
@@ -4536,6 +4536,10 @@ struct
 	int checkMonitor = 0
 	int checkViews = 0
 	int checkViewRebuilds = 0
+	int checkZipFromRest = 0
+	int checkZipFromDuel = 0
+	int checkZipFromTdm = 0
+	int checkZipToRest = 0
 	int checkZipContacts = 0
 	int checkZipAllowed = 0
 	int checkZipBlocked = 0
@@ -7411,6 +7415,7 @@ void function FS_WriteTTVCheck( float now, int players )
 	vector eye = s_custom.zipViewOrigin
 	report += format( "Камера XYZ %.0f %.0f %.0f | подсказок MOTD %d | справка %d\n", eye.x, eye.y, eye.z, s_custom.checkMotd, s_custom.checkHelp )
 	report += format( "ZIP | запросов пересоздания %d | одна команда %d | разные реалмы %d\n", s_custom.checkViewRebuilds, s_custom.checkZipTeams, s_custom.checkZipRealms )
+	report += format( "ZIP переходы | из REST %d | из дуэли %d | из 2v2 %d | в REST %d\n", s_custom.checkZipFromRest, s_custom.checkZipFromDuel, s_custom.checkZipFromTdm, s_custom.checkZipToRest )
 	report += format( "ZIP PvP | выстрелы %d | вызовы урона %d | положительный на выходе %d | блок очереди %d | наблюдение %d | защита %d\n", s_custom.checkZipShots, s_custom.checkZipContacts, s_custom.checkZipAllowed, s_custom.checkZipBlocked, s_custom.checkZipObserver, s_custom.checkZipShield )
 	report += format( "Jump Pad | касания %d | усиления %d | возвраты в реалм 1 %d\n", s_custom.checkPadStarts, s_custom.checkPadBoosts, s_custom.checkPadRealms )
 	report += FS_SiegeStatus() + "\n"
@@ -16464,7 +16469,7 @@ void function FS_TDM_EndMatch( FS_TdmMatch m, string title )
 		if( !IsValid( p ) ) continue
 		FS_PlayerState st = FS_GetState( p )
 		if( st.activeTdmId == m.id ) FS_TDM_ReturnPlayerOutOfMatch( p, false )
-		else FS_EventHUD( p, eMsgUI.RESULTS, title, "Your previous 2v2 match ended!", 4 )
+		else if( !st.zip1v1InQueue && st.zip1v1Realm == -1 ) FS_EventHUD( p, eMsgUI.RESULTS, title, "Your previous 2v2 match ended!", 4 )
 	}
 	FS_FreeTeamSlot( m.teamA ); FS_FreeTeamSlot( m.teamB ); FS_CleanupRealmDoors( m.realm ); FS_TDM_FreeRealmSlot( m.realm )
 	if( m.id in s_custom.activeTdmMatches ) delete s_custom.activeTdmMatches[ m.id ]
@@ -16767,6 +16772,8 @@ void function FS_ZipCloseView( entity p, FS_PlayerState st )
 {
 	if( !st.zip1v1InQueue && !st.zipViewActive ) return
 	st.zipViewSession++
+	// EVENT uses a separate RUI. Replace WAVE on its own channel, even for instant pairs.
+	FS_EventHUD( p, eMsgUI.QUICK, "", "", 0.05 )
 	if( st.zipViewActive )
 	{
 		// StopObserverMode clears the very flag used by the normal respawn path.
@@ -16783,7 +16790,6 @@ void function FS_ZipCloseView( entity p, FS_PlayerState st )
 			try { p.SetObserverTarget( null ) } catch( targetErr ) {}
 			try { p.StopObserverMode() } catch( stopErr ) { s_custom.checkViewErrors++ }
 		}
-		LocalEventMsg( p, "#FS_NULL", "", 0.01 )
 	}
 	if( !st.adminWatchAll && p.IsInRealm( 21 ) )
 		FS_SetRealmForPlayer( p, st.mode == MODE_REST ? REALM_REST : st.combatRealm )
@@ -16797,17 +16803,16 @@ void function FS_ZipCloseView( entity p, FS_PlayerState st )
 	st.nextNotice = max( st.nextNotice, Time() + 2.6 )
 }
 
-void function FS_ZipShowView( entity p, int session, string result )
+void function FS_ZipShowView( entity p, int session, float readyAt )
 {
 	p.EndSignal( "OnDestroy" )
-	// The matchmaker runs every half second. Avoid entering observer mode
-	// at all for pairs ready on the first tick.
-	wait 0.65
+	// Allow one matchmaking tick AFTER the post-death lockout before changing camera.
+	float delay = max( 0.0, readyAt - Time() ) + 0.65
+	wait delay
 	if( !IsValid( p ) || !s_custom.zip1v1Active ) return
 	FS_PlayerState st = FS_GetState( p )
 	if( !st.zip1v1InQueue || st.zipViewSession != session || !FS_Zip1v1_IsEligible( p ) ) return
-	float remaining = s_custom.zip1v1EndTime - Time()
-	if( remaining <= 0.0 ) return
+	if( Time() >= s_custom.zip1v1EndTime ) return
 	st.zipViewActive = true
 	s_custom.checkViews++
 	try
@@ -16830,9 +16835,7 @@ void function FS_ZipShowView( entity p, int session, string result )
 		s_custom.checkViewErrors++
 		FS_SetRealmForPlayer( p, 21 )
 	}
-	// The stock client replaces the top RUI on every send. Publish once.
 	ScreenFade( p, 0, 0, 0, 0, 0.01, 0, FFADE_IN | FFADE_PURGE )
-	LocalEventMsg( p, "#FS_NULL", "ZIP 1v1  |  " + result + "Queued. Next duel starts automatically.", remaining + 1.0 )
 }
 
 bool function FS_Zip1v1_IsEligible( entity p )
@@ -16871,7 +16874,7 @@ void function FS_Zip1v1_FreeRealm( int r )
 	if( r in s_custom.zip1v1BoutWhOff ) delete s_custom.zip1v1BoutWhOff[ r ]
 }
 
-void function FS_Zip1v1_EnqueuePlayer( entity p, float now, string result = "" )
+void function FS_Zip1v1_EnqueuePlayer( entity p, float now )
 {
 	if( !FS_Zip1v1_IsEligible( p ) ) return
 	string uid = p.GetPlatformUID()
@@ -16891,7 +16894,12 @@ void function FS_Zip1v1_EnqueuePlayer( entity p, float now, string result = "" )
 			p.FreezeControlsOnServer()
 		}
 		st.zipViewSession++
-		thread FS_ZipShowView( p, st.zipViewSession, result )
+		// Death during overtime still needs the return tick, but no new search.
+		if( now < s_custom.zip1v1EndTime )
+		{
+			FS_EventHUD( p, eMsgUI.WAVE, "SEARCHING...", "", s_custom.zip1v1EndTime - now )
+			thread FS_ZipShowView( p, st.zipViewSession, st.zip1v1RespawnUntil )
+		}
 	}
 	if( !s_custom.zip1v1Queue.contains( uid ) ) s_custom.zip1v1Queue.append( uid )
 }
@@ -17366,7 +17374,6 @@ void function FS_Zip1v1_OnPlayerDied( entity victim, entity attacker )
 		}
 	}
 	float now = Time()
-	float duration = ( r in s_custom.zip1v1BoutStart ) ? now - s_custom.zip1v1BoutStart[r] : 0.0
 	FS_Zip1v1_FreeRealm( r )
 	foreach( entity p in [ victim, winner ] )
 	{
@@ -17379,8 +17386,7 @@ void function FS_Zip1v1_OnPlayerDied( entity victim, entity attacker )
 			WpnAutoReloadOnKill( p )
 		}
 		st.zip1v1RespawnUntil = now + 0.8
-		string result = format( "%s %.1fs  |  ", p == victim ? "Defeat" : "Victory", duration )
-		FS_Zip1v1_EnqueuePlayer( p, now, result )
+		FS_Zip1v1_EnqueuePlayer( p, now )
 		FS_RefreshPlayerHighlight( p )
 	}
 }
@@ -17507,6 +17513,7 @@ bool function ClientCommand_Fun1v1Zip( entity player, array<string> args )
     {
         s_custom.pendingLongEvent = ""
         s_custom.pendingLongEventStartAt = 0.0
+        s_custom.autoZipPending = false
         Message( player, "1v1 ZIP-FIGHT CANCELLED", "Cancelled 5s pre-start countdown.", 3 )
         return true
     }
@@ -17820,6 +17827,53 @@ bool function FSDM_OnSayTeamCallback( entity player, array<string> args )
 	return true
 }
 
+// Keep the normal /rest exit path. While ZIP accepts players, skip the
+// ordinary DM teleport and spawn immunity on the way back into matchmaking.
+bool function FS_ZipCombatCommand( entity player, FS_PlayerState st, string cmd )
+{
+	if( !s_custom.zip1v1Active || s_custom.probeZip ) return false
+	bool fight = cmd == "fight" || cmd == "unrest" || cmd == "back" || cmd == "dm" || cmd == "active"
+	bool toggleRest = st.mode == MODE_REST && ( cmd == "rest" || cmd == "chill" || cmd == "peace" || cmd == "afk" )
+	bool leaveMatch = ( st.mode == MODE_DUEL || st.mode == MODE_TDM ) && ( cmd == "leave" || cmd == "quit" || cmd == "exit" )
+	if( !fight && !toggleRest && !leaveMatch && !( st.mode == MODE_DUEL && cmd == "end" ) ) return false
+	// Repeated /fight must never treat the queue camera as /spec or move an active fighter.
+	if( st.zip1v1InQueue || st.zip1v1Realm != -1 ) return true
+	if( st.zipReturned || Time() >= s_custom.zip1v1EndTime || !FS_PatchOn( 23 ) ) return false
+	if( st.labRealm != 0 || st.adminObs || st.adminGod || st.adminInvis || st.adminNoclip || st.adminRealmExcluded ) return false
+
+	int fromMode = st.mode
+	FS_ClearIdleHiddenOnCmd( player )
+	if( FS_IsPlayerSpectating( player ) || st.specSwitchingRealm ) FS_ExitSpectateSafe( player, false )
+	FS_DetachObserversOfTarget( player, true )
+	if( fromMode == MODE_TDM ) FS_TDM_HandlePlayerLeave( player, false )
+	if( fromMode == MODE_DUEL ) FS_Duel_HandlePlayerLeave( player, false )
+	if( fromMode == MODE_REST )
+	{
+		st.mode = MODE_DM
+		st.combatRealm = st.desiredCombatRealm
+		FS_SetPlayerContentsPeaceful( player, false )
+		EnablePlayerCollision( player )
+		if( !FS_IsPlayerProtectedAdmin( player ) ) FS_ForceClearInvincible( player )
+	}
+	if( !FS_Zip1v1_IsEligible( player ) )
+	{
+		Message( player, "ZIP 1v1", "Could not join the queue.", 2.0 )
+		return true
+	}
+	player.Signal( "FS_CancelFairSpawn" )
+	FS_TTV_SetFairSpawnActive( player, false, 0.0 )
+	st.lastHighlightTag = ""
+	FS_Zip1v1_EnqueuePlayer( player, Time() )
+	FS_RefreshPlayerHighlight( player )
+	if( st.zip1v1InQueue )
+	{
+		if( fromMode == MODE_REST ) s_custom.checkZipFromRest++
+		if( fromMode == MODE_DUEL ) s_custom.checkZipFromDuel++
+		if( fromMode == MODE_TDM ) s_custom.checkZipFromTdm++
+	}
+	return true
+}
+
 void function FS_ProcessChatCommand( entity player, string raw )
 {
 	string uid = player.GetPlatformUID()
@@ -18031,11 +18085,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		if( IsAlive( player ) ) player.Die( player, player, { damageSourceId = eDamageSourceId.damagedef_suicide } )
 		return
 	}
-	if( st.zip1v1InQueue && ( cmd == "active" || cmd == "fight" || cmd == "unrest" || cmd == "back" || cmd == "dm" ) )
-	{
-		Message( player, "ZIP 1v1", "Your duel starts automatically. Use /rest to leave the queue.", 3.0 )
-		return
-	}
+	if( FS_ZipCombatCommand( player, st, cmd ) ) return
 	if( cmd == "active" )
 	{
 		if( st.adminObs || st.mode == MODE_TDM || st.mode == MODE_DUEL ) { Message( player, "/active", "Only available in Solo DM / Rest!", 3 ); return }
@@ -18074,7 +18124,8 @@ void function FS_ProcessChatCommand( entity player, string raw )
 	}
 	if( cmd == "rest" || cmd == "chill" || cmd == "peace" || cmd == "afk" )
 	{
-		if( st.zip1v1InQueue || st.zip1v1Realm != -1 ) FS_Zip1v1_HandlePlayerLeave( player, false )
+		bool leavingZip = st.zip1v1InQueue || st.zip1v1Realm != -1
+		if( leavingZip ) FS_Zip1v1_HandlePlayerLeave( player, false )
 		bool wasIdleRest = st.idleHidden
 		if( wasIdleRest ) FS_ClearIdleHiddenOnCmd( player )
 		bool wasSpecRest = FS_IsPlayerSpectating( player )
@@ -18112,6 +18163,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		st.lastHighlightTag = ""; FS_RefreshPlayerHighlight( player )
 		if( !IsAlive( player ) || wasSpecRest || wasIdleRest || st.needsCodeRespawn ) _HandleRespawn( player )
 		FS_RebalanceCombatRealms( true )
+		if( leavingZip && player.IsInRealm( REALM_REST ) ) s_custom.checkZipToRest++
 		string rmsg = "No damage, no bodyblock, no door breaking! (5m AFK kick)\nType /rest or /fight to return, or /tdm to queue 2v2 from here."
 		Message( player, "PEACE / CHILL ROOM", "No damage or body blocking. Use /rest to return.", 5.0 )
 		FS_TTV_Notice( player, "[PEACE / CHILL ROOM]\n" + rmsg )
@@ -18301,6 +18353,14 @@ void function FS_ProcessChatCommand( entity player, string raw )
 	if( cmd == "tdm" || cmd == "team" || cmd == "2v2" )
 	{
 		if( st.mode == MODE_TDM ) { Message( player, "2v2 TDM", "Already in 2v2! Type /leave to exit.", 3 ); return }
+		if( s_custom.zip1v1Active && st.zip1v1InQueue )
+		{
+			st.wantsTDM = !st.wantsTDM
+			st.tdmReturnMode = MODE_DM
+			st.tdmAutoFilled = false
+			LocalEventMsg( player, "#FS_NULL", st.wantsTDM ? "2v2 after ZIP" : "2v2 canceled", 2.0 )
+			return
+		}
 		if( st.wantsTDM )
 		{
 			st.wantsTDM = false
@@ -18310,6 +18370,7 @@ void function FS_ProcessChatCommand( entity player, string raw )
 		}
 		st.wantsTDM = true; st.tdmReturnMode = ( st.mode == MODE_REST ) ? MODE_REST : MODE_DM; st.tdmAutoFilled = false
 		string qmsg = format( "Queued for 2v2 (%d/4 ready)! Type /tdm again to cancel.", FS_TDM_GetWaitingPlayers().len() )
+		if( s_custom.zip1v1Active ) qmsg = "2v2 matchmaking resumes after ZIP. Type /tdm to cancel."
 		Message( player, "2v2 TDM QUEUE JOINED", qmsg, 4 )
 		return
 	}
@@ -18317,6 +18378,12 @@ void function FS_ProcessChatCommand( entity player, string raw )
 	{
 		if( st.mode == MODE_TDM ) { FS_TDM_HandlePlayerLeave( player, false ); return }
 		if( st.mode == MODE_DUEL ) { FS_Duel_HandlePlayerLeave( player, false ); return }
+		if( st.zip1v1InQueue )
+		{
+			LocalEventMsg( player, "#FS_NULL", st.wantsTDM ? "2v2 canceled" : "/rest to leave ZIP", 2.0 )
+			st.wantsTDM = false
+			return
+		}
 		if( st.wantsTDM ) { st.wantsTDM = false; Message( player, "2v2 QUEUE", "Left 2v2 queue.", 3 ); return }
 		Message( player, "NOT IN MATCH", "Nothing to leave. Type /rest to enter Peace room.", 3 )
 		return
@@ -21742,7 +21809,7 @@ void function FS_TickAutoRoundEvents( float now )
                     int eligible = 0
                     foreach( entity ep in GetPlayerArray() )
                         if( FS_Zip1v1_IsEligible( ep ) ) eligible++
-                    if( eligible < 8 || remEnd < 186.0 ) return
+                    if( !s_custom.autoZipEnabled || !FS_PatchOn( 22 ) || !FS_PatchOn( 23 ) || eligible < 8 || remEnd < 186.0 ) return
                     FS_StartZip1v1Event( launchDur )
                     if( s_custom.zip1v1Active ) s_custom.zipRuns++
                 }
@@ -21936,7 +22003,8 @@ void function FS_TickAutoRoundEvents( float now )
     }
     // [PATCH P22, P40, P42 END]
 
-	if( !s_custom.autoEventsEnabled ) return
+	// A warning scheduled on this tick reserves the start slot, too.
+	if( !s_custom.autoEventsEnabled || s_custom.pendingLongEvent != "" ) return
 	if( FS_HasAnyActiveFun() || s_custom.funFreezeActive || s_custom.zip1v1Active ) return
 	if( FS_PatchOn( 21 ) && ( g_fCurrentRoundEndTime - now ) <= 100.0 ) return
 	if( GetPlayerArray().len() < 2 ) return

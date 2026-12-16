@@ -106,10 +106,46 @@ class SoloDiagnostics(unittest.TestCase):
         self.assertIn("FS_Duel_FreeRealmSlot", self.routine("FS_ProbeEndZip"))
         self.assertIn("FS_EndZip1v1Event( false )", self.routine("FS_ProbeEndZip"))
 
-    def test_auto_disabled_and_no_chat_output(self):
-        self.assertIn("bool autoZipEnabled = false", self.main)
-        self.assertNotIn("autoZipEnabled = true", self.main)
-        self.assertIn("bool canZip = s_custom.autoZipEnabled &&", self.main)
+    def test_zip_auto_windows_and_recheck(self):
+        self.assertIn("bool autoZipEnabled = true", self.main)
+        scheduler = self.routine("FS_TickAutoRoundEvents")
+        self.assertIn("bool canZip = s_custom.autoZipEnabled &&", scheduler)
+        self.assertIn("s_custom.zipRuns < 2 && zipEligibleN >= 8 && gapZip", scheduler)
+        self.assertIn("float durZip = 120.0", scheduler)
+        self.assertIn("s_custom.autoZipPending = true", scheduler)
+        pending = scheduler.split("if( s_custom.autoZipPending )")[1].split("else FS_StartZip1v1Event")[0]
+        self.assertLess(pending.index("eligible < 8"), pending.index("FS_StartZip1v1Event"))
+        self.assertIn("if( s_custom.zip1v1Active ) s_custom.zipRuns++", pending)
+        self.assertIn('!s_custom.autoEventsEnabled || s_custom.pendingLongEvent != ""', scheduler)
+
+    def test_search_hud_precedes_view_and_closes_even_for_instant_pairs(self):
+        enter = self.routine("FS_Zip1v1_EnqueuePlayer")
+        self.assertEqual(enter.count('eMsgUI.WAVE, "SEARCHING...", ""'), 1)
+        self.assertLess(enter.index("now < s_custom.zip1v1EndTime"), enter.index("SEARCHING..."))
+        self.assertLess(enter.index("SEARCHING..."), enter.index("thread FS_ZipShowView"))
+        self.assertIn("st.zip1v1RespawnUntil", enter)
+        self.assertIn("readyAt - Time()", self.routine("FS_ZipShowView"))
+        self.assertNotIn("LocalEventMsg", self.routine("FS_ZipShowView"))
+        close = self.routine("FS_ZipCloseView")
+        self.assertLess(close.index("eMsgUI.QUICK"), close.index("if( st.zipViewActive )"))
+        self.assertNotIn("Queued. Next duel", self.main)
+
+    def test_zip_command_routing(self):
+        chat = self.routine("FS_ProcessChatCommand")
+        self.assertLess(chat.index("FS_ZipCombatCommand("), chat.index('if( cmd == "active" )'))
+        self.assertIn("if( leavingZip ) FS_Zip1v1_HandlePlayerLeave( player, false )", chat)
+        route = self.routine("FS_ZipCombatCommand")
+        for cmd in "fight dm back unrest active rest chill peace afk leave quit exit end".split():
+            self.assertIn(f'cmd == "{cmd}"', route)
+        for token in ("!s_custom.zip1v1Active", "st.zip1v1InQueue || st.zip1v1Realm != -1",
+                      "Time() >= s_custom.zip1v1EndTime", "FS_TDM_HandlePlayerLeave(", "FS_Duel_HandlePlayerLeave(",
+                      "FS_SetPlayerContentsPeaceful( player, false )", "FS_Zip1v1_IsEligible("):
+            self.assertLess(route.index(token), route.index("FS_Zip1v1_EnqueuePlayer("))
+        for token in ("GrantSpawnImmunity", "_HandleRespawn(", "TpPlayerToSpawnPoint("):
+            self.assertNotIn(token, route)
+        self.assertIn("if( !s_custom.zip1v1Active ) FS_TDM_TickQueue", self.main)
+
+    def test_no_chat_output(self):
         for name in ("FS_ProbeCommand", "FS_ProbeRow", "FS_ProbeTick", "FS_PadSample", "ClientCommand_CheckCollision"):
             for unwanted in ("GetPlayerName(", "GetPlatformUID(", "printt(", "SendServerTextMessage(", "FS_RelayPlayerChat("):
                 self.assertNotIn(unwanted, self.routine(name))
