@@ -25,6 +25,11 @@ struct SpiderLabActor
 	vector finish
 	vector high
 	vector outer
+	vector foot
+	float radius = 0.0
+	int wallSamples = 0
+	int nearWall = 0
+	int aligned = 0
 	vector heading
 	vector goal
 	vector previous
@@ -173,7 +178,7 @@ void function FS_SpiderLabStart( entity p, bool quick )
 	slab.bestCount = 0
 	slab.scan = 0
 	slab.inspected = false
-	slab.report = format( "TTV Spider Lab v2 | %s | реалм %d | %s\n", GetMapName(), slab.realm, quick ? "просмотр" : "полный" )
+	slab.report = format( "TTV Spider Lab v3 | %s | реалм %d | %s\n", GetMapName(), slab.realm, quick ? "просмотр" : "полный" )
 	slab.report += "1 погоня к точке, 2 подъём, 3 привязка старта, 4 перенос с подъёмом, 5 бег по стене, 6 только модель, 7 спуск, 8 прыжок, 9 повтор, 10 подход с земли\n"
 	slab.active = true
 	SpiderLabWrite( "Подготовка" )
@@ -218,6 +223,29 @@ void function SpiderLabBind( entity obj )
 	obj.AddToRealm( slab.realm )
 }
 
+// Sweep the entire vertical body corridor toward the building. TraceHull returns
+// the center path of the hull, so it already includes the NPC's wall clearance.
+bool function SpiderLabFitWall( SpiderLabActor a, vector low, vector top, vector mins, vector maxs, array<entity> ignore )
+{
+	vector tall = <maxs.x,maxs.y,top.z - low.z + maxs.z>
+	TraceResults face = TraceHull( low, <low.x,top.y - 80.0,low.z>, mins, tall, ignore, TRACE_MASK_NPCSOLID, TRACE_COLLISION_GROUP_NONE )
+	if( face.startSolid || face.fraction >= 1.0 || face.surfaceNormal.y < 0.70 ) return false
+	a.radius = fabs( mins.y )
+	a.foot = <low.x,face.endPos.y + 3.0,low.z>
+	if( a.foot.y <= top.y || a.foot.y > low.y ) return false
+
+	// Sweep down over the full turn. Only a physical lip may raise the path above the landing.
+	vector bridge = <maxs.x,maxs.y + a.foot.y - top.y,maxs.z>
+	TraceResults lip = TraceHull( top + <0,0,64>, top - <0,0,42>, mins, bridge, ignore, TRACE_MASK_NPCSOLID, TRACE_COLLISION_GROUP_NONE )
+	if( lip.startSolid || lip.fraction >= 1.0 || lip.surfaceNormal.z < 0.65 ) return false
+	float height = max( top.z, lip.endPos.z + 3.0 )
+	if( height > top.z + 48.0 ) return false
+	a.high = <top.x,top.y,height>
+	a.outer = <low.x,a.foot.y,height>
+	return SpiderLabFree( low, a.foot, mins, maxs, ignore ) && SpiderLabFree( a.foot, a.outer, mins, maxs, ignore ) &&
+		SpiderLabFree( a.outer, a.high, mins, maxs, ignore ) && SpiderLabFree( a.high, top, mins, maxs, ignore )
+}
+
 void function SpiderLabSpawn( SpiderLabActor a, float x )
 {
 	bool gap = a.mode == SL_GAP
@@ -243,8 +271,6 @@ void function SpiderLabSpawn( SpiderLabActor a, float x )
 	vector top = roof.endPos + <0,0,14>
 	a.start = down ? top : low
 	a.finish = down ? low : top
-	a.high = top + <0,0,96>
-	a.outer = <x,low.y,a.high.z>
 	a.heading = down ? <0,90,0> : <0,-90,0>
 	a.previous = a.start
 	vector spawnPos = a.start
@@ -264,8 +290,6 @@ void function SpiderLabSpawn( SpiderLabActor a, float x )
 		a.error = "старт занят"
 		return
 	}
-	if( gap )
-		a.fence = !SpiderLabFree( low, top, <-16,-16,0>, <16,16,36>, ignore )
 	if( a.mode == SL_PROXY )
 		a.body = CreatePropDynamic( $"mdl/creatures/spider/spider.rmdl", a.start, a.heading, 0 )
 	else
@@ -292,8 +316,7 @@ void function SpiderLabSpawn( SpiderLabActor a, float x )
 		maxs = a.body.GetBoundingMaxs()
 	}
 	ignore.append( a.body )
-	if( !SpiderLabFree( low, a.outer, mins, maxs, ignore ) || !SpiderLabFree( a.outer, a.high, mins, maxs, ignore ) ||
-		!SpiderLabFree( a.high, top, mins, maxs, ignore ) ) a.error = "проход занят"
+	if( !SpiderLabFitWall( a, low, top, mins, maxs, ignore ) ) a.error = "нет свободного прохода у фасада"
 }
 
 void function SpiderLabGoal( SpiderLabActor a, vector desired )
@@ -331,6 +354,16 @@ void function SpiderLabBeginMove( SpiderLabActor a, float now )
 	a.duration = sp.GetSequenceDuration( a.anim )
 	if( a.duration <= 0.0 || a.duration > 5.0 ) { a.error = "длительность"; return }
 	if( Distance( sp.GetOrigin(), a.start ) > 80.0 ) { a.error = "ушёл до старта"; return }
+	if( a.mode == SL_GAP )
+	{
+		// The clip named "512" actually travels about 577 units on this model.
+		a.operation = "проверка пролёта"
+		vector delta = sp.GetAnimDeltas( sp.LookupSequence( a.anim ), 0, 1 )
+		vector landing = a.launch + AnglesToForward( a.heading ) * max( 512.0, delta.Length2D() )
+		a.fence = !SpiderLabFree( a.launch, landing, sp.GetBoundingMins(), sp.GetBoundingMaxs(), [sp,slab.owner] )
+		if( a.fence ) { a.error = "преграда на пути прыжка"; return }
+		sp.SetAngles( a.heading )
+	}
 	if( !carrier )
 	{
 		a.operation = "штатный запуск"
@@ -346,12 +379,21 @@ void function SpiderLabBeginMove( SpiderLabActor a, float now )
 		}
 		return
 	}
+	a.operation = "проверка подхода"
+	vector entry = a.mode == SL_DOWN ? a.high : a.foot
+	if( a.mode != SL_PROXY && !SpiderLabFree( a.launch, entry, sp.GetBoundingMins(), sp.GetBoundingMaxs(), [sp,slab.owner] ) )
+	{
+		a.error = "подход перекрыт"
+		return
+	}
 	a.operation = "создание платформы"
+	sp.SetAngles( a.heading )
 	a.mover = CreateExpensiveScriptMover( sp.GetOrigin(), a.heading )
 	if( !IsValid( a.mover ) ) { a.error = "нет платформы"; return }
 	a.operation = "привязка"
 	SpiderLabBind( a.mover )
 	sp.SetParent( a.mover )
+	sp.SetLocalAngles( <0,0,0> )
 	if( !sp.DoesShareRealms( slab.owner ) ) SpiderLabBind( sp )
 	a.operation = "анимация на платформе"
 	if( a.mode == SL_PROXY ) sp.Anim_Play( a.anim )
@@ -366,28 +408,46 @@ void function SpiderLabBeginMove( SpiderLabActor a, float now )
 void function SpiderLabMove( SpiderLabActor a, float age )
 {
 	bool down = a.mode == SL_DOWN
+	bool lip = a.high.z > ( down ? a.start.z : a.finish.z ) + 1.0
 	float t = age / a.duration
-	float turn1 = down ? 0.12 : 0.70
-	float turn2 = down ? 0.30 : 0.88
-	int leg = t < turn1 ? 0 : ( t < turn2 ? 1 : 2 )
-	if( down && leg == 2 && t >= 0.91 && a.segment == 2 )
-	{
-		a.segment = 3
-		a.mover.NonPhysicsRotateTo( a.heading, max( 0.05, a.duration - age ), 0.0, 0.0 )
-	}
+	float turn1 = down ? ( lip ? 0.10 : 0.0 ) : 0.16
+	float turn2 = down ? 0.24 : 0.76
+	float turn3 = down ? 0.84 : ( lip ? 0.90 : 1.0 )
+	int leg = t < turn1 ? 0 : ( t < turn2 ? 1 : ( t < turn3 ? 2 : 3 ) )
 	if( leg <= a.segment ) return
 	a.segment = leg
 	vector dest = a.finish
-	if( leg == 0 ) dest = down ? a.high : a.outer
-	if( leg == 1 ) dest = down ? a.outer : a.high
-	float endFrac = leg == 0 ? turn1 : ( leg == 1 ? turn2 : 1.0 )
+	if( leg == 0 ) dest = down ? a.high : a.foot
+	if( leg == 1 ) dest = a.outer
+	if( leg == 2 ) dest = down ? a.foot : a.high
+	float endFrac = leg == 0 ? turn1 : ( leg == 1 ? turn2 : ( leg == 2 ? turn3 : 1.0 ) )
 	float dt = max( 0.08, endFrac * a.duration - age )
 	a.mover.NonPhysicsMoveTo( dest, dt, 0.0, 0.0 )
 	if( a.mode == SL_CARRY ) return
 	vector angles = a.heading
-	if( !down && leg == 0 ) angles = <-88,-90,0>
-	if( down && leg == 1 ) angles = <88,90,0>
-	if( !down || leg == 1 ) a.mover.NonPhysicsRotateTo( angles, min( 0.22, dt ), 0.0, 0.0 )
+	if( !down && leg == 1 ) angles = <-89,-90,0>
+	if( down && leg == 2 ) angles = <89,90,0>
+	a.mover.NonPhysicsRotateTo( angles, min( 0.18, dt ), 0.0, 0.0 )
+}
+
+// Measure the NPC itself, not just the carrier. A window is a missed contact.
+void function SpiderLabCheckWall( SpiderLabActor a, vector pos, vector facing )
+{
+	if( a.mode != SL_RUN && a.mode != SL_DOWN && a.mode != SL_PROXY ) return
+	if( pos.z < a.foot.z + 72.0 || pos.z > a.outer.z - 72.0 ) return
+	a.wallSamples++
+	vector forward = AnglesToForward( facing )
+	vector upDir = AnglesToUp( facing )
+	if( ( a.mode == SL_DOWN ? -forward.z : forward.z ) >= 0.94 && upDir.y >= 0.85 ) a.aligned++
+	TraceResults wall = TraceLine( pos, pos - <0,180,0>, [a.body,a.mover,slab.owner], TRACE_MASK_NPCSOLID, TRACE_COLLISION_GROUP_NONE )
+	if( !wall.startSolid && wall.fraction < 1.0 && wall.surfaceNormal.y >= 0.70 && pos.y - wall.endPos.y <= a.radius + 16.0 )
+		a.nearWall++
+}
+
+bool function SpiderLabWallPassed( SpiderLabActor a )
+{
+	if( a.mode != SL_RUN && a.mode != SL_DOWN ) return true
+	return a.wallSamples >= 3 && a.nearWall * 2 >= a.wallSamples && a.aligned * 4 >= a.wallSamples * 3
 }
 
 void function SpiderLabRelease( SpiderLabActor a, float now )
@@ -433,15 +493,6 @@ void function SpiderLabSample( SpiderLabActor a, float now )
 			if( Distance( sp.GetOrigin(), a.start ) > 75.0 ) return
 			a.approaching = false
 			a.nav = false
-			if( a.mode == SL_CARRY || a.mode == SL_RUN )
-			{
-				vector cur = sp.GetOrigin()
-				if( !SpiderLabFree( cur, a.outer, sp.GetBoundingMins(), sp.GetBoundingMaxs(), [sp,slab.owner] ) )
-				{
-					a.error = "подход перекрыт"
-					return
-				}
-			}
 		}
 		SpiderLabBeginMove( a, now )
 		return
@@ -467,6 +518,7 @@ void function SpiderLabSample( SpiderLabActor a, float now )
 			string playing = sp.GetCurrentSequenceName()
 			if( playing == a.anim || ( playing != "" && playing.find( a.anim ) != -1 ) ) a.matched++
 			vector facing = sp.GetAngles()
+			if( IsValid( a.mover ) ) SpiderLabCheckWall( a, pos, facing )
 			a.pitch = max( a.pitch, fabs( facing.x > 180.0 ? facing.x - 360.0 : facing.x ) )
 		}
 		else SpiderLabRelease( a, now )
@@ -477,7 +529,7 @@ void function SpiderLabSample( SpiderLabActor a, float now )
 	{
 		a.progress = max( a.progress, a.goalDist - Distance2D( pos, a.goal ) )
 		if( now - a.released > 0.6 && a.crossed && a.goalDist - Distance2D( pos, a.goal ) >= 85.0 &&
-			a.drift < 130.0 && a.matched * 2 >= a.frames && a.matched > 0 && a.jump < 220.0 )
+			a.drift < 130.0 && a.matched * 2 >= a.frames && a.matched > 0 && a.jump < 220.0 && SpiderLabWallPassed( a ) )
 			a.stable++
 		else a.stable = 0
 		if( a.stable >= 3 ) a.landed = true
@@ -565,6 +617,11 @@ void function SpiderLabResult()
 		if( a.error != "" ) { slab.report += format( "X %.0f | пропуск | %s\n", a.start.x, a.error ); continue }
 		if( a.crossed && a.drift < 130.0 ) direct++
 		if( a.landed ) successes++
+		if( a.mode == SL_RUN || a.mode == SL_DOWN || a.mode == SL_PROXY )
+		{
+			float roofZ = a.mode == SL_DOWN ? a.start.z : a.finish.z
+			slab.report += format( "Фасад X %.0f | ось Y %.0f | выше посадки %.0f | у стены %d/%d | вдоль пути %d/%d\n", a.start.x, a.foot.y, a.high.z - roofZ, a.nearWall, a.wallSamples, a.aligned, a.wallSamples )
+		}
 		vector delta = a.endPos - a.launch
 		slab.report += format( "Сдвиг XYZ %.0f %.0f %.0f | преграда %d | зачёт %d\n", delta.x, delta.y, delta.z, a.fence ? 1 : 0, a.landed ? 1 : 0 )
 		slab.report += format( "X %.0f | мин. до цели %.0f | снос X %.0f | шаг %.0f | наклон %.0f | анимация %d/%d | навигация %d | прошёл сам %.0f\n", a.start.x, a.best, a.drift, a.jump, a.pitch, a.matched, a.frames, a.nav ? 1 : 0, a.progress )
@@ -582,6 +639,8 @@ void function SpiderLabNext( float now )
 {
 	SpiderLabClear()
 	if( slab.quick && slab.stage == -1 ) slab.stage = SL_RUN
+	else if( slab.quick && slab.stage == SL_RUN ) slab.stage = SL_DOWN
+	else if( slab.quick && slab.stage == SL_DOWN ) slab.stage = SL_REPEAT
 	else slab.stage++
 	if( slab.stage == SL_REPEAT && slab.bestMode < 0 )
 	{
@@ -589,6 +648,7 @@ void function SpiderLabNext( float now )
 		FS_SpiderLabStop( "ГОТОВО" )
 		return
 	}
+	if( slab.quick && slab.stage == SL_REPEAT ) slab.stage = SL_LINK
 	if( slab.stage > SL_LINK ) { FS_SpiderLabStop( "ГОТОВО" ); return }
 	slab.initialMismatch = 0
 	slab.boundBodies = 0

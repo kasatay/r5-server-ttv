@@ -206,6 +206,24 @@ class SoloDiagnostics(unittest.TestCase):
             self.assertNotIn(token, lab)
         self.assertLess(lab.index("if( a.mode == SL_PROXY || !a.nav ) return"), lab.index("a.landed = true"))
 
+    def test_wall_run_follows_measured_geometry_and_rejects_false_positives(self):
+        lab = (self.root / "scripts/vscripts/gamemodes/fs_tdm/_fs_spider_lab.nut").read_text()
+        fit = lab.split("bool function SpiderLabFitWall(")[1].split("\n}", 1)[0]
+        self.assertIn("face.endPos.y", fit)
+        self.assertIn("lip.endPos.z", fit)
+        self.assertNotIn("a.high = top + <0,0,96>", lab)
+        self.assertIn("SpiderLabFree( a.foot, a.outer", fit)
+        self.assertIn("SpiderLabFree( a.outer, a.high", fit)
+        self.assertLess(lab.index("sp.SetAngles( a.heading )\n\ta.mover"), lab.index("sp.SetParent( a.mover )"))
+        self.assertIn("sp.SetLocalAngles( <0,0,0> )", lab)
+        self.assertIn("SpiderLabCheckWall( a, pos, facing )", lab)
+        self.assertIn("&& SpiderLabWallPassed( a )", lab)
+        self.assertIn("a.nearWall * 2 >= a.wallSamples", lab)
+        self.assertIn("a.aligned * 4 >= a.wallSamples * 3", lab)
+        self.assertLess(lab.index("if( a.fence )"), lab.index("sp.Anim_ScriptedPlayWithRefPoint("))
+        self.assertIn("delta.Length2D()", lab)
+        self.assertIn("slab.quick && slab.stage == SL_DOWN", lab)
+
     def test_lab_visibility_includes_actors_and_carriers(self):
         lab = (self.root / "scripts/vscripts/gamemodes/fs_tdm/_fs_spider_lab.nut").read_text()
         self.assertIn("array<int> realms = p.GetRealms()", lab)

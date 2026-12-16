@@ -57,7 +57,7 @@ const sets=[
 ['/debug live','Возобновить','Цикл цветов начнётся заново.'],
 ['/back','Выйти','Вернись в прежний реалм.']]],
 ['Осада','Один прогон движения','Зайди один в TTV Holiday. Оставайся в стартовой админке с полётом. Для просмотра нужно 1:40 до конца раунда.','Для лаборатории достаточно одной команды. Остальные команды осады ниже предназначены для отдельного теста финала в режиме play.',[
-['/debug spiders','Посмотреть движение','Сразу покажет бег по стене, затем модель для сравнения, спуск и прыжок. До 42 с с повторами. Загрузи spider_lab.txt.'],
+['/debug spiders','Посмотреть движение','Подъём, спуск и при успехе подход из двора. 12–24 секунды. Загрузи spider_lab.txt.'],
 ['/debug spidersfull','Все варианты','Полный прогон со штатной навигацией и экспериментами. Требуется 2:30 до конца раунда.'],
 ['/debug stop','Прервать лабораторию','Удаляет объекты теста и возвращает точку обзора.'],
 ['/siege 48 2700','Базовая волна','Сравни три размера. Проверь двери и узкие места.'],
@@ -115,16 +115,24 @@ function report(file,text){
   }
  }else if(text.startsWith('TTV v6 |')){
   for(const l of lines.filter(x=>/^(ZIP|Ошибки|Jump Pad|Осада|P21)/.test(x)))add(l)
- }else if(/^TTV Spider Lab v[12] /.test(text)){
+ }else if(/^TTV Spider Lab v[123] /.test(text)){
   const labels=['','Обычный маршрут','Штатный подъём','Выравнивание старта','Перенос с анимацией','Бег по стене','Только модель','Спуск','Прыжок','Повтор','Подход с земли']
   const rows=lines.map(l=>l.match(/^Итог (\d+) \| у цели напрямую (\d+)\/(\d+) \| движение после (\d+|н\/п)$/)).filter(Boolean)
   const skipped=lines.filter(l=>l.includes('| пропуск |')).length
-  const winner=lines.find(l=>l.startsWith('Этап 9 |'))?.split(' | ')[1]
+  const winner=lines.find(l=>l.startsWith('Этап 9 |')||l.startsWith('Этап 10 |'))?.split(' | ')[1]
   const end=rows.find(m=>m[1]==='10')
   const done=lines.at(-1)==='ГОТОВО'
   if(!done)add('Неполная запись. Последняя строка — '+lines.at(-1),'warn')
   if(skipped)add('Пропуски или ошибки — '+skipped+'. Причины в тексте отчёта.','warn')
   if(winner)add('Для повтора выбран '+winner+'.')
+  const walls=lines.filter(l=>l.startsWith('Фасад X '))
+  for(const l of walls){
+   const m=l.match(/у стены (\d+)\/(\d+) .*вдоль пути (\d+)\/(\d+)/)
+   const ok=m&&+m[2]>=3&&+m[1]*2>=+m[2]&&+m[3]*4>=+m[4]*3
+   add(l,ok?'':'warn')
+  }
+  for(const l of lines.filter(l=>l.includes('| пропуск |')))add(l,'warn')
+  if(lines.some(l=>l.includes('преграда 1 | зачёт 1')))add('В старом отчёте засчитан проход сквозь препятствие. Такой результат ненадёжен.','warn')
   if(done&&end&&Number(end[4])>0)add('После подхода с земли продолжили путь '+end[4]+' из '+end[3]+'. Проверь плавность визуально.','ok')
   else if(done)add('Сквозной маршрут с земли не подтверждён. '+(skipped?'Проверь пропуски.':'Оставь штатную погоню.'),'warn')
   for(const [,n,direct,count,after] of rows)add(labels[n]+' — напрямую '+direct+'/'+count+(after==='н/п'?'':', затем самостоятельно '+after))
